@@ -1,6 +1,19 @@
+const INIT_DATA_CACHE_KEY = 'jarvis-tg-init-data'
+
 function getTelegramInitData(): string {
   const tg = (window as unknown as { Telegram?: { WebApp?: { initData?: string } } }).Telegram
-  return tg?.WebApp?.initData ?? ''
+  const fromSdk = tg?.WebApp?.initData?.trim() ?? ''
+  if (fromSdk) {
+    try { window.sessionStorage.setItem(INIT_DATA_CACHE_KEY, fromSdk) } catch { /* ignore storage restrictions */ }
+    return fromSdk
+  }
+  const hashRaw = window.location.hash.startsWith('#') ? window.location.hash.slice(1) : window.location.hash
+  const fromHash = hashRaw ? (new URLSearchParams(hashRaw).get('tgWebAppData')?.trim() ?? '') : ''
+  if (fromHash) {
+    try { window.sessionStorage.setItem(INIT_DATA_CACHE_KEY, fromHash) } catch { /* ignore storage restrictions */ }
+    return fromHash
+  }
+  try { return window.sessionStorage.getItem(INIT_DATA_CACHE_KEY) ?? '' } catch { return '' }
 }
 
 export function buildRawFileUrl(scope: 'project' | 'global', path: string, project?: string): string {

@@ -18,7 +18,7 @@ export interface IHubServerHandle {
   stop(): void
 }
 
-const APP_CSP = "default-src 'self'; script-src 'self' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'self' https://web.telegram.org https://*.telegram.org"
+const APP_CSP = "default-src 'self'; script-src 'self' blob: https://telegram.org; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self'; frame-ancestors 'self' https://web.telegram.org https://*.telegram.org"
 
 function withSecurityHeaders(response: Response): Response {
   const headers = new Headers(response.headers)
@@ -75,6 +75,9 @@ export function createHubServer(deps: IHubDependencies): IHubServerHandle {
     if (url.pathname === '/api/health') return json({ ok: true })
     if (url.pathname === '/api/auth/status' && request.method === 'GET') {
       const auth = authorizeHubRequest(request, url, config)
+      if (!auth.ok && (request.headers.has('x-telegram-init-data') || url.searchParams.has('initData'))) {
+        deps.logger?.error(`Telegram Mini App auth rejected: ${auth.error}`)
+      }
       return json({ authenticated: auth.ok, mode: auth.ok ? auth.mode : null, webLoginEnabled })
     }
     if (url.pathname === '/api/auth/login' && request.method === 'POST') {
