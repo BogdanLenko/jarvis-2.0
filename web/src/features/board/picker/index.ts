@@ -11,4 +11,12 @@ export {
   type IPoint,
   type TPortSide,
 } from '@/features/board/picker/board-geometry'
+export {
+  computePinchTransform,
+  createPinchBaseline,
+  startPinchFromPointers,
+  stepPinchFromPointers,
+  type IPinchBaseline,
+  type IPoint2D,
+} from '@/features/board/picker/board-gestures'
 export { BoardResourcePicker } from '@/features/board/picker/BoardResourcePicker'

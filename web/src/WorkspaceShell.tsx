@@ -15,7 +15,7 @@ export const WorkspaceShell: FC = () => {
   const activeTab = useWorkspaceStore((state) => state.activeTab)
 
   return (
-    <div className="flex h-full w-full flex-col overflow-hidden bg-bg text-ink">
+    <div className="safe-pt flex h-full w-full flex-col overflow-hidden bg-bg text-ink">
       <TopBar />
       <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
         <div key={activeTab} className="anim-view-in flex min-h-0 flex-1 flex-col overflow-hidden">

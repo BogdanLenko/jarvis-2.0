@@ -2,7 +2,10 @@ import { useCallback, useEffect, useRef, useState, type FC, type PointerEvent, t
 import { BoardNodeCard, type IBoardNodeItem } from '@/features/board/BoardNodeCard'
 import { BoardToolbar } from '@/features/board/BoardToolbar'
 import { BoardFormulaModal, BoardSwitcherPill, exportFormulaSvg } from '@/features/board/controls'
-import { BoardResourcePicker, buildEdgePath, findSnapTarget, getClosestSide, getPortCoords, MAX_ZOOM, MIN_ZOOM, screenToWorld, type TPortSide } from '@/features/board/picker'
+import {
+  BoardResourcePicker, buildEdgePath, findSnapTarget, getClosestSide, getPortCoords, MAX_ZOOM, MIN_ZOOM,
+  screenToWorld, startPinchFromPointers, stepPinchFromPointers, type IPinchBaseline, type IPoint2D, type TPortSide,
+} from '@/features/board/picker'
 import { apiClient, useT } from '@/lib'
 import { useWorkspaceStore, type IBoardMetaItem } from '@/store'
 
@@ -17,16 +20,13 @@ export const BoardView: FC = () => {
   const [selectedId, setSelectedId] = useState<string | null>(null); const [activePicker, setActivePicker] = useState<'file' | 'project' | null>(null)
   const [formulaModal, setFormulaModal] = useState<{ open: boolean; editId: string | null; title: string; latex: string }>({ open: false, editId: null, title: '', latex: '' })
   const [pan, setPan] = useState({ x: 0, y: 0 }); const [zoom, setZoom] = useState(1); const [connecting, setConnecting] = useState<IConnectState | null>(null)
-  const saveTimerRef = useRef<number | null>(null); const boardIdRef = useRef<string | null>(null)
-  const lastLoadedBoardIdRef = useRef<string | null>(null)
+  const saveTimerRef = useRef<number | null>(null); const boardIdRef = useRef<string | null>(null); const lastLoadedBoardIdRef = useRef<string | null>(null)
+  const pointersRef = useRef(new Map<number, IPoint2D>()); const pinchRef = useRef<IPinchBaseline | null>(null)
   const dragRef = useRef<{ mode: 'pan' | 'node'; id?: string; startX: number; startY: number; origX: number; origY: number } | null>(null)
 
-  const openLabTab = useWorkspaceStore((state) => state.openLabTab)
-  const setActiveProject = useWorkspaceStore((state) => state.setActiveProject)
-  const setActiveTab = useWorkspaceStore((state) => state.setActiveTab)
-  const activeBoardId = useWorkspaceStore((state) => state.activeBoardId)
-  const setBoardsState = useWorkspaceStore((state) => state.setBoardsState)
-  const pushToast = useWorkspaceStore((state) => state.pushToast)
+  const openLabTab = useWorkspaceStore((state) => state.openLabTab); const setActiveProject = useWorkspaceStore((state) => state.setActiveProject)
+  const setActiveTab = useWorkspaceStore((state) => state.setActiveTab); const activeBoardId = useWorkspaceStore((state) => state.activeBoardId)
+  const setBoardsState = useWorkspaceStore((state) => state.setBoardsState); const pushToast = useWorkspaceStore((state) => state.pushToast)
   const boardRev = useWorkspaceStore((state) => state.syncRev.board)
 
   const scheduleSave = useCallback((nextNodes: IBoardNodeItem[], nextEdges: IBoardEdgeItem[]) => {
@@ -51,6 +51,7 @@ export const BoardView: FC = () => {
   }, [activeBoardId, boardRev, pushToast, setBoardsState])
 
   const commit = (nextNodes: IBoardNodeItem[], nextEdges = edges): void => { setNodes(nextNodes); setEdges(nextEdges); scheduleSave(nextNodes, nextEdges) }
+  const capture = (id: number): void => { try { containerRef.current?.setPointerCapture(id) } catch { /* ignore */ } }
   const addNode = (type: IBoardNodeItem['type'], title: string, content: string, extra?: Partial<IBoardNodeItem>): void => {
     const rect = containerRef.current?.getBoundingClientRect()
     const center = rect ? screenToWorld(rect.left + rect.width / 2, rect.top + rect.height / 2, rect, pan, zoom) : { x: 240, y: 180 }
@@ -62,10 +63,8 @@ export const BoardView: FC = () => {
     else addNode('formula', title, latex)
   }
   const handleExportSvg = async (node: IBoardNodeItem): Promise<void> => {
-    try {
-      const res = await exportFormulaSvg(node.content, node.title)
-      pushToast({ tone: 'success', message: res.sent ? `${t('board.svgSentTg')}: ${res.fileName}` : `${t('board.svgDownloaded')}: ${res.fileName}` })
-    } catch (err: unknown) { pushToast({ tone: 'error', message: err instanceof Error ? err.message : 'SVG export failed' }) }
+    try { const res = await exportFormulaSvg(node.content, node.title); pushToast({ tone: 'success', message: res.sent ? `${t('board.svgSentTg')}: ${res.fileName}` : `${t('board.svgDownloaded')}: ${res.fileName}` }) }
+    catch (err: unknown) { pushToast({ tone: 'error', message: err instanceof Error ? err.message : 'SVG export failed' }) }
   }
   const handleWheel = (event: WheelEvent<HTMLDivElement>): void => {
     const rect = containerRef.current?.getBoundingClientRect(); if (!rect) return; event.preventDefault()
@@ -78,7 +77,20 @@ export const BoardView: FC = () => {
     if (rect) { const cx = rect.width / 2; const cy = rect.height / 2; setPan({ x: cx - ((cx - pan.x) / zoom) * nextZoom, y: cy - ((cy - pan.y) / zoom) * nextZoom }) }
     setZoom(nextZoom)
   }
+  const registerDown = (event: PointerEvent<HTMLElement>): boolean => {
+    pointersRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY }); capture(event.pointerId)
+    const nextPinch = startPinchFromPointers(pointersRef.current, pan, zoom, containerRef.current?.getBoundingClientRect())
+    if (nextPinch) { pinchRef.current = nextPinch; dragRef.current = null; setConnecting(null); return true }
+    return false
+  }
+  const handleCanvasDown = (event: PointerEvent<HTMLDivElement>): void => {
+    if (registerDown(event)) return
+    setSelectedId(null); setActivePicker(null); dragRef.current = { mode: 'pan', startX: event.clientX, startY: event.clientY, origX: pan.x, origY: pan.y }
+  }
   const handleMove = (event: PointerEvent<HTMLDivElement>): void => {
+    if (pointersRef.current.has(event.pointerId)) pointersRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
+    const pinched = stepPinchFromPointers(pinchRef.current, pointersRef.current, containerRef.current?.getBoundingClientRect(), MIN_ZOOM, MAX_ZOOM)
+    if (pinched) { setPan(pinched.pan); setZoom(pinched.zoom); return }
     if (connecting) {
       const rect = containerRef.current?.getBoundingClientRect(); if (!rect) return
       const pt = screenToWorld(event.clientX, event.clientY, rect, pan, zoom); const snap = findSnapTarget(pt.x, pt.y, nodes, connecting.fromId)
@@ -89,11 +101,10 @@ export const BoardView: FC = () => {
     if (drag.mode === 'pan') { setPan({ x: drag.origX + dx, y: drag.origY + dy }); return }
     setNodes((prev) => prev.map((item) => item.id === drag.id ? { ...item, x: Math.round(drag.origX + dx / zoom), y: Math.round(drag.origY + dy / zoom) } : item))
   }
-  const handleUp = (): void => {
+  const handleUp = (event: PointerEvent<HTMLDivElement>): void => {
+    pointersRef.current.delete(event.pointerId); if (pointersRef.current.size < 2) pinchRef.current = null
     if (connecting) {
-      if (connecting.snapTargetId && connecting.snapTargetId !== connecting.fromId && !edges.some((e) => (e.from === connecting.fromId && e.to === connecting.snapTargetId) || (e.from === connecting.snapTargetId && e.to === connecting.fromId))) {
-        commit(nodes, [...edges, { id: `e-${Date.now()}`, from: connecting.fromId, to: connecting.snapTargetId }])
-      }
+      if (connecting.snapTargetId && connecting.snapTargetId !== connecting.fromId && !edges.some((e) => (e.from === connecting.fromId && e.to === connecting.snapTargetId) || (e.from === connecting.snapTargetId && e.to === connecting.fromId))) commit(nodes, [...edges, { id: `e-${Date.now()}`, from: connecting.fromId, to: connecting.snapTargetId }])
       setConnecting(null); return
     }
     if (dragRef.current?.mode === 'node') scheduleSave(nodes, edges); dragRef.current = null
@@ -107,7 +118,7 @@ export const BoardView: FC = () => {
   const tempPath = connecting && tempSource ? buildEdgePath(getPortCoords(tempSource, connecting.fromSide), { x: connecting.worldX, y: connecting.worldY }) : ''
 
   return (
-    <div ref={containerRef} className="board-dots relative min-h-0 flex-1 overflow-hidden cursor-grab active:cursor-grabbing" style={{ backgroundSize: `${24 * zoom}px ${24 * zoom}px`, backgroundPosition: `${pan.x}px ${pan.y}px` }} onWheel={handleWheel} onPointerMove={handleMove} onPointerUp={handleUp} onPointerDown={(event) => { setSelectedId(null); setActivePicker(null); dragRef.current = { mode: 'pan', startX: event.clientX, startY: event.clientY, origX: pan.x, origY: pan.y } }}>
+    <div ref={containerRef} className="board-dots relative min-h-0 flex-1 touch-none overflow-hidden cursor-grab active:cursor-grabbing" style={{ backgroundSize: `${24 * zoom}px ${24 * zoom}px`, backgroundPosition: `${pan.x}px ${pan.y}px` }} onWheel={handleWheel} onPointerMove={handleMove} onPointerUp={handleUp} onPointerCancel={handleUp} onPointerDown={handleCanvasDown}>
       <div style={{ transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`, transformOrigin: '0 0' }} className="absolute inset-0">
         <svg className="h-full w-full overflow-visible pointer-events-none">
           {edges.map((edge) => {
@@ -120,12 +131,10 @@ export const BoardView: FC = () => {
         {nodes.map((node) => (
           <BoardNodeCard
             key={node.id} node={node} isSelected={node.id === selectedId} isSnapTarget={connecting?.snapTargetId === node.id}
-            onPointerDown={(e, target) => { e.stopPropagation(); setSelectedId(target.id); dragRef.current = { mode: 'node', id: target.id, startX: e.clientX, startY: e.clientY, origX: target.x, origY: target.y } }}
-            onStartConnect={(e, target, side) => { const rect = containerRef.current?.getBoundingClientRect(); if (!rect) return; const pt = screenToWorld(e.clientX, e.clientY, rect, pan, zoom); setConnecting({ fromId: target.id, fromSide: side, worldX: pt.x, worldY: pt.y, snapTargetId: null }) }}
+            onPointerDown={(e, target) => { e.stopPropagation(); if (registerDown(e)) return; setSelectedId(target.id); dragRef.current = { mode: 'node', id: target.id, startX: e.clientX, startY: e.clientY, origX: target.x, origY: target.y } }}
+            onStartConnect={(e, target, side) => { const rect = containerRef.current?.getBoundingClientRect(); if (!rect) return; capture(e.pointerId); const pt = screenToWorld(e.clientX, e.clientY, rect, pan, zoom); setConnecting({ fromId: target.id, fromSide: side, worldX: pt.x, worldY: pt.y, snapTargetId: null }) }}
             onChangeContent={(id, content) => commit(nodes.map((item) => item.id === id ? { ...item, content } : item))}
-            onDoubleClick={handleOpenNode}
-            onEditFormula={(target) => setFormulaModal({ open: true, editId: target.id, title: target.title, latex: target.content })}
-            onExportSvg={(target) => void handleExportSvg(target)}
+            onDoubleClick={handleOpenNode} onEditFormula={(target) => setFormulaModal({ open: true, editId: target.id, title: target.title, latex: target.content })} onExportSvg={(target) => void handleExportSvg(target)}
           />
         ))}
       </div>

@@ -34,10 +34,33 @@ export const App: FC = () => {
   useEffect(() => {
     document.documentElement.dataset.theme = theme
     document.documentElement.lang = language
-    const tg = (window as unknown as { Telegram?: { WebApp?: { ready?: () => void; expand?: () => void } } }).Telegram?.WebApp
+  }, [theme, language])
+
+  useEffect(() => {
+    type TTgWebApp = {
+      ready?: () => void
+      expand?: () => void
+      disableVerticalSwipes?: () => void
+      isFullscreen?: boolean
+      safeAreaInset?: { top?: number }
+      contentSafeAreaInset?: { top?: number }
+      onEvent?: (eventType: string, handler: () => void) => void
+      offEvent?: (eventType: string, handler: () => void) => void
+    }
+    const tg = (window as unknown as { Telegram?: { WebApp?: TTgWebApp } }).Telegram?.WebApp
     tg?.ready?.()
     tg?.expand?.()
-  }, [theme, language])
+    tg?.disableVerticalSwipes?.()
+    const syncSafeTop = (): void => {
+      const top = (tg?.safeAreaInset?.top ?? 0) + (tg?.contentSafeAreaInset?.top ?? 0)
+      const resolved = top > 0 ? top : tg?.isFullscreen ? 92 : 0
+      document.documentElement.style.setProperty('--app-safe-top', `${Math.round(resolved)}px`)
+    }
+    syncSafeTop()
+    const events = ['safeAreaChanged', 'contentSafeAreaChanged', 'fullscreenChanged', 'viewportChanged']
+    for (const ev of events) tg?.onEvent?.(ev, syncSafeTop)
+    return () => { for (const ev of events) tg?.offEvent?.(ev, syncSafeTop) }
+  }, [])
 
   useEffect(() => {
     void checkAuth()
@@ -48,7 +71,7 @@ export const App: FC = () => {
 
   if (isChecking) {
     return (
-      <div className="flex h-full w-full items-center justify-center bg-bg text-sm text-ink-muted">
+      <div className="safe-pt flex h-full w-full items-center justify-center bg-bg text-sm text-ink-muted">
         {t('common.loading')}
       </div>
     )
