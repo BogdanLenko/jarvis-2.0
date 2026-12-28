@@ -40,7 +40,10 @@ docker compose up -d --build
 # Логи
 docker compose logs -f jarvis opencode
 
-# Обновление после git pull
+# Быстрое обновление (только бот/интерфейс, без перезапуска opencode)
+git pull && docker compose up -d --build --no-deps jarvis
+
+# Полное обновление после git pull (включая opencode)
 git pull && docker compose --profile https up -d --build
 
 # Бэкап всех данных (БД + проекты + конфиг OpenCode)
