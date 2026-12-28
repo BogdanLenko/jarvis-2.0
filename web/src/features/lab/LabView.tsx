@@ -3,19 +3,24 @@ import { PanelLeftOpen, PanelRightOpen } from 'lucide-react'
 import { LabMobileBar, LabTabBar, type TMobileLabPane } from '@/features/lab/bars'
 import { LabInspector } from '@/features/lab/inspector'
 import { LabDocumentPane } from '@/features/lab/LabDocumentPane'
+import { LabSceneTabPane } from '@/features/lab/LabSceneTabPane'
 import { exportCanvasMp4, exportCanvasPng, type IVideoExportOptions } from '@/features/lab/scene'
 import { ProjectSidebar } from '@/features/lab/sidebar'
 import { runProjectFileAction } from '@/features/lab/sidebar/menu'
 import { apiClient, cn } from '@/lib'
 import { useWorkspaceStore, type IHubFileNode, type IHubProject, type ILabTab } from '@/store'
 
-export const LabView: FC = () => {
+export interface ILabViewProps { isVisible?: boolean }
+
+export const LabView: FC<ILabViewProps> = ({ isVisible = true }) => {
   const [projects, setProjects] = useState<IHubProject[]>([])
   const [tree, setTree] = useState<IHubFileNode[]>([])
-  const [isLoadingTree, setIsLoadingTree] = useState(false)
-  const [isExporting, setIsExporting] = useState(false)
+  const [isLoadingTree, setIsLoadingTree] = useState(false); const [isExporting, setIsExporting] = useState(false)
   const [mobilePane, setMobilePane] = useState<TMobileLabPane>('canvas')
-  const canvasRef = useRef<HTMLCanvasElement | null>(null)
+  const canvasRefs = useRef(new Map<string, React.RefObject<HTMLCanvasElement | null>>())
+  const registerSceneCanvas = useCallback((tabId: string, ref: React.RefObject<HTMLCanvasElement | null> | null) => {
+    if (ref) canvasRefs.current.set(tabId, ref); else canvasRefs.current.delete(tabId)
+  }, [])
 
   const activeProject = useWorkspaceStore((state) => state.activeProject)
   const openTabs = useWorkspaceStore((state) => state.openTabs)
@@ -70,7 +75,7 @@ export const LabView: FC = () => {
   }
 
   const handleExport = async (kind: 'png' | 'mp4', options?: IVideoExportOptions): Promise<void> => {
-    const canvas = canvasRef.current
+    const canvas = activeTab ? (canvasRefs.current.get(activeTab.id)?.current ?? null) : null
     if (!canvas || !activeProject) return
     setIsExporting(true)
     try {
@@ -90,6 +95,8 @@ export const LabView: FC = () => {
       await loadTree(activeProject); pushToast({ tone: action === 'delete' ? 'info' : 'success', message: msg })
     } catch (err: unknown) { pushToast({ tone: 'error', message: err instanceof Error ? err.message : 'Ошибка операции' }) }
   }
+
+  const openSceneTabs = openTabs.filter((item) => item.kind === 'scene')
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
@@ -118,7 +125,14 @@ export const LabView: FC = () => {
             {!isRightOpen && <button type="button" onClick={toggleRight} aria-label="Показать инспектор" className="hidden h-12 w-10 shrink-0 items-center justify-center border-b border-l border-hairline text-ink-secondary hover:bg-surface-2 hover:text-ink lg:flex"><PanelRightOpen size={16} aria-hidden="true" /></button>}
           </div>
           <div className="min-h-0 flex-1 overflow-hidden">
-            <LabDocumentPane tab={activeTab} canvasRef={canvasRef} onExportPng={() => void handleExport('png')} isExporting={isExporting} onSendTelegram={(tab: ILabTab) => void handleSendTelegram(tab.scope, tab.path, tab.project)} />
+            {openSceneTabs.map((sceneTab) => (
+              <div key={sceneTab.id} className={activeLabTabId === sceneTab.id ? 'h-full w-full' : 'hidden'}>
+                <LabSceneTabPane tab={sceneTab} isActive={isVisible && activeLabTabId === sceneTab.id} onRegisterCanvas={registerSceneCanvas} onExportPng={() => void handleExport('png')} isExporting={isExporting} />
+              </div>
+            ))}
+            {activeTab?.kind !== 'scene' && (
+              <LabDocumentPane tab={activeTab} onSendTelegram={(tab: ILabTab) => void handleSendTelegram(tab.scope, tab.path, tab.project)} />
+            )}
           </div>
         </section>
         {(isRightOpen || mobilePane === 'inspector') && (

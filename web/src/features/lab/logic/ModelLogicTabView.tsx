@@ -115,21 +115,21 @@ export const ModelLogicTabView: FC<{ tab: ILabTab }> = ({ tab }) => {
           <Button size="sm" variant="primary" disabled={commentList.length === 0 || isSending || !tab.project} onClick={onSendReview}><Send size={14} aria-hidden="true" /><span>{isSending ? t('logic.sending') : t('logic.sendReview')}{commentList.length > 0 && !isSending ? ` (${commentList.length})` : ''}</span></Button>
         </div>
       </header>
-      <div className="flex-1 overflow-y-auto p-3 sm:p-6">
-        <div className="mx-auto flex max-w-4xl flex-col gap-3 sm:gap-4">
-          <section className={cn('flex flex-col gap-3 rounded-2xl border bg-surface p-4 shadow-soft sm:p-5', (comments.summary ?? '').trim() ? 'border-plum/40' : 'border-hairline')}>
+      <div className="flex-1 overflow-x-hidden overflow-y-auto p-3 sm:p-6">
+        <div className="mx-auto flex w-full max-w-4xl min-w-0 flex-col gap-3 sm:gap-4">
+          <section className={cn('flex min-w-0 flex-col gap-3 overflow-hidden rounded-2xl border bg-surface p-4 shadow-soft sm:p-5', (comments.summary ?? '').trim() ? 'border-plum/40' : 'border-hairline')}>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2"><span className="text-sm font-semibold text-ink">{t('logic.runtimePassport')}</span><Badge tone={hasFail ? 'coral' : hasWarn ? 'amber' : 'sage'}>{hasFail ? t('logic.statusFail') : hasWarn ? t('logic.statusWarn') : t('logic.statusPass')}</Badge></div>
-              {meta?.sha256 && <span className="rounded-lg bg-surface-2 px-2 py-1 tabular-mono text-xs text-ink-muted">{t('logic.verifiedHash')}: {meta.sha256.slice(0, 12)}</span>}
+              <div className="flex flex-wrap items-center gap-2"><span className="text-sm font-semibold text-ink">{t('logic.runtimePassport')}</span><Badge tone={hasFail ? 'coral' : hasWarn ? 'amber' : 'sage'}>{hasFail ? t('logic.statusFail') : hasWarn ? t('logic.statusWarn') : t('logic.statusPass')}</Badge></div>
+              {meta?.sha256 && <span className="max-w-full break-all rounded-lg bg-surface-2 px-2 py-1 tabular-mono text-xs text-ink-muted">{t('logic.verifiedHash')}: {meta.sha256.slice(0, 12)}</span>}
             </div>
-            <p className="text-sm leading-relaxed text-ink-secondary">{doc.summary}</p>
-            {meta && <div className="flex flex-wrap items-center gap-2 rounded-xl bg-surface-2 px-3 py-2 text-xs"><span className="tabular-mono font-medium text-slate">{meta.integrator}</span>{meta.constants.map((item) => <span key={item} className="tabular-mono text-ink-secondary">{item}</span>)}</div>}
+            <p className="break-words text-sm leading-relaxed text-ink-secondary">{doc.summary}</p>
+            {meta && <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2 rounded-xl bg-surface-2 px-3 py-2 text-xs"><span className="break-words tabular-mono font-medium text-slate">{meta.integrator}</span>{meta.constants.map((item) => <span key={item} className="break-words tabular-mono text-ink-secondary">{item}</span>)}</div>}
             {(meta?.warnings?.length ?? 0) > 0 && (
               <div className="flex flex-col gap-1 rounded-xl border border-amber/40 bg-amber-soft px-3 py-2 text-xs text-amber">
-                {meta!.warnings!.map((w) => <div key={w} className="flex items-center gap-2"><AlertTriangle size={14} className="shrink-0" aria-hidden="true" /><span>{w}</span></div>)}
+                {meta!.warnings!.map((w) => <div key={w} className="flex items-start gap-2"><AlertTriangle size={14} className="mt-0.5 shrink-0" aria-hidden="true" /><span className="min-w-0 break-words">{w}</span></div>)}
               </div>
             )}
-            {doc.assumptions.length > 0 && <div className="flex flex-wrap gap-2">{doc.assumptions.map((item) => <Badge key={item}>{item}</Badge>)}</div>}
+            {doc.assumptions.length > 0 && <div className="flex flex-wrap gap-2">{doc.assumptions.map((item) => <span key={item} className="max-w-full break-words rounded-xl bg-surface-2 px-3 py-1.5 text-xs leading-relaxed text-ink-secondary">{item}</span>)}</div>}
             <LogicCommentBox blockId="summary" value={comments.summary ?? ''} onChange={onCommentChange} />
           </section>
           <LogicChecksPanel checks={doc.checks} comment={comments.checks ?? ''} onCommentChange={onCommentChange} />

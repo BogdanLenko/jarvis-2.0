@@ -21,22 +21,22 @@ export const LogicStepCard: FC<ILogicStepCardProps> = ({ step, comment, onCommen
   return (
     <article
       className={cn(
-        'flex flex-col gap-3 rounded-2xl border bg-surface p-5 shadow-soft transition-colors',
+        'flex min-w-0 flex-col gap-3 overflow-hidden rounded-2xl border bg-surface p-4 shadow-soft transition-colors sm:p-5',
         hasComment ? 'border-plum/40' : 'border-hairline',
       )}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           <Badge tone="slate">{t('logic.step')} {step.id}</Badge>
-          <h3 className="text-sm font-semibold text-ink">{step.title}</h3>
+          <h3 className="break-words text-sm font-semibold text-ink">{step.title}</h3>
         </div>
-        {step.codeRef && <span className="tabular-mono text-xs text-ink-muted">{step.codeRef}</span>}
+        {step.codeRef && <span className="max-w-full break-all tabular-mono text-xs text-ink-muted">{step.codeRef}</span>}
       </div>
-      <p className="text-sm leading-relaxed text-ink-secondary">{step.description}</p>
+      <p className="break-words text-sm leading-relaxed text-ink-secondary">{step.description}</p>
       <FormulaBlock formula={step.formula} />
       <div className="flex flex-wrap items-center justify-between gap-2">
         {step.live && (
-          <div className="rounded-lg bg-slate-soft px-3 py-2 tabular-mono text-xs text-slate">
+          <div className="max-w-full break-words rounded-lg bg-slate-soft px-3 py-2 tabular-mono text-xs text-slate">
             {t('logic.live')}: {step.live}
           </div>
         )}
@@ -44,7 +44,7 @@ export const LogicStepCard: FC<ILogicStepCardProps> = ({ step, comment, onCommen
           <button
             type="button"
             onClick={() => setIsCodeOpen((prev) => !prev)}
-            className="inline-flex h-8 items-center gap-2 rounded-lg px-2 text-xs font-medium text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink"
+            className="inline-flex h-8 shrink-0 items-center gap-2 rounded-lg px-2 text-xs font-medium text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink"
           >
             <Code2 size={14} aria-hidden="true" />
             <span>{isCodeOpen ? t('logic.hideCode') : t('logic.runtimeCode')}</span>
@@ -52,7 +52,7 @@ export const LogicStepCard: FC<ILogicStepCardProps> = ({ step, comment, onCommen
         )}
       </div>
       {isCodeOpen && step.sourceCode && (
-        <pre className="anim-fade-in overflow-x-auto rounded-xl border border-hairline bg-surface-2 p-3 tabular-mono text-xs leading-relaxed text-ink-secondary">
+        <pre className="anim-fade-in max-w-full whitespace-pre-wrap break-words rounded-xl border border-hairline bg-surface-2 p-3 tabular-mono text-xs leading-relaxed text-ink-secondary">
           {step.sourceCode}
         </pre>
       )}

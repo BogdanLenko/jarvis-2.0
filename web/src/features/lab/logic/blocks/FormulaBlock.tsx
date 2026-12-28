@@ -9,7 +9,7 @@ export const FormulaBlock: FC<IFormulaBlockProps> = ({ formula }) => {
   const html = useMemo(() => renderLatexHtml(formula, true), [formula])
   return (
     <div
-      className="overflow-x-auto rounded-xl bg-surface-2 px-4 py-3 text-center text-ink"
+      className="max-w-full overflow-x-auto rounded-xl bg-surface-2 px-4 py-3 text-center text-ink"
       dangerouslySetInnerHTML={{ __html: html }}
     />
   )
