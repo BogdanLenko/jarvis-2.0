@@ -1,5 +1,3 @@
-# syntax=docker/dockerfile:1
-
 FROM oven/bun:1-debian AS base
 ARG TARGETARCH=amd64
 
@@ -51,8 +49,7 @@ RUN useradd -m -u 10001 -s /bin/bash jarvis \
 FROM oven/bun:1-debian AS deps-backend
 WORKDIR /app
 COPY package.json bun.lock ./
-RUN --mount=type=cache,target=/root/.bun/install/cache \
-    bun install --frozen-lockfile
+RUN bun install --frozen-lockfile
 
 FROM deps-backend AS build-backend
 COPY tsconfig.json ./
@@ -62,8 +59,7 @@ RUN bun run build
 FROM oven/bun:1-debian AS build-web
 WORKDIR /app
 COPY web/package.json web/bun.lock* ./web/
-RUN --mount=type=cache,target=/root/.bun/install/cache \
-    bun install --cwd web --frozen-lockfile || bun install --cwd web
+RUN bun install --cwd web --frozen-lockfile || bun install --cwd web
 COPY web ./web
 RUN bun run --cwd web build
 
