@@ -1,0 +1,68 @@
+:root {
+  --bg: #F7F6F3;
+  --surface: #FFFFFF;
+  --surface-2: #F2F1EC;
+  --ink: #1A1A19;
+  --ink-secondary: #575652;
+  --ink-muted: #8C8B85;
+  --hairline: rgba(26, 26, 25, 0.08);
+  --hairline-strong: rgba(26, 26, 25, 0.14);
+  --shadow-soft: 0 4px 20px rgba(26, 26, 25, 0.045);
+  --shadow-float: 0 8px 32px rgba(26, 26, 25, 0.075);
+  --backdrop: rgba(26, 26, 25, 0.28);
+
+  --slate: #4D7CA8;
+  --sage: #5C8D6B;
+  --coral: #C86D56;
+  --amber: #C79A4A;
+  --plum: #846B9C;
+  --teal: #4A8D8B;
+
+  --slate-soft: rgba(77, 124, 168, 0.12);
+  --sage-soft: rgba(92, 141, 107, 0.12);
+  --coral-soft: rgba(200, 109, 86, 0.12);
+  --amber-soft: rgba(199, 154, 74, 0.14);
+  --plum-soft: rgba(132, 107, 156, 0.12);
+  --teal-soft: rgba(74, 141, 139, 0.12);
+
+  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html[data-theme="dark"] {
+  --bg: #0F0F11;
+  --surface: #17171A;
+  --surface-2: #202024;
+  --ink: #EFEFEE;
+  --ink-secondary: #A8A7A1;
+  --ink-muted: #72716C;
+  --hairline: rgba(239, 239, 238, 0.08);
+  --hairline-strong: rgba(239, 239, 238, 0.16);
+  --shadow-soft: 0 4px 24px rgba(0, 0, 0, 0.30);
+  --shadow-float: 0 12px 36px rgba(0, 0, 0, 0.45);
+  --backdrop: rgba(0, 0, 0, 0.58);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-ink-secondary: var(--ink-secondary);
+  --color-ink-muted: var(--ink-muted);
+  --color-hairline: var(--hairline);
+  --color-hairline-strong: var(--hairline-strong);
+  --color-slate: var(--slate);
+  --color-sage: var(--sage);
+  --color-coral: var(--coral);
+  --color-amber: var(--amber);
+  --color-plum: var(--plum);
+  --color-teal: var(--teal);
+  --color-slate-soft: var(--slate-soft);
+  --color-sage-soft: var(--sage-soft);
+  --color-coral-soft: var(--coral-soft);
+  --color-amber-soft: var(--amber-soft);
+  --color-plum-soft: var(--plum-soft);
+  --color-teal-soft: var(--teal-soft);
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace;
+}

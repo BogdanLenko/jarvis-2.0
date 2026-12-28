@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+MODE="${1:-bot}"
+DB_PATH="${DATABASE_PATH:-/data/db/jarvis.db}"
+WS_DIR="${WORKSPACES_DIR:-/data/workspaces}"
+OC_ROOT="/data/opencode"
+OC_CONFIG_DIR="${OC_ROOT}/xdg-config/opencode"
+OC_CONFIG_FILE="${OPENCODE_CONFIG_PATH:-${OC_CONFIG_DIR}/opencode.json}"
+OC_URL="${OPEN_CODE_BASE_URL:-http://opencode:4096}"
+
+init_dirs() {
+  mkdir -p "$(dirname "$DB_PATH")" "$WS_DIR" \
+    "${OC_ROOT}/home" "$OC_CONFIG_DIR" \
+    "${OC_ROOT}/xdg-data" "${OC_ROOT}/xdg-cache" "${OC_ROOT}/tmp"
+  chmod 700 "$WS_DIR" "$OC_ROOT" "${OC_ROOT}/home" "$OC_CONFIG_DIR" \
+    "${OC_ROOT}/xdg-data" "${OC_ROOT}/xdg-cache" "${OC_ROOT}/tmp" || true
+  if [ ! -f "$OC_CONFIG_FILE" ]; then
+    mkdir -p "$(dirname "$OC_CONFIG_FILE")"
+    printf '{}\n' > "$OC_CONFIG_FILE"
+    chmod 600 "$OC_CONFIG_FILE" || true
+  fi
+}
+
+run_migrations() {
+  if [ ! -f "$DB_PATH" ]; then
+    echo "[jarvis] Initializing database at ${DB_PATH}..."
+    sqlite3 "$DB_PATH" < /app/migrations/001_initial.sql
+    chmod 600 "$DB_PATH" || true
+    echo "[jarvis] Applied 001_initial.sql"
+    return
+  fi
+  local version
+  version="$(sqlite3 "$DB_PATH" 'PRAGMA user_version;' 2>/dev/null || echo 0)"
+  version="${version:-0}"
+  if [ "$version" -lt 1 ]; then
+    echo "[jarvis] Migrating database (user_version=${version} -> 1)..."
+    sqlite3 "$DB_PATH" < /app/migrations/001_initial.sql
+    echo "[jarvis] Applied 001_initial.sql"
+  else
+    echo "[jarvis] Database schema up to date (user_version=${version})"
+  fi
+}
+
+wait_for_opencode() {
+  local tries=0
+  local max_tries=30
+  echo "[jarvis] Waiting for OpenCode at ${OC_URL}..."
+  while [ "$tries" -lt "$max_tries" ]; do
+    if curl -fsS --max-time 2 "${OC_URL}/global/health" >/dev/null 2>&1 \
+      || curl -sS --max-time 2 -o /dev/null "$OC_URL" >/dev/null 2>&1; then
+      echo "[jarvis] OpenCode is reachable."
+      return 0
+    fi
+    tries=$((tries + 1))
+    sleep 1
+  done
+  echo "[jarvis] Warning: OpenCode did not respond within ${max_tries}s; starting bot anyway."
+}
+
+init_dirs
+
+case "$MODE" in
+  opencode)
+    unset OPENCODE_DB || true
+    export HOME="${OC_ROOT}/home"
+    export XDG_CONFIG_HOME="${OC_ROOT}/xdg-config"
+    export XDG_DATA_HOME="${OC_ROOT}/xdg-data"
+    export XDG_CACHE_HOME="${OC_ROOT}/xdg-cache"
+    export TMPDIR="${OC_ROOT}/tmp"
+    export OPENCODE_DISABLE_AUTOUPDATE=1
+    exec opencode serve --hostname 0.0.0.0 --port 4096
+    ;;
+  bot)
+    run_migrations
+    wait_for_opencode
+    exec bun run /app/dist/main.js
+    ;;
+  *)
+    exec "$@"
+    ;;
+esac

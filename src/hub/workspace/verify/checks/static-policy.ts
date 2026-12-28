@@ -1,0 +1,63 @@
+import type { IVerifiedCheck } from '../verify-types'
+
+const FORBIDDEN_PATTERNS: Array<{ label: string; regex: RegExp }> = [
+  { label: 'node:fs', regex: /['"]node:fs(\/promises)?['"]|\bfrom\s+['"]fs['"]/ },
+  { label: 'node:child_process', regex: /['"]node:child_process['"]|\bfrom\s+['"]child_process['"]/ },
+  { label: 'node:net/http', regex: /['"]node:(net|http|https|tls|dgram)['"]/ },
+  { label: 'bun:sqlite', regex: /['"]bun:sqlite['"]/ },
+  { label: 'Bun IO/spawn', regex: /\bBun\.(spawn|spawnSync|file|write|serve|connect|listen)\b/ },
+  { label: 'process.env', regex: /\bprocess\.env\b|\bBun\.env\b/ },
+  { label: 'Network API', regex: /\b(fetch|XMLHttpRequest|WebSocket|EventSource)\s*\(/ },
+  { label: 'Dynamic code exec', regex: /\b(eval|Function)\s*\(/ },
+]
+
+export function checkStaticSandboxPolicy(code: string): IVerifiedCheck {
+  const hits: string[] = []
+  for (const rule of FORBIDDEN_PATTERNS) {
+    if (rule.regex.test(code)) hits.push(rule.label)
+  }
+  return {
+    id: 'sandbox-policy',
+    group: 'auto',
+    label: 'Sandbox static policy (no FS/net/env)',
+    expected: '0 forbidden APIs',
+    actual: hits.length === 0 ? 'clean' : `blocked: ${hits.join(', ')}`,
+    severity: hits.length === 0 ? 'pass' : 'fail',
+  }
+}
+
+export function extractFormulaFnNames(code: string): string[] {
+  const names = new Set<string>()
+  const regex = /\bfnName\s*:\s*['"]([A-Za-z_$][A-Za-z0-9_$]*)['"]/g
+  let match: RegExpExecArray | null
+  while ((match = regex.exec(code)) !== null) {
+    if (match[1]) names.add(match[1])
+  }
+  return [...names]
+}
+
+export function instrumentExportedFunctions(compiledJs: string, fnNames: string[]): string {
+  const regLines: string[] = ['globalThis.__jarvisOrig = globalThis.__jarvisOrig || {};']
+  let out = compiledJs
+  for (const name of fnNames) {
+    const wrapper = `function ${name}(...__args) { return globalThis.__jarvisCall ? globalThis.__jarvisCall('${name}', __orig_${name}, __args) : __orig_${name}(...__args); }`
+    const exportFn = new RegExp(`export\\s+function\\s+${name}\\s*\\(`)
+    if (exportFn.test(out)) {
+      out = out.replace(exportFn, `export ${wrapper}\nfunction __orig_${name}(`)
+      regLines.push(`globalThis.__jarvisOrig['${name}'] = __orig_${name};`)
+      continue
+    }
+    const plainFn = new RegExp(`(^|\\n)(\\s*)function\\s+${name}\\s*\\(`)
+    if (plainFn.test(out)) {
+      out = out.replace(plainFn, `$1$2${wrapper}\n$2function __orig_${name}(`)
+      regLines.push(`globalThis.__jarvisOrig['${name}'] = __orig_${name};`)
+      continue
+    }
+    const arrowDecl = new RegExp(`export\\s+const\\s+${name}\\s*=\\s*`)
+    if (arrowDecl.test(out)) {
+      out = out.replace(arrowDecl, `export const ${name} = (...__args) => globalThis.__jarvisCall ? globalThis.__jarvisCall('${name}', __orig_${name}, __args) : __orig_${name}(...__args);\nconst __orig_${name} = `)
+      regLines.push(`globalThis.__jarvisOrig['${name}'] = __orig_${name};`)
+    }
+  }
+  return `${out}\n${regLines.join('\n')}\n`
+}

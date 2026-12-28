@@ -1,0 +1,5 @@
+export { classifyIncomingMedia, hasMessageMedia, isValidUtf8Text } from '@/telegram/media/ingest/media-descriptors'
+export { ingestMediaMessages } from '@/telegram/media/ingest/save-incoming-media'
+export type { IIngestMediaOptions } from '@/telegram/media/ingest/save-incoming-media'
+export { hasUsableSttConfig, transcribeAudioFile } from '@/telegram/media/ingest/transcribe-audio'
+export type { IAudioFilePayload, TSttFetch } from '@/telegram/media/ingest/transcribe-audio'

@@ -1,0 +1,6 @@
+export { OpenCodeBridge } from '@/opencode/runner/OpenCodeBridge'
+export { extractReplyAfterReceipt } from '@/opencode/runner/extract-reply'
+export { watchSessionEvents } from '@/opencode/runner/event-watcher'
+export type { IExtractedReply } from '@/opencode/runner/extract-reply'
+export type { IEventWatchOptions, IEventWatchSummary, IEventWatcher } from '@/opencode/runner/event-watcher'
+export type { IOpenCodeBridgeDeps } from '@/opencode/runner/OpenCodeBridge'

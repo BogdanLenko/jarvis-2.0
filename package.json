@@ -1,0 +1,28 @@
+{
+  "name": "jarvis-telegram",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "bun run src/main.ts",
+    "hub": "bun run src/hub/hub-cli.ts",
+    "verify-scene": "bun run src/hub/workspace/verify/verify-worker.ts",
+    "verify-urls": "bun run src/tools/verify-urls.ts",
+    "render-circuit": "bun run src/tools/render-circuit-svg.ts",
+    "build-pptx": "bun run src/tools/pptx/build-pptx.ts",
+    "web:build": "bun run --cwd web build",
+    "web:typecheck": "bun run --cwd web typecheck",
+    "test": "bun --no-env-file test",
+    "typecheck": "tsc --noEmit",
+    "build": "bun build ./src/main.ts --target=bun --outdir=dist"
+  },
+  "devDependencies": {
+    "@types/bun": "1.3.5",
+    "typescript": "5.9.3"
+  },
+  "dependencies": {
+    "@opencode/client": "^2.3.0",
+    "mathjax-full": "^3.2.1",
+    "pptxgenjs": "^4.0.1"
+  }
+}

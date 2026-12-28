@@ -1,0 +1,128 @@
+---
+name: jarvis-lab
+description: Create, edit, verify, and organize projects, custom 3D physics simulations (*.scene with engine="custom"), interactive plots (*.plot), board cards (board.json), and study items (study.json) inside the Interactive Scientific Workspace.
+---
+
+# Scientific Workspace Lab Skill
+
+All workspace projects live under `<workspacesDir>/hub/projects/<slug>/` (`project.json`, `<name>.scene/`, `<name>.plot`, `data/*.csv`, `notes/*.md`, `sources/*.pdf`, `output/*.png|*.mp4`).
+
+## Mandatory 5-Step Verification Pipeline (NEVER SKIP)
+
+**Never rely on your own head.** A simulation is NOT done until it passes deterministic sandbox tests and its report is provably bound to the exact code executed at runtime.
+
+1. **Derive & cross-check first (Python `sympy`/`numpy` or Bun):**
+   Before writing `physics.ts`, verify equations, signs, units, small-angle limits, and energy expression in Python/Bun — never write equations purely from memory.
+2. **Author ONE single-source-of-truth `physics.ts` (`manifest.json` with `"engine": "custom"`):**
+   - **NEVER** write a separate LLM prose `logic.json` disconnected from `physics.ts`!
+   - The Verification & Model tab reads `formulas[]` directly from `physics.ts`, extracts `module[fnName].toString()`, and stamps the file's `SHA-256`.
+3. **Write `>= 3` real domain & edge-case tests in `export const invariants = [...]`:**
+   - Analytical/small-angle limit (e.g. $T = 2\pi\sqrt{L/g}$ within `< 0.5%`).
+   - Symmetry / closure / zero-damping conservation (e.g. `1:1` closed ellipse or spring energy return).
+   - Boundary condition / physical sign check (e.g. restoring force opposes displacement, `ratio` is not inverted).
+   - Every test's source code is shown to the user via `testCode` — **no fake `return { passed: true }` stubs!**
+4. **Run the deterministic verifier CLI (ZERO-FAIL GATE):**
+   ```bash
+   bun run verify-scene <absPathToSceneDir>
+   ```
+   - The hardened sandbox automatically blocks forbidden APIs (`node:fs`, `child_process`, `net/http`, `Bun.spawn`, `process.env`, `fetch`, `eval`), runs with stripped `env`, and checks:
+     - **Mutation-tested `Code ↔ Report binding`** — every `formulas[].fnName` must be exported, actually called, AND mutating its return value MUST measurably change `step`/`observe` output (kills called-but-discarded dead code!).
+     - **Adaptive beat-aware energy span** (`>= 5T` or `1.2 * T_beat` for close frequencies; explicit `fixed window, non-periodic` for aperiodic motion) at `γ=0`. Set `meta.conservative = false` (and list `meta.forcingParams`) for driven/dissipative/non-conservative systems so they don't false-fail.
+     - **Anti-cheat potential `E_p` checks:** velocity independence (`∂Ep/∂v = 0`), p90 work-energy consistency (`ΔEp ≈ −W`), and adaptive dissipation sanity using the manifest's slider range.
+     - **Empirical integrator convergence order** via Richardson (`h, h/2, h/4`) with machine-precision floor (`max(e1, e2) < 1e-11` → PASS). Set `meta.nonSmooth = true` for bounces/collisions/if-events (expects convergent `p >= 0.8` instead of RK4 `p >= 3.5`).
+     - `E_k = Σ½m(vx²+vy²+vz²)` (3D!), rigid link lengths, relative Float32 trail sync, `0 NaN/Inf`, plus ALL `invariants[]`.
+   - **Declarative trajectory reset in `manifest.json`:** put `"resetsTrajectory": true | false` directly on every parameter! For example, `mass` is `false` for a vacuum pendulum, but `true` for a spring oscillator (`ω = √(k/m)`). Never rely on guessed names.
+   - **If exit code != 0 or any check is `FAIL`, fix `physics.ts` and re-run until `0 FAIL`.**
+5. **Report verified numbers to Telegram:** include the exact `SHA-256` prefix, `PASS/WARN/FAIL` counts, key `expected vs actual` metrics, and any applicability warnings (e.g. linear approximation breaking above `15°`).
+
+## Required `physics.ts` Contract (`"engine": "custom"`)
+
+```ts
+export const meta = {
+  title: '3D Harmonic Oscillator',
+  integrator: 'RK4 (3 substeps/frame)',
+  substeps: 3,
+  structuralParams: ['k', 'mass', 'damping'],
+  assumptions: ['Linear Hooke force F = -kx', 'Zero-mean noise only'],
+}
+export function acceleration(x: number, v: number, p: Record<string, number>) {
+  return -(p.k / p.mass) * x - 2 * (p.damping ?? 0) * v
+}
+export function init(p: Record<string, number>) { return { x: 1, y: 1.5, z: 0, vx: 0, vy: 0, vz: 0 } }
+export function step(s: ReturnType<typeof init>, p: Record<string, number>, dt: number) { /* RK4 calling acceleration */ }
+export function observe(s: ReturnType<typeof init>, p: Record<string, number>) {
+  const ek = 0.5 * p.mass * (s.vx * s.vx + s.vy * s.vy + s.vz * s.vz)
+  const ep = 0.5 * p.k * (s.x * s.x + s.z * s.z)
+  return {
+    bodies: [{ id: 'mass', x: s.x, y: s.y, z: s.z, vx: s.vx, vy: s.vy, vz: s.vz, mass: p.mass, radius: 0.16, color: 'slate', trail: true }],
+    links: [{ id: 'spring', from: [0, s.y, 0], to: [s.x, s.y, s.z], color: 'teal' }],
+    vectors: [{ id: 'vel', origin: [s.x, s.y, s.z], dir: [s.vx, s.vy, s.vz], color: 'coral' }],
+    metrics: { ek, ep },
+    regime: Math.abs(s.x) > 2 ? { level: 'warn' as const, note: 'Large amplitude' } : { level: 'ok' as const, note: 'Linear' },
+  }
+}
+export const formulas = [
+  { title: 'Equation of motion', description: 'Exact ODE used by RK4.', formula: '\\ddot{x} = -\\frac{k}{m}x - 2\\gamma\\dot{x}', fnName: 'acceleration' },
+  { title: 'Energy & state', description: '3D kinetic + potential energy.', formula: 'E_k = \\frac{1}{2}m\\|v\\|^2', fnName: 'observe' },
+]
+export const invariants = [
+  { label: 'Analytical period T = 2π√(m/k)', expected: '< 0.5%', run: ({ init, step, observe, params }) => { /* real numerical test */ return { passed: true, actual: '0.02%' } } },
+]
+```
+
+## Forbidden Anti-Patterns (Sandbox Will Reject)
+- Explicit Euler for conservative oscillatory/orbital systems (energy explodes).
+- 2D energy formula (`vx² + vz²`) for 3D motion missing `vy²` or missing `0.5`.
+- Unreferenced/hallucinated `fnName` in `formulas[]` or separate static `logic.json` contradicting code.
+- Fake deterministic `sin`/`cos` "noise".
+- Ignoring `review.json` / `.reviews/*.review.json` feedback submitted from the Verification & Model tab: fix every commented block, re-run `bun run verify-scene`, and reply in Telegram.
+
+## Live Hub Sync & UI Commands
+
+The Hub watches `<workspacesDir>/hub/` in real time via SSE (`/api/events`). Any file you create or update on disk refreshes the user's open browser/Mini App immediately with no reload.
+
+- **Current user screen:** read the `jarvis-hub-context` instruction block (or `<workspacesDir>/hub/.ui-context.json`) to know `activeTab`, `activeProject`, `activeFilePath`, `activeBoardId`, and `activeStudyDeck`.
+- **Boards (`<workspacesDir>/hub/boards.json`):** multi-board JSON (`{ activeBoardId, boards: [{ id, name, nodes, edges, updatedAt }] }`).
+- **Study decks (`<workspacesDir>/hub/study.json`):** `{ decks: [{ id, name, description, accent, createdAt }], cards, quizzes, quizResults, matchRecords, updatedAt }`.
+- **One-shot UI navigation:** write JSON to `<workspacesDir>/hub/.ui-command.json` (auto-deleted after delivery):
+  - Open newly created scene/plot/file: `{"action":"open-file","project":"<slug>","path":"<name>.scene","message":"Created <name>.scene","tone":"success"}`
+  - Open a board: `{"action":"open-board","boardId":"<id>","message":"Updated board"}`
+  - Open a study deck: `{"action":"open-deck","deck":"<deck name>","message":"Deck ready"}`
+  - Switch tab or toast: `{"action":"switch-tab","tab":"dashboard"}` or `{"action":"toast","message":"Done","tone":"info"}`
+- **Telegram deep-link button (automatic + explicit):**
+  - Creating/updating `*.scene`, `*.plot`, or `*.circuit` inside `<workspacesDir>/hub/projects/<slug>/` automatically attaches a **"Открыть в Studio"** Mini App button to the Telegram reply when `HUB_PUBLIC_URL` is configured.
+  - You can also explicitly link any Lab file, board, or study deck in your reply: `[Открыть в Studio](tg-hub:<project>/<path>)`, `[Открыть доску](tg-hub:board:<id>)`, or `[Открыть колоду](tg-hub:deck:<name>)`.
+
+## Rich 3D Apparatus (`shapes` & `surfaces` inside `observe()`)
+
+In addition to `bodies` (spheres), `links` (`style?: 'line' | 'rod' | 'spring'`), and `vectors`, custom `physics.ts` `observe()` may return:
+- `shapes[]`: `{ id, kind: 'box' | 'cylinder' | 'cone' | 'torus' | 'plane' | 'spring', pos?, rot?, size?, radius?, radiusTop?, radiusBottom?, height?, tube?, from?, to?, coils?, color?, opacity?, wireframe?, metalness?, roughness? }` (build inclined planes, carts, walls, pulleys, solenoids, helical springs!).
+- `surfaces[]`: `{ id, gridX, gridZ, xRange: [x0,x1], zRange: [z0,z1], heights: number[] (length gridX*gridZ), colorMode?: 'height' | 'solid', color?, opacity?, wireframe? }` (3D wave interference, potential wells, electric/magnetic scalar fields).
+
+## Interactive Electrical Circuits (`*.circuit`)
+
+Save JSON files with extension `.circuit` inside `<workspacesDir>/hub/projects/<slug>/` — the Hub runs a real Modified Nodal Analysis (MNA) solver (DC/AC, Backward Euler transients for C/L, piecewise linear Diode/LED, live KCL residual, glowing lamps/LEDs/buzzer, clickable switches, drag on 20px grid, oscilloscope).
+
+```json
+{
+  "title": "LED & Switch Circuit",
+  "dtMs": 2,
+  "components": [
+    { "id": "v1", "kind": "voltage_source", "label": "V1", "x": 120, "y": 220, "rotation": 90, "voltage": 9, "freqHz": 0 },
+    { "id": "sw1", "kind": "switch", "label": "SW1", "x": 240, "y": 120, "rotation": 0, "isClosed": true },
+    { "id": "r1", "kind": "resistor", "label": "R1", "x": 380, "y": 120, "rotation": 0, "resistance": 330 },
+    { "id": "a1", "kind": "ammeter", "label": "A1", "x": 520, "y": 120, "rotation": 0 },
+    { "id": "led1", "kind": "led", "label": "LED1", "x": 600, "y": 220, "rotation": 90, "forwardVoltage": 2.0, "color": "coral" },
+    { "id": "gnd1", "kind": "ground", "label": "GND", "x": 120, "y": 340, "rotation": 0 }
+  ],
+  "wires": [
+    { "id": "w1", "from": "v1:a", "to": "sw1:a" },
+    { "id": "w2", "from": "sw1:b", "to": "r1:a" },
+    { "id": "w3", "from": "r1:b", "to": "a1:a" },
+    { "id": "w4", "from": "a1:b", "to": "led1:a" },
+    { "id": "w5", "from": "led1:b", "to": "v1:b" },
+    { "id": "w6", "from": "v1:b", "to": "gnd1:gnd" }
+  ]
+}
+```
+Allowed `kind`: `voltage_source`, `resistor`, `capacitor`, `inductor`, `lamp`, `led`, `diode`, `switch`, `ammeter`, `voltmeter`, `buzzer`, `ground`. Pins: `<id>:a` and `<id>:b` (`<id>:gnd` for `ground`). Always include one `ground` and open via `.ui-command.json` (`{"action":"open-file","project":"<slug>","path":"<name>.circuit","message":"Circuit ready","tone":"success"}`).

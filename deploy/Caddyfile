@@ -1,0 +1,9 @@
+{$HUB_DOMAIN:localhost} {
+	encode gzip
+
+	reverse_proxy jarvis:4098 {
+		flush_interval -1
+		header_up X-Forwarded-Proto {scheme}
+		header_up X-Forwarded-For {remote_host}
+	}
+}

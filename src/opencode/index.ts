@@ -1,0 +1,5 @@
+export * from '@/opencode/client'
+export * from '@/opencode/providers'
+export * from '@/opencode/runner'
+export * from '@/opencode/runtime'
+export { syncJarvisSkills } from '@/opencode/sync-skills'

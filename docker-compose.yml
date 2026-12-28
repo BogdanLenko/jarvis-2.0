@@ -1,0 +1,64 @@
+services:
+  opencode:
+    build: .
+    command: ["opencode"]
+    env_file: .env
+    environment:
+      OPENCODE_DISABLE_AUTOUPDATE: "1"
+    volumes:
+      - jarvis_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sS --max-time 2 -o /dev/null http://127.0.0.1:4096 || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+
+  jarvis:
+    build: .
+    command: ["bot"]
+    depends_on:
+      opencode:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      BOT_CLONE_MODE: "false"
+      DATABASE_PATH: /data/db/jarvis.db
+      WORKSPACES_DIR: /data/workspaces
+      OPEN_CODE_BASE_URL: http://opencode:4096
+      OPENCODE_CONFIG_PATH: /data/opencode/xdg-config/opencode/opencode.json
+      HUB_HOST: 0.0.0.0
+      HUB_PORT: "4098"
+      HUB_DEV_LOCAL_ONLY: "false"
+    ports:
+      - "127.0.0.1:${HUB_PORT:-4098}:4098"
+    volumes:
+      - jarvis_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS --max-time 2 http://127.0.0.1:4098/api/health || exit 1"]
+      interval: 15s
+      timeout: 3s
+      retries: 6
+      start_period: 15s
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2-alpine
+    profiles: ["https"]
+    depends_on:
+      - jarvis
+    env_file: .env
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    restart: unless-stopped
+
+volumes:
+  jarvis_data:
+  caddy_data:
+  caddy_config:
