@@ -1,13 +1,23 @@
+import { existsSync } from 'node:fs'
 import { readdir, readFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import type { IBoardDocument, IHubTask, IStudyData } from '@/hub/hub-types'
 import { UI_COMMAND_FILE, UI_CONTEXT_FILE, type IHubUiContext } from '@/hub/sync/hub-event-bus'
 import type { ITaskStore } from '@/storage/tasks'
 
-const VERIFY_WORKER_PATH = resolve(import.meta.dir, '../workspace/verify/verify-worker.ts')
-const VERIFY_URLS_PATH = resolve(import.meta.dir, '../../tools/verify-urls.ts')
-const RENDER_CIRCUIT_PATH = resolve(import.meta.dir, '../../tools/render-circuit-svg.ts')
-const BUILD_PPTX_PATH = resolve(import.meta.dir, '../../tools/pptx/build-pptx.ts')
+function resolveAppScript(localRel: string, srcRel: string): string {
+  const candidates = [
+    resolve(import.meta.dir, localRel),
+    resolve(import.meta.dir, '..', srcRel),
+    resolve(process.cwd(), srcRel),
+  ]
+  return candidates.find((candidate) => existsSync(candidate)) ?? candidates[0]!
+}
+
+const VERIFY_WORKER_PATH = resolveAppScript('../workspace/verify/verify-worker.ts', 'src/hub/workspace/verify/verify-worker.ts')
+const VERIFY_URLS_PATH = resolveAppScript('../../tools/verify-urls.ts', 'src/tools/verify-urls.ts')
+const RENDER_CIRCUIT_PATH = resolveAppScript('../../tools/render-circuit-svg.ts', 'src/tools/render-circuit-svg.ts')
+const BUILD_PPTX_PATH = resolveAppScript('../../tools/pptx/build-pptx.ts', 'src/tools/pptx/build-pptx.ts')
 
 const MAX_PROJECTS = 10
 const MAX_FILES_PER_PROJECT = 8

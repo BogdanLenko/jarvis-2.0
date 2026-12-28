@@ -1,8 +1,19 @@
+import { existsSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import type { IVerificationReport } from '@/hub/workspace/verify/verify-types'
 
 const VERIFY_TIMEOUT_MS = 5000
-const WORKER_PATH = resolve(import.meta.dir, 'verify-worker.ts')
+
+function resolveWorkerPath(): string {
+  const candidates = [
+    resolve(import.meta.dir, 'verify-worker.ts'),
+    resolve(import.meta.dir, '..', 'src/hub/workspace/verify/verify-worker.ts'),
+    resolve(process.cwd(), 'src/hub/workspace/verify/verify-worker.ts'),
+  ]
+  return candidates.find((candidate) => existsSync(candidate)) ?? candidates[0]!
+}
+
+const WORKER_PATH = resolveWorkerPath()
 
 export function transpilePhysicsCode(code: string): { compiledJs: string; sha256: string } {
   const transpiler = new Bun.Transpiler({ loader: 'ts' })
