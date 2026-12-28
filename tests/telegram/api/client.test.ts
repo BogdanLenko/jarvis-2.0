@@ -61,3 +61,27 @@ test('custom baseUrl is normalized before constructing the bot URL', async () =>
   await api.getMe()
   expect(urls).toEqual(['https://proxy.example.test/custom/bot123:TEST_TOKEN/getMe'])
 })
+
+test('setMyCommands posts the command list to Telegram API', async () => {
+  const calls: { url: string; body: string }[] = []
+  const commands = [
+    { command: 'start', description: 'Создать системные темы Inbox и Daemon' },
+    { command: 'models', description: 'Выбор и поиск моделей OpenCode' },
+    { command: 'providers', description: 'Провайдеры, API-ключи и кастомные модели' },
+    { command: 'tasks', description: 'Активные напоминания и крон-задачи' },
+    { command: 'cancel', description: 'Отменить текущую настройку' },
+  ]
+  const api = createTelegramApi({
+    token: '123:TEST_TOKEN',
+    fetch: async (url, init) => {
+      calls.push({ url, body: String(init.body) })
+      return Response.json({ ok: true, result: true })
+    },
+  })
+
+  expect(await api.setMyCommands?.({ commands })).toBe(true)
+  expect(calls).toEqual([{
+    url: 'https://api.telegram.org/bot123:TEST_TOKEN/setMyCommands',
+    body: JSON.stringify({ commands }),
+  }])
+})

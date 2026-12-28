@@ -18,7 +18,7 @@ import { createDelivery } from '@/telegram/delivery/create-delivery'
 import { MediaGroupBuffer } from '@/telegram/media'
 import { SettingsController } from '@/telegram/settings'
 import { DraftRegistry } from '@/telegram/streaming'
-import { BotController } from '@/telegram/updates/BotController'
+import { BOT_COMMANDS, BotController } from '@/telegram/updates/BotController'
 import { pollUpdates } from '@/telegram/updates/poll-updates'
 import { WidgetController, WidgetStateStore } from '@/telegram/widgets'
 import { ThreadRouter } from '@/threads/ThreadRouter'
@@ -68,6 +68,9 @@ export async function runBot(options: IRunBotOptions = {}): Promise<void> {
       throw new Error('Bot must have Threaded Mode (has_topics_enabled) enabled')
     }
     logger.info(`Bot ${me.id} ready (clone=${config.isClone}, tz=${config.timezone}, allows_users_to_create_topics=${me.allows_users_to_create_topics ?? 'unknown'})`)
+    await api.setMyCommands?.({ commands: BOT_COMMANDS }).catch((err: unknown) => {
+      logger.error(`setMyCommands failed: ${err instanceof Error ? err.message : String(err)}`)
+    })
     const workspace = (botId: number, chatId: number, threadId: number | null) =>
       ensureWorkspace(config.workspacesDir, botId, chatId, threadId)
     const router = new ThreadRouter(threads, createTopicApi(api), workspace, me.id, config.allowedUserId, config.inboxTopicName, config.daemonTopicName)

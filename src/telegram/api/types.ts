@@ -106,6 +106,13 @@ export interface IGetUpdatesParams {
   timeout?: number
   allowed_updates?: string[]
 }
+export interface ITelegramBotCommand {
+  command: string
+  description: string
+}
+export interface ISetMyCommandsParams {
+  commands: ITelegramBotCommand[]
+}
 export type TTelegramFetch = (url: string, init: RequestInit) => Promise<Response>
 export interface ITelegramApiOptions {
   token: string
@@ -130,4 +137,5 @@ export interface ITelegramApi {
   downloadFile(filePath: string, signal?: AbortSignal): Promise<Uint8Array>
   answerCallbackQuery(params: IAnswerCallbackQueryParams): Promise<true>
   deleteMessage(params: IDeleteMessageParams): Promise<true>
+  setMyCommands?(params: ISetMyCommandsParams): Promise<true>
 }

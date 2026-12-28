@@ -115,5 +115,6 @@ export function createTelegramApi({ token, baseUrl = 'https://api.telegram.org',
     downloadFile: (filePath, signal) => downloadTelegramFile(endpoint, token, filePath, request, signal),
     answerCallbackQuery: (params) => call<true>('answerCallbackQuery', params),
     deleteMessage: (params) => call<true>('deleteMessage', params),
+    setMyCommands: (params) => call<true>('setMyCommands', params),
   }
 }

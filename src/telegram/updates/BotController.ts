@@ -1,4 +1,5 @@
 import type { IOpenCodeAttachment } from '@/opencode/client'
+import type { ITelegramBotCommand } from '@/telegram/api/types'
 import { authorizeUpdate } from '@/telegram/auth/authorize-update'
 import type { IStoppedGeneration, IUpdate } from '@/telegram/auth/update-types'
 import type { IIncomingMediaHandler } from '@/telegram/media'
@@ -31,6 +32,14 @@ interface ITopicAgent {
   stopDraft(stop: IStoppedGeneration): boolean
   run(thread: IThread, text: string, attachments?: IOpenCodeAttachment[]): Promise<void>
 }
+
+export const BOT_COMMANDS: ITelegramBotCommand[] = [
+  { command: 'start', description: 'Создать системные темы Inbox и Daemon' },
+  { command: 'models', description: 'Выбор и поиск моделей OpenCode' },
+  { command: 'providers', description: 'Провайдеры, API-ключи и кастомные модели' },
+  { command: 'tasks', description: 'Активные напоминания и крон-задачи' },
+  { command: 'cancel', description: 'Отменить текущую настройку' },
+]
 
 export class BotController {
   constructor(
@@ -86,7 +95,7 @@ export class BotController {
     if (message.text.trim() === '/start') {
       await this.router.ensureSystemTopics()
       const readyText = this.agent
-        ? 'Темы Inbox и Daemon готовы. Пишите в любую тему или настройте модели через /models и /providers.'
+        ? 'Темы Inbox и Daemon готовы. Пишите в любую тему или используйте /models, /providers и /tasks.'
         : 'Темы Inbox и Daemon готовы. Мост к OpenCode появится на этапе 2.'
       await this.delivery.send(threadId, readyText)
       return
