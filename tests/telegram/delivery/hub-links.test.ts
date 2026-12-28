@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import { readFileSync } from 'node:fs'
 import { HubEventBus, normalizeHubFileTarget } from '@/hub/sync'
 import type { ISendMessageParams, ISendRichMessageParams } from '@/telegram/api/types'
 import {
@@ -7,7 +8,7 @@ import {
   createDelivery,
   extractHubLinkTags,
 } from '@/telegram/delivery'
-import { parseDeepLinkFromLocation } from '../../../web/src/lib/sync/deep-link'
+import { buildRouteSearch, parseDeepLinkFromLocation } from '../../../web/src/lib/sync/deep-link'
 
 describe('Telegram → Studio deep links', () => {
   test('builds safe deep-link URLs for scenes, plots, circuits, boards, and decks', () => {
@@ -87,5 +88,26 @@ describe('Telegram → Studio deep links', () => {
     expect(parseDeepLinkFromLocation('?tab=study&deck=Optics'))
       .toEqual({ action: 'open-deck', deck: 'Optics' })
     expect(parseDeepLinkFromLocation('?project=demo&file=../etc/passwd')).toBeNull()
+  })
+
+  test('round-trips URL routes for scenes, logic reports, boards, decks, and dashboard', () => {
+    const sceneQuery = buildRouteSearch({ activeTab: 'lab', activeProject: 'dp', activeFile: { project: 'dp', path: 'double.scene', kind: 'scene' }, activeBoardId: null, activeStudyDeck: null })
+    expect(sceneQuery).toBe('?project=dp&file=double.scene')
+    expect(parseDeepLinkFromLocation(sceneQuery)).toEqual({ action: 'open-file', project: 'dp', path: 'double.scene' })
+
+    const logicQuery = buildRouteSearch({ activeTab: 'lab', activeProject: 'dp', activeFile: { project: 'dp', path: 'double.scene', kind: 'logic', sourceKind: 'scene' }, activeBoardId: null, activeStudyDeck: null })
+    expect(logicQuery).toBe('?project=dp&file=double.scene&logic=1&source=scene')
+    expect(parseDeepLinkFromLocation(logicQuery)).toEqual({ action: 'open-file', project: 'dp', path: 'double.scene', isLogic: true, sourceKind: 'scene' })
+
+    expect(buildRouteSearch({ activeTab: 'board', activeProject: null, activeBoardId: 'b2', activeStudyDeck: null })).toBe('?tab=board&board=b2')
+    expect(buildRouteSearch({ activeTab: 'study', activeProject: null, activeBoardId: null, activeStudyDeck: 'Optics' })).toBe('?tab=study&deck=Optics')
+    expect(buildRouteSearch({ activeTab: 'dashboard', activeProject: null, activeBoardId: null, activeStudyDeck: null })).toBe('?tab=dashboard')
+  })
+
+  test('custom scene worker uses CSP-safe blob URLs instead of data:text/javascript', () => {
+    const src = readFileSync('web/src/features/lab/scene/custom/custom-scene-runtime.ts', 'utf8')
+    expect(src).toContain('URL.createObjectURL(new Blob([compiledJs]')
+    expect(src).toContain('URL.revokeObjectURL(moduleUrl)')
+    expect(src).not.toContain('data:text/javascript')
   })
 })

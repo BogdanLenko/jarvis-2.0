@@ -39,15 +39,8 @@ export type TCustomWorkerOutput =
   | { type: 'frame'; obs: ICustomObservation; simT: number }
   | { type: 'error'; message: string }
 
-function toBase64Utf8(source: string): string {
-  const bytes = new TextEncoder().encode(source)
-  let binary = ''
-  for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]!)
-  return btoa(binary)
-}
-
 export function createCustomPhysicsWorker(compiledJs: string): { worker: Worker; dispose: () => void } {
-  const moduleUrl = `data:text/javascript;base64,${toBase64Utf8(compiledJs)}`
+  const moduleUrl = URL.createObjectURL(new Blob([compiledJs], { type: 'text/javascript' }))
   const workerSource = [
     `self.fetch = () => { throw new Error('Network disabled in physics sandbox'); };`,
     `self.WebSocket = class { constructor() { throw new Error('WebSocket disabled'); } };`,
@@ -92,6 +85,7 @@ export function createCustomPhysicsWorker(compiledJs: string): { worker: Worker;
     dispose: () => {
       worker.terminate()
       URL.revokeObjectURL(blobUrl)
+      URL.revokeObjectURL(moduleUrl)
     },
   }
 }

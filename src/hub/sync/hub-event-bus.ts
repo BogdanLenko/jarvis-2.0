@@ -22,7 +22,8 @@ export interface IHubSyncEvent {
 
 export interface IHubUiContext {
   activeTab: string; activeProject: string | null; activeFilePath: string | null
-  activeFileKind: string | null; activeBoardId: string | null; activeStudyDeck: string | null; updatedAt: string
+  activeFileKind: string | null; activeBoardId: string | null; activeStudyDeck: string | null
+  runtimeError?: string | null; updatedAt: string
 }
 
 type TEventListener = (event: IHubSyncEvent) => void

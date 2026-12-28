@@ -46,6 +46,10 @@ export const CustomSceneCanvas: FC<ICustomSceneCanvasProps> = ({
   useEffect(() => { rigRef.current?.clearTrails() }, [clearTrailTick])
   useEffect(() => { if (sceneRef.current) sceneRef.current.background = new THREE.Color(readScenePalette().bg) }, [theme])
   useEffect(() => {
+    useWorkspaceStore.getState().setSceneRuntimeError(runtimeError)
+    return () => { useWorkspaceStore.getState().setSceneRuntimeError(null) }
+  }, [runtimeError])
+  useEffect(() => {
     rigRef.current?.clearTrails()
     workerRef.current?.postMessage({ type: 'reset', params: readParams() })
   }, [resetTick])

@@ -110,14 +110,14 @@ export function createHubServer(deps: IHubDependencies): IHubServerHandle {
         activeFileKind: typeof body.activeFileKind === 'string' ? body.activeFileKind : null,
         activeBoardId: typeof body.activeBoardId === 'string' ? body.activeBoardId : null,
         activeStudyDeck: typeof body.activeStudyDeck === 'string' ? body.activeStudyDeck : null,
+        runtimeError: typeof body.runtimeError === 'string' ? body.runtimeError.slice(0, 300) : null,
       })
       return json({ ok: true, context: saved })
     }
     try {
-      const response =
-        (await handleFilesRoute(request, url, projects, { ...deps, config })) ??
-        (await handleLabRoute(request, url, projects, { ...deps, config })) ??
-        (await handleWorkspaceRoute(request, url, projects, { ...deps, config }))
+      const response = (await handleFilesRoute(request, url, projects, { ...deps, config }))
+        ?? (await handleLabRoute(request, url, projects, { ...deps, config }))
+        ?? (await handleWorkspaceRoute(request, url, projects, { ...deps, config }))
       if (response && response.ok && request.method !== 'GET') {
         const topic = inferTopic(url.pathname)
         if (topic) bus.emit({ topic })
@@ -141,10 +141,8 @@ export function createHubServer(deps: IHubDependencies): IHubServerHandle {
   const url = `http://${config.host}:${actualPort}`
   deps.logger?.info(`Workspace hub listening on ${url}`)
   return {
-    url, port: actualPort,
-    emit: (event) => bus.emit(event),
-    getUiContext: () => bus.getUiContext(),
-    getRecentTargets: (sinceTs) => bus.getRecentTargets(sinceTs),
+    url, port: actualPort, emit: (event) => bus.emit(event),
+    getUiContext: () => bus.getUiContext(), getRecentTargets: (sinceTs) => bus.getRecentTargets(sinceTs),
     stop: () => { stopWatcher(); server.stop(true) },
   }
 }

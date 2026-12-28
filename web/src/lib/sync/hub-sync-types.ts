@@ -9,6 +9,8 @@ export interface IHubUiCommandPayload {
   path?: string
   boardId?: string
   deck?: string
+  isLogic?: boolean
+  sourceKind?: 'scene' | 'plot'
   message?: string
   tone?: 'info' | 'success' | 'error'
 }
@@ -28,4 +30,5 @@ export interface IHubUiContextPayload {
   activeFileKind: string | null
   activeBoardId: string | null
   activeStudyDeck: string | null
+  runtimeError?: string | null
 }

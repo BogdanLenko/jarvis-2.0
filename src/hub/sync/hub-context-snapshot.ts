@@ -104,6 +104,9 @@ export async function buildHubContextSnapshot(options: {
     if (ui.activeBoardId) parts.push(`board=\`${ui.activeBoardId}\``)
     if (ui.activeStudyDeck) parts.push(`deck="${ui.activeStudyDeck}"`)
     sections.push(`User screen now: ${parts.join(', ')}`)
+    if (ui.runtimeError) {
+      sections.push(`⚠️ BROWSER RUNTIME ERROR on active scene: ${ui.runtimeError} — DO NOT claim the simulation works until this error is fixed!`)
+    }
   }
   if (projects.length > 0) sections.push(`Projects:\n${projects.join('\n')}`)
   if (boards.length > 0) sections.push(`Boards (\`boards.json\`):\n${boards.join('\n')}`)

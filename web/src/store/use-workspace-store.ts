@@ -17,7 +17,7 @@ interface IWorkspaceState {
   sceneTelemetry: ISceneTelemetry; plotParams: Record<string, number>; plotSpecTitle: string; plotParamSpecs: ISceneManifest['params']
   boards: IBoardMetaItem[]; activeBoardId: string | null; pendingStudyDeck: string | null
   activeStudyDeck: string | null; isLiveConnected: boolean; syncRev: Record<TSyncTopic, number>
-  authMode: TAuthMode
+  authMode: TAuthMode; sceneRuntimeError: string | null
 
   setActiveTab: (tab: TWorkspaceTab) => void; toggleTheme: () => void; setTheme: (theme: TThemeMode) => void
   setLanguage: (lang: TLanguageCode) => void; setActiveProject: (slug: string | null) => void
@@ -37,6 +37,8 @@ interface IWorkspaceState {
   setActiveBoardId: (id: string | null) => void; openStudyDeck: (deckName: string | null) => void
   setActiveStudyDeck: (deckName: string | null) => void; setLiveConnected: (isLive: boolean) => void
   bumpSyncRev: (topic: TSyncTopic) => void; setAuthMode: (mode: TAuthMode) => void
+  setSceneRuntimeError: (error: string | null) => void
+  hydrateWorkspaceRoute: (saved: { activeTab: TWorkspaceTab; activeProject: string | null; openTabs: ILabTab[]; activeLabTabId: string | null; activeBoardId: string | null; activeStudyDeck: string | null }) => void
 }
 
 function readInitialLang(): TLanguageCode {
@@ -49,7 +51,7 @@ const savedTheme: TThemeMode = (typeof window !== 'undefined' && window.localSto
 
 export const useWorkspaceStore = create<IWorkspaceState>((set) => ({
   activeTab: 'lab', theme: savedTheme, language: readInitialLang(),
-  activeProject: 'blackburn-pendulum', openTabs: [], activeLabTabId: null,
+  activeProject: null, openTabs: [], activeLabTabId: null,
   isFilesOpen: false, isPrefsOpen: false, prefsInitialSection: 'general',
   isLeftSidebarOpen: true, isRightSidebarOpen: true, toasts: [],
   sceneManifest: null, sceneParams: {}, sceneToggles: {},
@@ -59,7 +61,7 @@ export const useWorkspaceStore = create<IWorkspaceState>((set) => ({
   plotParams: {}, plotSpecTitle: '', plotParamSpecs: [],
   boards: [], activeBoardId: null, pendingStudyDeck: null,
   activeStudyDeck: null, isLiveConnected: false,
-  syncRev: { projects: 0, files: 0, board: 0, study: 0, tasks: 0, prefs: 0 }, authMode: null,
+  syncRev: { projects: 0, files: 0, board: 0, study: 0, tasks: 0, prefs: 0 }, authMode: null, sceneRuntimeError: null,
 
   setActiveTab: (activeTab) => set({ activeTab }),
   toggleTheme: () => set((state) => {
@@ -128,4 +130,9 @@ export const useWorkspaceStore = create<IWorkspaceState>((set) => ({
   setLiveConnected: (isLiveConnected) => set({ isLiveConnected }),
   bumpSyncRev: (topic) => set((state) => ({ syncRev: { ...state.syncRev, [topic]: state.syncRev[topic] + 1 } })),
   setAuthMode: (authMode) => set({ authMode }),
+  setSceneRuntimeError: (sceneRuntimeError) => set({ sceneRuntimeError }),
+  hydrateWorkspaceRoute: (saved) => set({
+    activeTab: saved.activeTab, activeProject: saved.activeProject, openTabs: saved.openTabs,
+    activeLabTabId: saved.activeLabTabId, activeBoardId: saved.activeBoardId, activeStudyDeck: saved.activeStudyDeck,
+  }),
 }))

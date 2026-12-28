@@ -32,7 +32,11 @@ export const SliderControl: FC<ISliderControlProps> = ({
   onChange,
 }) => {
   const decimals = step < 0.01 ? 3 : step < 0.1 ? 2 : step < 1 ? 1 : 0
-  const style = { '--slider-accent': ACCENT_MAP[accent] ?? 'var(--slate)' } as CSSProperties
+  const pct = max > min ? Math.max(0, Math.min(100, ((value - min) / (max - min)) * 100)) : 0
+  const style = {
+    '--slider-accent': ACCENT_MAP[accent] ?? 'var(--slate)',
+    '--slider-pct': `${pct}%`,
+  } as CSSProperties
 
   return (
     <label className="flex flex-col gap-2">
