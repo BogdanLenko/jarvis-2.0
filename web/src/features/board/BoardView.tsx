@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FC, type PointerEvent, type WheelEvent } from 'react'
 import { BoardNodeCard, type IBoardNodeItem } from '@/features/board/BoardNodeCard'
 import { BoardToolbar } from '@/features/board/BoardToolbar'
-import { BoardFormulaModal, exportFormulaSvg } from '@/features/board/controls'
+import { BoardFormulaModal, BoardSwitcherPill, exportFormulaSvg } from '@/features/board/controls'
 import { BoardResourcePicker, buildEdgePath, findSnapTarget, getClosestSide, getPortCoords, MAX_ZOOM, MIN_ZOOM, screenToWorld, type TPortSide } from '@/features/board/picker'
 import { apiClient, useT } from '@/lib'
 import { useWorkspaceStore, type IBoardMetaItem } from '@/store'
@@ -130,6 +130,7 @@ export const BoardView: FC = () => {
         ))}
       </div>
       {activePicker && <BoardResourcePicker mode={activePicker} onClose={() => setActivePicker(null)} onPickFile={(file) => addNode('file', file.name, file.path, { projectSlug: file.project, refPath: file.path })} onPickProject={(project) => addNode('project', project.name, project.description || 'Project', { projectSlug: project.slug })} />}
+      <div className="absolute left-1/2 top-3 z-20 -translate-x-1/2 md:hidden" onPointerDown={(event) => event.stopPropagation()}><BoardSwitcherPill /></div>
       <BoardFormulaModal isOpen={formulaModal.open} initialTitle={formulaModal.title} initialLatex={formulaModal.latex} onClose={() => setFormulaModal((prev) => ({ ...prev, open: false }))} onSubmit={handleFormulaSubmit} />
       <BoardToolbar activePicker={activePicker} zoom={zoom} hasSelection={Boolean(selectedId)} onAddNote={() => addNode('note', t('board.note'), t('board.defaultNote'))} onAddFormula={() => setFormulaModal({ open: true, editId: null, title: '', latex: '' })} onTogglePicker={(mode) => setActivePicker((prev) => (prev === mode ? null : mode))} onZoomStep={handleZoomStep} onResetZoom={() => { setZoom(1); setPan({ x: 0, y: 0 }) }} onDeleteSelected={() => { if (selectedId) { commit(nodes.filter((i) => i.id !== selectedId), edges.filter((e) => e.from !== selectedId && e.to !== selectedId)); setSelectedId(null) } }} />
     </div>

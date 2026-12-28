@@ -28,6 +28,8 @@ export const PreferencesModal: FC = () => {
   const language = useWorkspaceStore((state) => state.language)
   const setTheme = useWorkspaceStore((state) => state.setTheme)
   const setLanguage = useWorkspaceStore((state) => state.setLanguage)
+  const authMode = useWorkspaceStore((state) => state.authMode)
+  const setAuthMode = useWorkspaceStore((state) => state.setAuthMode)
   const setPrefsOpen = useWorkspaceStore((state) => state.setPrefsOpen)
   const pushToast = useWorkspaceStore((state) => state.pushToast)
   const { t } = useT()
@@ -49,32 +51,50 @@ export const PreferencesModal: FC = () => {
     pushToast({ tone: 'success', message: t('common.save') })
   }
 
+  const handleLogout = async (): Promise<void> => {
+    try { await apiClient.post('/api/auth/logout', {}) } catch { /* clear local state anyway */ }
+    setPrefsOpen(false)
+    setAuthMode(null)
+  }
+
   return (
     <Modal isOpen={isOpen} title={t('prefs.title')} onClose={() => setPrefsOpen(false)} size="lg" hideHeader>
       <div className="grid h-full min-h-96 grid-cols-1 md:grid-cols-4">
-        <nav className="flex flex-col gap-1 border-b border-hairline bg-surface-2 p-4 md:border-b-0 md:border-r">
-          <div className="px-2 pb-3 text-sm font-semibold text-ink">{t('prefs.title')}</div>
-          {NAV_ITEMS.map((item) => {
-            const Icon = item.icon
-            const isActive = section === item.id
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setSection(item.id)}
-                className={cn(
-                  'flex h-9 items-center gap-2 rounded-xl px-3 text-left text-sm transition-colors',
-                  isActive ? 'bg-surface text-ink font-medium shadow-soft' : 'text-ink-secondary hover:text-ink',
-                )}
-              >
-                <Icon size={16} />
-                <span>{t(item.key)}</span>
-              </button>
-            )
-          })}
+        <nav className="flex flex-col gap-2 border-b border-hairline bg-surface-2 p-3 md:gap-1 md:border-b-0 md:border-r md:p-4">
+          <div className="flex items-center justify-between px-2 md:pb-3">
+            <span className="text-sm font-semibold text-ink">{t('prefs.title')}</span>
+            <button
+              type="button"
+              onClick={() => setPrefsOpen(false)}
+              aria-label={t('common.close')}
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-secondary hover:bg-surface hover:text-ink md:hidden"
+            >
+              <X size={16} aria-hidden="true" />
+            </button>
+          </div>
+          <div className="flex flex-row gap-1 overflow-x-auto md:flex-col">
+            {NAV_ITEMS.map((item) => {
+              const Icon = item.icon
+              const isActive = section === item.id
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setSection(item.id)}
+                  className={cn(
+                    'flex h-9 shrink-0 items-center gap-2 rounded-xl px-3 text-left text-sm whitespace-nowrap transition-colors',
+                    isActive ? 'bg-surface text-ink font-medium shadow-soft' : 'text-ink-secondary hover:text-ink',
+                  )}
+                >
+                  <Icon size={16} />
+                  <span>{t(item.key)}</span>
+                </button>
+              )
+            })}
+          </div>
         </nav>
         <div className="flex min-h-0 flex-col md:col-span-3">
-          <div className="flex h-12 shrink-0 items-center justify-end border-b border-hairline px-4">
+          <div className="hidden h-12 shrink-0 items-center justify-end border-b border-hairline px-4 md:flex">
             <button
               type="button"
               onClick={() => setPrefsOpen(false)}
@@ -91,6 +111,8 @@ export const PreferencesModal: FC = () => {
                 theme={theme}
                 exportFps={data?.prefs.exportFps ?? 30}
                 exportDurationSec={data?.prefs.exportDurationSec ?? 6}
+                showLogout={authMode === 'session'}
+                onLogout={() => { void handleLogout() }}
                 onChangeLanguage={(next) => { setLanguage(next); void updatePrefs({ language: next }) }}
                 onChangeTheme={(next) => { setTheme(next); void updatePrefs({ theme: next }) }}
                 onChangeFps={(exportFps) => void updatePrefs({ exportFps })}

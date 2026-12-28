@@ -16,7 +16,7 @@ export const ScenePlayerBar: FC<IScenePlayerBarProps> = ({ onExportPng, isExport
   const triggerReset = useWorkspaceStore((state) => state.triggerSceneReset)
 
   return (
-    <div className="absolute bottom-5 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-full border border-hairline bg-surface px-3 py-2 shadow-float">
+    <div className="absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-hairline bg-surface px-2.5 py-1.5 shadow-float sm:bottom-5 sm:gap-2 sm:px-3 sm:py-2">
       <button
         type="button"
         onClick={() => setPlaying(!isPlaying)}
@@ -46,7 +46,7 @@ export const ScenePlayerBar: FC<IScenePlayerBarProps> = ({ onExportPng, isExport
         className="inline-flex h-8 items-center gap-1 rounded-full px-3 text-xs font-medium text-ink-secondary hover:bg-surface-2 hover:text-ink disabled:opacity-50"
       >
         <Camera size={16} aria-hidden="true" />
-        <span>{t('lab.snapshot')}</span>
+        <span className="hidden sm:inline">{t('lab.snapshot')}</span>
       </button>
     </div>
   )

@@ -44,6 +44,10 @@
   box-shadow: var(--shadow-float);
 }
 
+.safe-pb {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
 .board-dots {
   background-color: var(--bg);
   background-image: radial-gradient(var(--hairline-strong) 1px, transparent 1px);

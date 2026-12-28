@@ -5,9 +5,9 @@ import { BoardSwitcherPill } from '@/features/board/controls'
 
 export const TopBar: FC = () => {
   return (
-    <header className="relative z-30 flex h-16 shrink-0 items-center justify-between gap-3 px-4">
+    <header className="relative z-30 flex h-14 shrink-0 items-center justify-between gap-2 px-3 md:h-16 md:gap-3 md:px-4">
       <NavPill />
-      <BoardSwitcherPill />
+      <div className="hidden md:block"><BoardSwitcherPill /></div>
       <TopBarActions />
     </header>
   )

@@ -8,7 +8,7 @@ export const EN_DICT = {
   'lab.projects': 'Projects', 'lab.allProjects': 'All projects', 'lab.projectName': 'Project name',
   'lab.folderName': 'Folder name', 'lab.projectEmpty': 'Project is empty',
   'lab.pickFile': 'Select a file in the project', 'lab.pickFileHint': 'Open a .scene, .plot, CSV table, Markdown note, or PDF.',
-  'lab.inspector': 'Inspector', 'lab.inspectorEmpty': 'Open a file to inspect its parameters.',
+  'lab.inspector': 'Inspector', 'lab.inspectorEmpty': 'Open a file to inspect its parameters.', 'lab.viewPane': 'View',
   'lab.parameters': 'Parameters', 'lab.variables': 'Variables', 'lab.elements': 'Elements',
   'lab.trajectory': 'Trajectory', 'lab.export': 'Export', 'lab.keepFullTrail': 'Keep full trail from start',
   'lab.trailSeconds': 'Keep trail window', 'lab.clearTrail': 'Clear trail',

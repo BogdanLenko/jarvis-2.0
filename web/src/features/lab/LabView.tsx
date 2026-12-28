@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type FC } from 'react'
 import { PanelLeftOpen, PanelRightOpen } from 'lucide-react'
+import { LabMobileBar, LabTabBar, type TMobileLabPane } from '@/features/lab/bars'
 import { LabInspector } from '@/features/lab/inspector'
 import { LabDocumentPane } from '@/features/lab/LabDocumentPane'
-import { LabTabBar } from '@/features/lab/LabTabBar'
 import { exportCanvasMp4, exportCanvasPng, type IVideoExportOptions } from '@/features/lab/scene'
 import { ProjectSidebar } from '@/features/lab/sidebar'
 import { runProjectFileAction } from '@/features/lab/sidebar/menu'
-import { apiClient } from '@/lib'
+import { apiClient, cn } from '@/lib'
 import { useWorkspaceStore, type IHubFileNode, type IHubProject, type ILabTab } from '@/store'
 
 export const LabView: FC = () => {
@@ -14,6 +14,7 @@ export const LabView: FC = () => {
   const [tree, setTree] = useState<IHubFileNode[]>([])
   const [isLoadingTree, setIsLoadingTree] = useState(false)
   const [isExporting, setIsExporting] = useState(false)
+  const [mobilePane, setMobilePane] = useState<TMobileLabPane>('canvas')
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
 
   const activeProject = useWorkspaceStore((state) => state.activeProject)
@@ -60,6 +61,7 @@ export const LabView: FC = () => {
   const handleOpenNode = (node: IHubFileNode): void => {
     if (node.kind === 'folder') return
     openLabTab({ id: `${node.project ?? 'global'}:${node.path}`, title: node.name, kind: node.kind, ext: node.ext, scope: node.scope, project: node.project, path: node.path })
+    setMobilePane('canvas')
   }
 
   const handleSendTelegram = async (scope: 'project' | 'global', path: string, project?: string): Promise<void> => {
@@ -90,34 +92,43 @@ export const LabView: FC = () => {
   }
 
   return (
-    <div className="flex min-h-0 flex-1 gap-3 px-4 pb-4 overflow-hidden">
-      {isLeftOpen && (
-        <ProjectSidebar
-          projects={projects} activeProject={activeProject} tree={tree} activePath={activeTab?.path ?? null} isLoading={isLoadingTree}
-          onSelectProject={(slug) => setActiveProject(slug)}
-          onCreateProject={async (name) => { const res = await apiClient.post<{ project: IHubProject }>('/api/projects', { name }); await loadProjects(); setActiveProject(res.project.slug) }}
-          onOpenNode={handleOpenNode}
-          onCreateFolder={async (folderName) => { if (!activeProject) return; await apiClient.post('/api/files/mkdir', { project: activeProject, path: folderName }); await loadTree(activeProject) }}
-          onUploadFile={async (file) => { if (!activeProject) return; const form = new FormData(); form.append('project', activeProject); form.append('file', file); await apiClient.post('/api/files/upload', form); await loadTree(activeProject); pushToast({ tone: 'success', message: `Загружено: ${file.name}` }) }}
-          onCollapse={toggleLeft}
-          onMoveNode={(fromPath, toFolder) => execFileAction('move', { fromPath, toFolder })}
-          onCopyNode={(fromPath, toFolder) => execFileAction('copy', { fromPath, toFolder })}
-          onRenameNode={(fromPath, newName) => execFileAction('rename', { fromPath, newName })}
-          onSendTelegramNode={(node) => handleSendTelegram(node.scope, node.path, node.project)}
-          onDeleteNode={(node) => execFileAction('delete', { fromPath: node.path, scope: node.scope })}
-        />
-      )}
-      <section className="relative flex min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-hairline bg-surface shadow-soft">
-        <div className="flex shrink-0 items-center bg-surface">
-          {!isLeftOpen && <button type="button" onClick={toggleLeft} aria-label="Показать панель файлов" className="flex h-12 w-10 shrink-0 items-center justify-center border-b border-r border-hairline text-ink-secondary hover:bg-surface-2 hover:text-ink"><PanelLeftOpen size={16} aria-hidden="true" /></button>}
-          <div className="min-w-0 flex-1"><LabTabBar tabs={openTabs} activeId={activeLabTabId} onSelect={setActiveLabTabId} onClose={closeLabTab} /></div>
-          {!isRightOpen && <button type="button" onClick={toggleRight} aria-label="Показать инспектор" className="flex h-12 w-10 shrink-0 items-center justify-center border-b border-l border-hairline text-ink-secondary hover:bg-surface-2 hover:text-ink"><PanelRightOpen size={16} aria-hidden="true" /></button>}
-        </div>
-        <div className="min-h-0 flex-1 overflow-hidden">
-          <LabDocumentPane tab={activeTab} canvasRef={canvasRef} onExportPng={() => void handleExport('png')} isExporting={isExporting} onSendTelegram={(tab: ILabTab) => void handleSendTelegram(tab.scope, tab.path, tab.project)} />
-        </div>
-      </section>
-      {isRightOpen && <LabInspector activeTab={activeTab} onExportMp4={(options) => handleExport('mp4', options)} isExporting={isExporting} onCollapse={toggleRight} />}
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+      <div className="flex min-h-0 flex-1 gap-2 overflow-hidden px-2 pb-1 lg:gap-3 lg:px-4 lg:pb-4">
+        {(isLeftOpen || mobilePane === 'files') && (
+          <ProjectSidebar
+            className={cn(mobilePane === 'files' ? 'flex w-full flex-1 lg:w-64 lg:flex-none' : 'hidden', isLeftOpen ? 'lg:flex' : 'lg:hidden')}
+            projects={projects} activeProject={activeProject} tree={tree} activePath={activeTab?.path ?? null} isLoading={isLoadingTree}
+            onSelectProject={(slug) => setActiveProject(slug)}
+            onCreateProject={async (name) => { const res = await apiClient.post<{ project: IHubProject }>('/api/projects', { name }); await loadProjects(); setActiveProject(res.project.slug) }}
+            onOpenNode={handleOpenNode}
+            onCreateFolder={async (folderName) => { if (!activeProject) return; await apiClient.post('/api/files/mkdir', { project: activeProject, path: folderName }); await loadTree(activeProject) }}
+            onUploadFile={async (file) => { if (!activeProject) return; const form = new FormData(); form.append('project', activeProject); form.append('file', file); await apiClient.post('/api/files/upload', form); await loadTree(activeProject); pushToast({ tone: 'success', message: `Загружено: ${file.name}` }) }}
+            onCollapse={toggleLeft}
+            onMoveNode={(fromPath, toFolder) => execFileAction('move', { fromPath, toFolder })}
+            onCopyNode={(fromPath, toFolder) => execFileAction('copy', { fromPath, toFolder })}
+            onRenameNode={(fromPath, newName) => execFileAction('rename', { fromPath, newName })}
+            onSendTelegramNode={(node) => handleSendTelegram(node.scope, node.path, node.project)}
+            onDeleteNode={(node) => execFileAction('delete', { fromPath: node.path, scope: node.scope })}
+          />
+        )}
+        <section className={cn('relative min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-hairline bg-surface shadow-soft', mobilePane === 'canvas' ? 'flex' : 'hidden lg:flex')}>
+          <div className="flex shrink-0 items-center bg-surface">
+            {!isLeftOpen && <button type="button" onClick={toggleLeft} aria-label="Показать панель файлов" className="hidden h-12 w-10 shrink-0 items-center justify-center border-b border-r border-hairline text-ink-secondary hover:bg-surface-2 hover:text-ink lg:flex"><PanelLeftOpen size={16} aria-hidden="true" /></button>}
+            <div className="min-w-0 flex-1"><LabTabBar tabs={openTabs} activeId={activeLabTabId} onSelect={setActiveLabTabId} onClose={closeLabTab} /></div>
+            {!isRightOpen && <button type="button" onClick={toggleRight} aria-label="Показать инспектор" className="hidden h-12 w-10 shrink-0 items-center justify-center border-b border-l border-hairline text-ink-secondary hover:bg-surface-2 hover:text-ink lg:flex"><PanelRightOpen size={16} aria-hidden="true" /></button>}
+          </div>
+          <div className="min-h-0 flex-1 overflow-hidden">
+            <LabDocumentPane tab={activeTab} canvasRef={canvasRef} onExportPng={() => void handleExport('png')} isExporting={isExporting} onSendTelegram={(tab: ILabTab) => void handleSendTelegram(tab.scope, tab.path, tab.project)} />
+          </div>
+        </section>
+        {(isRightOpen || mobilePane === 'inspector') && (
+          <LabInspector
+            className={cn(mobilePane === 'inspector' ? 'flex w-full flex-1 lg:w-72 lg:flex-none' : 'hidden', isRightOpen ? 'lg:flex' : 'lg:hidden')}
+            activeTab={activeTab} onExportMp4={(options) => handleExport('mp4', options)} isExporting={isExporting} onCollapse={toggleRight}
+          />
+        )}
+      </div>
+      <LabMobileBar activePane={mobilePane} onSelect={setMobilePane} />
     </div>
   )
 }

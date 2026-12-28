@@ -10,7 +10,7 @@ export const RU_DICT: Record<TTranslationKey, string> = {
   'lab.projects': 'Проекты', 'lab.allProjects': 'Все проекты', 'lab.projectName': 'Название проекта',
   'lab.folderName': 'Имя папки', 'lab.projectEmpty': 'Проект пуст',
   'lab.pickFile': 'Выберите файл в проекте', 'lab.pickFileHint': 'Откройте .scene, .plot, CSV, Markdown или PDF.',
-  'lab.inspector': 'Инспектор', 'lab.inspectorEmpty': 'Откройте файл, чтобы увидеть параметры.',
+  'lab.inspector': 'Инспектор', 'lab.inspectorEmpty': 'Откройте файл, чтобы увидеть параметры.', 'lab.viewPane': 'Сцена',
   'lab.parameters': 'Параметры', 'lab.variables': 'Переменные', 'lab.elements': 'Элементы',
   'lab.trajectory': 'Траектория', 'lab.export': 'Экспорт', 'lab.keepFullTrail': 'Сохранять с самого начала',
   'lab.trailSeconds': 'Хранить след', 'lab.clearTrail': 'Очистить след',

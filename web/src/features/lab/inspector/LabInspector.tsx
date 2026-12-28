@@ -5,7 +5,7 @@ import { CircuitInspectorContent } from '@/features/lab/inspector/CircuitInspect
 import { PlotInspectorContent } from '@/features/lab/inspector/PlotInspectorContent'
 import { SceneInspectorContent } from '@/features/lab/inspector/scene'
 import type { IVideoExportOptions } from '@/features/lab/scene'
-import { useT } from '@/lib'
+import { cn, useT } from '@/lib'
 import type { ILabTab } from '@/store'
 
 export interface ILabInspectorProps {
@@ -13,6 +13,7 @@ export interface ILabInspectorProps {
   onExportMp4: (options: IVideoExportOptions) => Promise<void>
   isExporting: boolean
   onCollapse: () => void
+  className?: string
 }
 
 export const LabInspector: FC<ILabInspectorProps> = ({
@@ -20,17 +21,18 @@ export const LabInspector: FC<ILabInspectorProps> = ({
   onExportMp4,
   isExporting,
   onCollapse,
+  className,
 }) => {
   const { t } = useT()
   return (
-    <aside className="anim-panel-right-in flex w-72 shrink-0 flex-col overflow-hidden rounded-2xl border border-hairline bg-surface shadow-soft">
+    <aside className={cn('anim-panel-right-in flex w-72 shrink-0 flex-col overflow-hidden rounded-2xl border border-hairline bg-surface shadow-soft', className)}>
       <div className="flex h-12 shrink-0 items-center justify-between border-b border-hairline px-4">
         <span className="text-sm font-semibold text-ink">{t('lab.inspector')}</span>
         <button
           type="button"
           onClick={onCollapse}
           aria-label={t('common.close')}
-          className="flex h-7 w-7 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-2 hover:text-ink"
+          className="hidden h-7 w-7 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-2 hover:text-ink lg:flex"
         >
           <PanelRightClose size={16} aria-hidden="true" />
         </button>

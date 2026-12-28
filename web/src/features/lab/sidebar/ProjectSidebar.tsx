@@ -16,11 +16,12 @@ export interface IProjectSidebarProps {
   onRenameNode: (fromPath: string, newName: string) => Promise<void>
   onSendTelegramNode: (node: IHubFileNode) => Promise<void>
   onDeleteNode: (node: IHubFileNode) => Promise<void>
+  className?: string
 }
 
 export const ProjectSidebar: FC<IProjectSidebarProps> = (props) => {
   const { t } = useT()
-  const { projects, activeProject, tree, activePath, isLoading, onSelectProject, onCreateProject, onOpenNode, onCreateFolder, onUploadFile, onCollapse, onMoveNode, onCopyNode, onRenameNode, onSendTelegramNode, onDeleteNode } = props
+  const { projects, activeProject, tree, activePath, isLoading, onSelectProject, onCreateProject, onOpenNode, onCreateFolder, onUploadFile, onCollapse, onMoveNode, onCopyNode, onRenameNode, onSendTelegramNode, onDeleteNode, className } = props
   const [showProjects, setShowProjects] = useState(!activeProject)
   const [isAddingFolder, setIsAddingFolder] = useState(false)
   const [folderName, setFolderName] = useState('')
@@ -60,7 +61,7 @@ export const ProjectSidebar: FC<IProjectSidebarProps> = (props) => {
   }
 
   return (
-    <aside className="anim-panel-in flex w-64 shrink-0 flex-col overflow-hidden rounded-2xl border border-hairline bg-surface shadow-soft">
+    <aside className={cn('anim-panel-in flex w-64 shrink-0 flex-col overflow-hidden rounded-2xl border border-hairline bg-surface shadow-soft', className)}>
       {showProjects || !activeProject ? (
         <div className="flex-1 overflow-y-auto">
           <ProjectList projects={projects} activeSlug={activeProject} onSelect={(slug) => { onSelectProject(slug); setShowProjects(false) }} onCreate={async (name) => { await onCreateProject(name); setShowProjects(false) }} />
@@ -72,7 +73,7 @@ export const ProjectSidebar: FC<IProjectSidebarProps> = (props) => {
               <button type="button" onClick={() => setShowProjects(true)} className="inline-flex items-center gap-1 text-xs font-medium text-ink-muted hover:text-ink">
                 <ArrowLeft size={16} aria-hidden="true" /><span>{t('lab.allProjects')}</span>
               </button>
-              <button type="button" onClick={onCollapse} aria-label="Свернуть панель файлов" className="flex h-7 w-7 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-2 hover:text-ink">
+              <button type="button" onClick={onCollapse} aria-label="Свернуть панель файлов" className="hidden h-7 w-7 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-2 hover:text-ink lg:flex">
                 <PanelLeftClose size={16} aria-hidden="true" />
               </button>
             </div>

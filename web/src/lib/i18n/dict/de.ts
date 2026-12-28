@@ -10,7 +10,7 @@ export const DE_DICT: Record<TTranslationKey, string> = {
   'lab.projects': 'Projekte', 'lab.allProjects': 'Alle Projekte', 'lab.projectName': 'Projektname',
   'lab.folderName': 'Ordnername', 'lab.projectEmpty': 'Projekt ist leer',
   'lab.pickFile': 'Datei im Projekt auswählen', 'lab.pickFileHint': 'Öffne .scene, .plot, CSV, Markdown oder PDF.',
-  'lab.inspector': 'Inspektor', 'lab.inspectorEmpty': 'Datei öffnen, um Parameter zu sehen.',
+  'lab.inspector': 'Inspektor', 'lab.inspectorEmpty': 'Datei öffnen, um Parameter zu sehen.', 'lab.viewPane': 'Ansicht',
   'lab.parameters': 'Parameter', 'lab.variables': 'Variablen', 'lab.elements': 'Elemente',
   'lab.trajectory': 'Trajektorie', 'lab.export': 'Export', 'lab.keepFullTrail': 'Gesamte Spur behalten',
   'lab.trailSeconds': 'Spur-Zeitfenster', 'lab.clearTrail': 'Spur leeren',

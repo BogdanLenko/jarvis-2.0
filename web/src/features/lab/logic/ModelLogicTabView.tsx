@@ -105,7 +105,7 @@ export const ModelLogicTabView: FC<{ tab: ILabTab }> = ({ tab }) => {
 
   return (
     <div className="flex h-full flex-col overflow-hidden bg-bg">
-      <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-hairline bg-surface px-6 py-3">
+      <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-hairline bg-surface px-3 py-2 sm:gap-3 sm:px-6 sm:py-3">
         <div className="min-w-0 flex items-center gap-3">
           <ShieldCheck size={20} className={cn(hasFail ? 'text-coral' : hasWarn ? 'text-amber' : 'text-sage')} aria-hidden="true" />
           <div className="min-w-0"><h2 className="truncate text-base font-semibold text-ink">{doc.title}</h2><div className="truncate tabular-mono text-xs text-ink-muted">{meta ? meta.source : tab.path}</div></div>
@@ -115,9 +115,9 @@ export const ModelLogicTabView: FC<{ tab: ILabTab }> = ({ tab }) => {
           <Button size="sm" variant="primary" disabled={commentList.length === 0 || isSending || !tab.project} onClick={onSendReview}><Send size={14} aria-hidden="true" /><span>{isSending ? t('logic.sending') : t('logic.sendReview')}{commentList.length > 0 && !isSending ? ` (${commentList.length})` : ''}</span></Button>
         </div>
       </header>
-      <div className="flex-1 overflow-y-auto p-6">
-        <div className="mx-auto flex max-w-4xl flex-col gap-4">
-          <section className={cn('flex flex-col gap-3 rounded-2xl border bg-surface p-5 shadow-soft', (comments.summary ?? '').trim() ? 'border-plum/40' : 'border-hairline')}>
+      <div className="flex-1 overflow-y-auto p-3 sm:p-6">
+        <div className="mx-auto flex max-w-4xl flex-col gap-3 sm:gap-4">
+          <section className={cn('flex flex-col gap-3 rounded-2xl border bg-surface p-4 shadow-soft sm:p-5', (comments.summary ?? '').trim() ? 'border-plum/40' : 'border-hairline')}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2"><span className="text-sm font-semibold text-ink">{t('logic.runtimePassport')}</span><Badge tone={hasFail ? 'coral' : hasWarn ? 'amber' : 'sage'}>{hasFail ? t('logic.statusFail') : hasWarn ? t('logic.statusWarn') : t('logic.statusPass')}</Badge></div>
               {meta?.sha256 && <span className="rounded-lg bg-surface-2 px-2 py-1 tabular-mono text-xs text-ink-muted">{t('logic.verifiedHash')}: {meta.sha256.slice(0, 12)}</span>}
