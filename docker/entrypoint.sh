@@ -18,7 +18,14 @@ init_common_dirs() {
     "${OC_ROOT}/xdg-data" "${OC_ROOT}/xdg-cache" "${OC_ROOT}/tmp" || true
   if [ ! -f "$OC_CONFIG_FILE" ]; then
     mkdir -p "$(dirname "$OC_CONFIG_FILE")"
-    printf '{}\n' > "$OC_CONFIG_FILE"
+    cat > "$OC_CONFIG_FILE" <<'EOF'
+{
+  "compaction": {
+    "auto": true,
+    "keep": { "tokens": 16000 }
+  }
+}
+EOF
     chmod 600 "$OC_CONFIG_FILE" || true
   fi
 }

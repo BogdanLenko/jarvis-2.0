@@ -6,6 +6,7 @@ import { syncJarvisSkills } from '@/opencode/sync-skills'
 import { createHubServer, loadHubConfig, type IHubServerHandle } from '@/hub'
 import { buildHubContextSnapshot } from '@/hub/sync'
 import { createOpenCodeClient, type IOpenCodeBridge } from '@/opencode/client'
+import { ensureDefaultCompactionConfig, SessionContextService } from '@/opencode/context'
 import { FavoriteModelsStore, OpenCodeProviderService, resolveOpenRouterApiKey, type IOpenCodeProviderService } from '@/opencode/providers'
 import { OpenCodeBridge } from '@/opencode/runner'
 import { DEFAULT_SYSTEM_INSTRUCTIONS, TopicAgentRunner } from '@/opencode/runtime'
@@ -15,6 +16,7 @@ import { createTelegramApi } from '@/telegram/api/create-telegram-api'
 import type { ITelegramApi } from '@/telegram/api/types'
 import { ApprovalController } from '@/telegram/approvals'
 import { ClarifyController } from '@/telegram/clarify'
+import { ContextCommandsController } from '@/telegram/context'
 import { createDelivery } from '@/telegram/delivery/create-delivery'
 import { MediaGroupBuffer } from '@/telegram/media'
 import { SettingsController } from '@/telegram/settings'
@@ -56,15 +58,10 @@ export async function runBot(options: IRunBotOptions = {}): Promise<void> {
   try {
     const api = createApi({ token: config.token, baseUrl: config.telegramBaseUrl })
     const me = await api.getMe()
-    if (me.has_topics_enabled !== true) {
-      throw new Error('Bot must have Threaded Mode (has_topics_enabled) enabled')
-    }
+    if (me.has_topics_enabled !== true) throw new Error('Bot must have Threaded Mode (has_topics_enabled) enabled')
     logger.info(`Bot ${me.id} ready (clone=${config.isClone}, tz=${config.timezone}, allows_users_to_create_topics=${me.allows_users_to_create_topics ?? 'unknown'})`)
-    await api.setMyCommands?.({ commands: BOT_COMMANDS }).catch((err: unknown) => {
-      logger.error(`setMyCommands failed: ${err instanceof Error ? err.message : String(err)}`)
-    })
-    const workspace = (botId: number, chatId: number, threadId: number | null) =>
-      ensureWorkspace(config.workspacesDir, botId, chatId, threadId)
+    await api.setMyCommands?.({ commands: BOT_COMMANDS }).catch((err: unknown) => { logger.error(`setMyCommands failed: ${err instanceof Error ? err.message : String(err)}`) })
+    const workspace = (botId: number, chatId: number, threadId: number | null) => ensureWorkspace(config.workspacesDir, botId, chatId, threadId)
     const router = new ThreadRouter(threads, createTopicApi(api), workspace, me.id, config.allowedUserId, config.inboxTopicName, config.daemonTopicName)
     const onError = (error: unknown) => { logger.error(error instanceof Error ? error.message : String(error)) }
     const hubConfig = loadHubConfig(environment, root)
@@ -78,6 +75,10 @@ export async function runBot(options: IRunBotOptions = {}): Promise<void> {
       ...(hubConfig.publicUrl ? { hubPublicUrl: hubConfig.publicUrl } : {}),
     })
     const openCodeClient = (!options.bridge || !options.providerService) ? createOpenCode(config.opencode) : undefined
+    if (config.opencode.configPath) {
+      const updated = await ensureDefaultCompactionConfig(config.opencode.configPath).catch((err: unknown) => { logger.error(`Compaction config init failed: ${err instanceof Error ? err.message : String(err)}`); return false })
+      if (updated) await openCodeClient?.location.reload().catch(() => undefined)
+    }
     approvals = openCodeClient ? new ApprovalController({ api, store: approvalStore, client: openCodeClient, chatId: config.allowedUserId, onError }) : undefined
     const defaultBridge = options.bridge ? undefined : new OpenCodeBridge({
       client: openCodeClient!, store: threads, config: config.opencode, systemInstructions: DEFAULT_SYSTEM_INSTRUCTIONS,
@@ -96,20 +97,20 @@ export async function runBot(options: IRunBotOptions = {}): Promise<void> {
     const favorites = new FavoriteModelsStore(join(config.workspacesDir, 'hub', 'favorite-models.json'))
     const settings = new SettingsController({ api, chatId: config.allowedUserId, service: providerService, favorites, defaultSttModel: config.voice.sttModel, resolveThread: (threadId) => router.resolve(threadId) })
     const resolveVoice = async () => {
-      const savedStt = await favorites.getSttModel()
-      const sttBaseUrl = savedStt ? 'https://openrouter.ai/api/v1' : config.voice.sttBaseUrl
+      const savedStt = await favorites.getSttModel(); const sttBaseUrl = savedStt ? 'https://openrouter.ai/api/v1' : config.voice.sttBaseUrl
       const sttApiKey = config.voice.sttApiKey || (sttBaseUrl.includes('openrouter.ai') ? await resolveOpenRouterApiKey(openCodeClient, config.opencode.configPath) : undefined)
       return { ...config.voice, sttBaseUrl, ...(savedStt ? { sttModel: savedStt.modelId } : {}), ...(sttApiKey ? { sttApiKey } : {}) }
     }
+    const contextService = openCodeClient ? new SessionContextService({ client: openCodeClient, store: threads, maxContextTokens: config.opencode.maxContextTokens, timeoutMs: config.opencode.timeoutMs, getDefaultModelRef: () => defaultBridge?.getDefaultModel(), onSessionReset: (id) => { defaultBridge?.forgetSession(id) }, onError }) : undefined
     media = new MediaGroupBuffer({ api, voice: config.voice, resolveVoice, getCapabilities: (thread) => providerService.getThreadInputCapabilities(thread), onError })
-    runner = new TopicAgentRunner({ bridge, registry: new DraftRegistry(), draftApi: api, delivery, onError, getRecentHubTargets: (sinceTs) => hubServer?.getRecentTargets(sinceTs) ?? [] })
+    runner = new TopicAgentRunner({ bridge, registry: new DraftRegistry(), draftApi: api, delivery, contextService, onError, getRecentHubTargets: (sinceTs) => hubServer?.getRecentTargets(sinceTs) ?? [] })
+    const contextCommands = contextService ? new ContextCommandsController({ contextService, delivery, enqueueAction: (thread, action) => runner!.enqueueAction(thread, action), onError }) : undefined
     taskWorker = new TaskWorker({
       store: taskStore, api, chatId: config.allowedUserId, timezone: config.timezone,
       ensureDaemonThread: async () => (await router.ensureSystemTopics()).daemon,
-      onRunAgent: async (daemonThread, prompt) => { await runner?.run(daemonThread, prompt) },
-      onError,
+      onRunAgent: async (daemonThread, prompt) => { await runner?.run(daemonThread, prompt) }, onError,
     })
-    const controller = new BotController(config.allowedUserId, router, delivery, runner, settings, media, widgets, { approvals, tasks: taskController, clarify })
+    const controller = new BotController(config.allowedUserId, router, delivery, runner, settings, media, widgets, { approvals, tasks: taskController, clarify, context: contextCommands })
     if (hubConfig.enabled && !signal.aborted) {
       hubServer = createHubServer({
         config: { ...hubConfig, botToken: config.token, allowedUserId: config.allowedUserId, chatId: config.allowedUserId, workspacesDir: config.workspacesDir, timezone: config.timezone },

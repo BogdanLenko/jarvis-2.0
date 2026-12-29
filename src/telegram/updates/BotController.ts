@@ -6,6 +6,7 @@ import type { IIncomingMediaHandler } from '@/telegram/media'
 import type { ITaskHandler } from '@/tasks'
 import type { IApprovalHandler } from '@/telegram/approvals'
 import type { IClarifyHandler } from '@/telegram/clarify'
+import type { IContextCommandHandler } from '@/telegram/context'
 import type { ISettingsHandler } from '@/telegram/settings'
 import type { IWidgetQueryHandler } from '@/telegram/widgets'
 import type { IThread } from '@/threads/thread-types'
@@ -14,6 +15,7 @@ interface IBotExtras {
   approvals?: IApprovalHandler
   tasks?: ITaskHandler
   clarify?: IClarifyHandler
+  context?: IContextCommandHandler
 }
 
 interface IRouter {
@@ -39,6 +41,9 @@ export const BOT_COMMANDS: ITelegramBotCommand[] = [
   { command: 'model_settings', description: 'Настройки моделей, поиск и кастомные слаги' },
   { command: 'providers', description: 'Провайдеры, API-ключи и кастомные модели' },
   { command: 'tasks', description: 'Активные напоминания и крон-задачи' },
+  { command: 'usage', description: 'Токены контекста и стоимость текущей темы' },
+  { command: 'compact', description: 'Сжать историю текущей темы' },
+  { command: 'new', description: 'Начать чистую сессию в текущей теме' },
   { command: 'cancel', description: 'Отменить текущую настройку' },
 ]
 
@@ -104,6 +109,7 @@ export class BotController {
     const thread = await this.router.resolve(threadId)
     if (this.settings && await this.settings.handleMessage(thread, message)) return
     if (this.extras?.tasks && await this.extras.tasks.handleMessage(thread, message)) return
+    if (this.extras?.context && await this.extras.context.handleMessage(thread, message)) return
     if (threadId !== null) await this.router.renameFromText(threadId, message.text)
     if (this.agent) {
       await this.extras?.tasks?.syncWorkspaceSnapshot(thread.workspacePath)

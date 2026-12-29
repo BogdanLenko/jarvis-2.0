@@ -1,7 +1,9 @@
 import type { IHubDeepLinkTarget } from '@/hub/sync/hub-event-bus'
 import type { IOpenCodeAttachment, IOpenCodeBridge } from '@/opencode/client/opencode-types'
+import type { ISessionContextService } from '@/opencode/context'
 import { ThreadQueue } from '@/opencode/runtime/ThreadQueue'
 import type { IStoppedGeneration } from '@/telegram/auth/update-types'
+import { formatAutoCompactNotice } from '@/telegram/context/format-usage'
 import type { IDelivery } from '@/telegram/delivery/delivery-types'
 import { createDraftSession } from '@/telegram/streaming/create-draft-session'
 import type { DraftRegistry } from '@/telegram/streaming/DraftRegistry'
@@ -16,6 +18,7 @@ export interface ITopicAgentRunnerDeps {
   heartbeatMs?: number
   onError?: (error: unknown) => void
   getRecentHubTargets?: (sinceTs: number) => IHubDeepLinkTarget[]
+  contextService?: ISessionContextService
 }
 
 export class TopicAgentRunner {
@@ -31,6 +34,10 @@ export class TopicAgentRunner {
 
   stopDraft(stop: IStoppedGeneration): boolean {
     return this.deps.registry.stop(stop)
+  }
+
+  enqueueAction(thread: IThread, action: (signal: AbortSignal) => Promise<void>): Promise<void> {
+    return this.queue.enqueue(`thread:${thread.id}`, action)
   }
 
   run(thread: IThread, text: string, attachments?: IOpenCodeAttachment[]): Promise<void> {
@@ -49,6 +56,11 @@ export class TopicAgentRunner {
       const turnStartedAt = Date.now() - 250
       draft.start('Думаю...')
       try {
+        if (this.deps.contextService && thread.opencodeSessionId) {
+          await this.deps.contextService.maybeAutoCompact(thread, runController.signal, () => {
+            draft.updateThinking('Сжимаю контекст сессии...')
+          })
+        }
         const result = await this.deps.bridge.runPrompt({
           thread,
           text,
@@ -67,6 +79,12 @@ export class TopicAgentRunner {
         }
         const hubTargets = this.deps.getRecentHubTargets?.(turnStartedAt)
         await draft.finish(result.text || 'Готово.', hubTargets?.length ? { hubTargets } : undefined)
+        if (this.deps.contextService && !runController.signal.aborted && !shutdownSignal.aborted) {
+          const compact = await this.deps.contextService.maybeAutoCompact(thread, shutdownSignal)
+          if (compact.compacted) {
+            await this.deps.delivery.send(thread.messageThreadId, formatAutoCompactNotice(compact)).catch(() => undefined)
+          }
+        }
       } catch (error: unknown) {
         if (runController.signal.aborted) {
           draft.dispose()

@@ -9,6 +9,7 @@ export interface IOpenCodeConfig {
   agent?: string
   timeoutMs: number
   reconnectMs: number
+  maxContextTokens: number
   password?: string
   configPath?: string
 }

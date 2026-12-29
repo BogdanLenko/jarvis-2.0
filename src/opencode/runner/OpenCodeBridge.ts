@@ -43,6 +43,10 @@ export class OpenCodeBridge implements IOpenCodeBridge {
     return this.defaultModel
   }
 
+  forgetSession(sessionId: string): void {
+    this.configuredSessions.delete(sessionId)
+  }
+
   async switchThreadModel(thread: IThread, model: IOpenCodeModelRef): Promise<string> {
     const { sessionId, isNew } = await this.ensureSession(thread)
     await this.configureSession(sessionId, isNew)

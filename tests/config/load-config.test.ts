@@ -65,6 +65,7 @@ describe('loadConfig', () => {
       agent: 'build',
       timeoutMs: 120_000,
       reconnectMs: 1_500,
+      maxContextTokens: 80_000,
       password: 'prod-secret',
     })
 
@@ -92,6 +93,11 @@ describe('loadConfig', () => {
       ...production,
       OPENCODE_TIMEOUT_MS: '0',
     }, '/app')).toThrow('OPENCODE_TIMEOUT_MS')
+
+    expect(loadConfig({ ...production, MAX_CONTEXT_TOKENS: '0' }, '/app').opencode.maxContextTokens).toBe(0)
+    expect(loadConfig({ ...production, MAX_CONTEXT_TOKENS: '120000' }, '/app').opencode.maxContextTokens).toBe(120_000)
+    expect(() => loadConfig({ ...production, MAX_CONTEXT_TOKENS: '-1' }, '/app')).toThrow('MAX_CONTEXT_TOKENS')
+    expect(() => loadConfig({ ...production, MAX_CONTEXT_TOKENS: 'abc' }, '/app')).toThrow('MAX_CONTEXT_TOKENS')
   })
 
   test('resolves opencode configPath and enforces clone config path separation', () => {

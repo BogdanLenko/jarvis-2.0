@@ -5,6 +5,7 @@ const DEFAULT_PROD_OPENCODE_URL = 'http://127.0.0.1:4096'
 const DEFAULT_CLONE_OPENCODE_URL = 'http://127.0.0.1:4097'
 const DEFAULT_OPENCODE_TIMEOUT_MS = 600_000
 const DEFAULT_OPENCODE_RECONNECT_MS = 1_000
+const DEFAULT_MAX_CONTEXT_TOKENS = 80_000
 const DEFAULT_STT_BASE_URL = 'https://openrouter.ai/api/v1'
 const DEFAULT_STT_MODEL = 'qwen/qwen3-asr-flash-2026-02-10'
 
@@ -36,9 +37,10 @@ function normalizeUrl(raw: string, name: string): string {
   return parsed.toString().replace(/\/+$/, '')
 }
 
-function positiveInt(raw: string | undefined, fallback: number, name: string): number {
+function parseIntSetting(raw: string | undefined, fallback: number, name: string, allowZero = false): number {
   const trimmed = raw?.trim()
   if (!trimmed) return fallback
+  if (allowZero && trimmed === '0') return 0
   if (!/^[1-9]\d*$/.test(trimmed)) throw new Error(`Invalid ${name}`)
   const parsed = Number(trimmed)
   if (!Number.isSafeInteger(parsed)) throw new Error(`Invalid ${name}`)
@@ -70,8 +72,9 @@ function loadOpenCodeConfig(environment: TEnvironment, isClone: boolean, root: s
     baseUrl,
     ...(model ? { model } : {}),
     ...(environment.OPENCODE_AGENT?.trim() ? { agent: environment.OPENCODE_AGENT.trim() } : {}),
-    timeoutMs: positiveInt(environment.OPENCODE_TIMEOUT_MS, DEFAULT_OPENCODE_TIMEOUT_MS, 'OPENCODE_TIMEOUT_MS'),
-    reconnectMs: positiveInt(environment.OPENCODE_RECONNECT_MS, DEFAULT_OPENCODE_RECONNECT_MS, 'OPENCODE_RECONNECT_MS'),
+    timeoutMs: parseIntSetting(environment.OPENCODE_TIMEOUT_MS, DEFAULT_OPENCODE_TIMEOUT_MS, 'OPENCODE_TIMEOUT_MS'),
+    reconnectMs: parseIntSetting(environment.OPENCODE_RECONNECT_MS, DEFAULT_OPENCODE_RECONNECT_MS, 'OPENCODE_RECONNECT_MS'),
+    maxContextTokens: parseIntSetting(environment.MAX_CONTEXT_TOKENS, DEFAULT_MAX_CONTEXT_TOKENS, 'MAX_CONTEXT_TOKENS', true),
     ...(environment[passwordVar]?.trim() ? { password: environment[passwordVar]?.trim() } : {}),
     ...(configPath ? { configPath } : {}),
   }

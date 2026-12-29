@@ -1,4 +1,5 @@
 export * from '@/opencode/client'
+export * from '@/opencode/context'
 export * from '@/opencode/providers'
 export * from '@/opencode/runner'
 export * from '@/opencode/runtime'
