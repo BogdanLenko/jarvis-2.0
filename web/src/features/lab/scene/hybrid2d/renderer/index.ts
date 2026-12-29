@@ -1,4 +1,5 @@
 export { computeAutoView2d, drawHybrid2dFrame, type IDraw2dOptions, type IView2d } from './hybrid2d-draw'
+export { createHybrid2dGestureHandlers, type IHybrid2dGestureHandlers } from './hybrid2d-gestures'
 export {
   createHybrid2dWorker,
   type IHybrid2dBody,

@@ -3,9 +3,9 @@ import type { IVerificationReport } from '@/features/lab/scene/custom'
 import { Hybrid2dHud } from '@/features/lab/scene/hybrid2d/Hybrid2dHud'
 import { Hybrid2dMiniCharts } from '@/features/lab/scene/hybrid2d/Hybrid2dMiniCharts'
 import {
-  computeAutoView2d, createHybrid2dWorker, drawHybrid2dFrame,
-  type IHybrid2dHistoryPoint, type IHybrid2dObservation, type IHybrid2dWorkerMeta,
-  type IView2d, type TForceKind, type THybrid2dWorkerOutput,
+  computeAutoView2d, createHybrid2dGestureHandlers, createHybrid2dWorker, drawHybrid2dFrame,
+  type IHybrid2dGestureHandlers, type IHybrid2dHistoryPoint, type IHybrid2dObservation,
+  type IHybrid2dWorkerMeta, type IView2d, type TForceKind, type THybrid2dWorkerOutput,
 } from '@/features/lab/scene/hybrid2d/renderer'
 import { ScenePlayerBar } from '@/features/lab/scene/ScenePlayerBar'
 import { useT } from '@/lib'
@@ -39,7 +39,16 @@ export const Hybrid2dCanvas: FC<IHybrid2dCanvasProps> = ({
   const isActiveRef = useRef(isActive); const themeRef = useRef(theme); themeRef.current = theme
   const forcesRef = useRef(visibleForces); forcesRef.current = visibleForces
   const workerRef = useRef<Worker | null>(null); const trailsRef = useRef(new Map<string, Array<[number, number]>>())
-  const viewOverrideRef = useRef<IView2d | null>(null); const dragRef = useRef<{ x: number; y: number; cx: number; cy: number } | null>(null)
+  const viewOverrideRef = useRef<IView2d | null>(null); const lastViewRef = useRef<IView2d>({ cx: 0, cy: 1.5, scale: 80 })
+  const gesturesRef = useRef<IHybrid2dGestureHandlers | null>(null)
+  if (!gesturesRef.current) {
+    gesturesRef.current = createHybrid2dGestureHandlers(
+      () => containerRef.current?.getBoundingClientRect(),
+      () => viewOverrideRef.current ?? lastViewRef.current,
+      (view) => { viewOverrideRef.current = view },
+      () => { viewOverrideRef.current = null },
+    )
+  }
   const prevResetRef = useRef(resetTick); const prevClearRef = useRef(clearTrailTick); const syncSizeRef = useRef<(() => void) | null>(null)
   const histRef = useRef<IHybrid2dHistoryPoint[]>([])
 
@@ -112,6 +121,7 @@ export const Hybrid2dCanvas: FC<IHybrid2dCanvasProps> = ({
       }
       if (lastObs) {
         const view = viewOverrideRef.current ?? computeAutoView2d(lastObs, width, height)
+        lastViewRef.current = view
         drawHybrid2dFrame(ctx, width, height, view, lastObs, { showGrid: store.sceneElements.grid, showTrail: store.sceneToggles.showTrajectory ?? true, showVectors: store.sceneToggles.showVectors ?? true, visibleForces: forcesRef.current, trails: trailsRef.current })
       }
     }
@@ -125,15 +135,7 @@ export const Hybrid2dCanvas: FC<IHybrid2dCanvasProps> = ({
 
   return (
     <div className="flex h-full w-full flex-col overflow-hidden">
-      <div
-        ref={containerRef}
-        className="relative min-h-0 flex-1 overflow-hidden touch-none"
-        onDoubleClick={() => { viewOverrideRef.current = null }}
-        onPointerDown={(e) => { const v = viewOverrideRef.current ?? { cx: 0, cy: 1.5, scale: 80 }; dragRef.current = { x: e.clientX, y: e.clientY, cx: v.cx, cy: v.cy }; viewOverrideRef.current = v }}
-        onPointerMove={(e) => { if (!dragRef.current || !viewOverrideRef.current) return; const sc = viewOverrideRef.current.scale; viewOverrideRef.current = { cx: dragRef.current.cx - (e.clientX - dragRef.current.x) / sc, cy: dragRef.current.cy + (e.clientY - dragRef.current.y) / sc, scale: sc } }}
-        onPointerUp={() => { dragRef.current = null }}
-        onWheel={(e) => { const v = viewOverrideRef.current ?? { cx: 0, cy: 1.5, scale: 80 }; viewOverrideRef.current = { ...v, scale: Math.max(20, Math.min(360, v.scale * (e.deltaY < 0 ? 1.12 : 0.89))) } }}
-      >
+      <div ref={containerRef} className="relative min-h-0 flex-1 overflow-hidden touch-none" {...gesturesRef.current}>
         <canvas ref={canvasRef} className="block h-full w-full" />
         <Hybrid2dHud status={status} failedCount={failedCount} runtimeError={runtimeError} regime={regime} phases={phases} visibleForces={visibleForces} onToggleForce={(kind) => setVisibleForces((prev) => ({ ...prev, [kind]: !prev[kind] }))} onOpenLogic={openLogicTab} />
         <ScenePlayerBar onExportPng={onExportPng} isExporting={isExporting} />

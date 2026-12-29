@@ -435,4 +435,88 @@ describe('OpenCodeBridge', () => {
     expect(switched[1]).toEqual({ sessionID: 'sess-created', model: { providerID: 'openrouter', id: 'deepseek/deepseek-chat:free' } })
     expect(switched[2]).toEqual({ sessionID: 'sess-created', model: { providerID: 'openrouter', id: 'my-org/slug' } })
   })
+
+  test('renews wait across slices and retries transient wait timeouts without interrupting session', async () => {
+    const store = new MemoryThreadStore()
+    const thread = await store.insert({
+      botId: 55,
+      chatId: 77,
+      messageThreadId: 22,
+      kind: 'dynamic',
+      title: 'Long wait',
+      profile: 'dynamic',
+      workspacePath: '/w/55/77/22',
+      opencodeSessionId: 'sess-long',
+      shouldRename: false,
+    })
+
+    const interrupted: unknown[] = []
+    let waitCalls = 0
+    const sliceClient = createFakeClient({
+      onInterrupt: (input) => { interrupted.push(input) },
+      onWait: async (signal) => {
+        waitCalls += 1
+        if (waitCalls < 3) {
+          await new Promise<void>((resolve) => {
+            if (signal?.aborted) { resolve(); return }
+            signal?.addEventListener('abort', () => resolve(), { once: true })
+          })
+          return
+        }
+        await new Promise((resolve) => setTimeout(resolve, 5))
+      },
+      pages: [
+        {
+          data: [
+            { id: 'msg-idle', type: 'idle', time: { created: 4 }, outcome: 'succeeded' },
+            { id: 'msg-asst', type: 'assistant', time: { created: 3 }, agent: 'build', model: { id: 'm', providerID: 'p' }, content: [{ type: 'text', text: 'Done after slices' }] },
+            { id: 'msg-user-2', type: 'user', time: { created: 2 }, text: 'build scene' },
+          ],
+          next: null,
+        },
+      ],
+    })
+    const sliceBridge = new OpenCodeBridge({
+      client: sliceClient,
+      store,
+      config: { baseUrl: 'http://127.0.0.1:4097', timeoutMs: 5_000, reconnectMs: 50 },
+      waitSliceMs: 20,
+      systemInstructions: 'Be concise.',
+    })
+    const sliceResult = await sliceBridge.runPrompt({ thread: { ...thread }, text: 'build scene' })
+    expect(waitCalls).toBe(3)
+    expect(interrupted).toEqual([])
+    expect(sliceResult).toEqual({ sessionId: 'sess-long', status: 'succeeded', text: 'Done after slices' })
+
+    let retryCalls = 0
+    const retryInterrupted: unknown[] = []
+    const retryClient = createFakeClient({
+      onInterrupt: (input) => { retryInterrupted.push(input) },
+      onWait: async () => {
+        retryCalls += 1
+        if (retryCalls === 1) throw new Error('Transport: The operation timed out.')
+      },
+      pages: [
+        {
+          data: [
+            { id: 'msg-idle', type: 'idle', time: { created: 4 }, outcome: 'succeeded' },
+            { id: 'msg-asst', type: 'assistant', time: { created: 3 }, agent: 'build', model: { id: 'm', providerID: 'p' }, content: [{ type: 'text', text: 'Recovered reply' }] },
+            { id: 'msg-user-2', type: 'user', time: { created: 2 }, text: 'retry' },
+          ],
+          next: null,
+        },
+      ],
+    })
+    const retryBridge = new OpenCodeBridge({
+      client: retryClient,
+      store,
+      config: { baseUrl: 'http://127.0.0.1:4097', timeoutMs: 5_000, reconnectMs: 50 },
+      waitSliceMs: 200,
+      systemInstructions: 'Be concise.',
+    })
+    const retryResult = await retryBridge.runPrompt({ thread: { ...thread }, text: 'retry' })
+    expect(retryCalls).toBe(2)
+    expect(retryInterrupted).toEqual([])
+    expect(retryResult).toEqual({ sessionId: 'sess-long', status: 'succeeded', text: 'Recovered reply' })
+  })
 })
