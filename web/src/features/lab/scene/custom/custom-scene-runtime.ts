@@ -8,9 +8,35 @@ export interface IVerificationReport {
   regime?: { level: 'ok' | 'warn' | 'danger'; note: string }; error?: string
 }
 
+export type TEulerOrder = 'XYZ' | 'YXZ' | 'ZXY' | 'ZYX' | 'YZX' | 'XZY'
+export type TQuaternionInput =
+  | readonly [number, number, number, number]
+  | { x: number; y: number; z: number; w: number }
+  | { qx: number; qy: number; qz: number; qw: number }
+
+export function parseQuaternion(input?: TQuaternionInput): [number, number, number, number] | null {
+  if (!input) return null
+  let x: number; let y: number; let z: number; let w: number
+  if (Array.isArray(input)) {
+    if (input.length !== 4) return null
+    ;[x, y, z, w] = input
+  } else if ('qw' in input) {
+    x = input.qx; y = input.qy; z = input.qz; w = input.qw
+  } else if ('w' in input) {
+    x = input.x; y = input.y; z = input.z; w = input.w
+  } else {
+    return null
+  }
+  if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z) || !Number.isFinite(w)) return null
+  const len = Math.hypot(x, y, z, w)
+  if (!Number.isFinite(len) || len < 1e-9) return null
+  return [x / len, y / len, z / len, w / len]
+}
+
 export interface ICustomBody {
   id: string; x: number; y: number; z: number
   vx?: number; vy?: number; vz?: number; mass?: number; radius?: number; color?: string; trail?: boolean
+  rot?: [number, number, number]; rotOrder?: TEulerOrder; quat?: TQuaternionInput; quaternion?: TQuaternionInput
 }
 export interface ICustomLink {
   id?: string; from: [number, number, number]; to: [number, number, number]
@@ -19,7 +45,8 @@ export interface ICustomLink {
 export interface ICustomVector { id?: string; origin: [number, number, number]; dir: [number, number, number]; color?: string; scale?: number }
 export type TCustomShapeKind = 'box' | 'cylinder' | 'cone' | 'torus' | 'plane' | 'spring'
 export interface ICustomShape {
-  id: string; kind: TCustomShapeKind; pos?: [number, number, number]; rot?: [number, number, number]
+  id: string; kind: TCustomShapeKind; pos?: [number, number, number]
+  rot?: [number, number, number]; rotOrder?: TEulerOrder; quat?: TQuaternionInput; quaternion?: TQuaternionInput
   size?: [number, number, number]; radius?: number; radiusTop?: number; radiusBottom?: number
   height?: number; tube?: number; from?: [number, number, number]; to?: [number, number, number]
   coils?: number; color?: string; opacity?: number; wireframe?: boolean; metalness?: number; roughness?: number

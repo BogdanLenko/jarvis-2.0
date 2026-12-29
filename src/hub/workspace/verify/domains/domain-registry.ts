@@ -20,10 +20,12 @@ export type TPhysicsDomain = (typeof PhysicsDomainEnum)[keyof typeof PhysicsDoma
 export interface IDomainBody {
   id: string; x: number; y: number; z?: number
   vx?: number; vy?: number; vz?: number; mass?: number
+  quat?: unknown; quaternion?: unknown
 }
 
 export interface IDomainObs {
   bodies: IDomainBody[]
+  shapes?: Array<{ id?: string; quat?: unknown; quaternion?: unknown }>
   metrics: Record<string, number>
 }
 

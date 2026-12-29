@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import type { ICustomObservation } from '@/features/lab/scene/custom/custom-scene-runtime'
+import { parseQuaternion, type ICustomObservation } from '@/features/lab/scene/custom/custom-scene-runtime'
 import { createShapesLayer, createSpringsLayer, createSurfacesLayer, resolveAccentColor, type ISpringSpec } from '@/features/lab/scene/custom/primitives'
 import { createTrailBuffer, type ITrailBuffer } from '@/features/lab/scene/engine/trail-buffer'
 import type { TSceneElementId } from '@/store'
@@ -54,6 +54,10 @@ export function buildCustomSceneRig(): ICustomSceneRig {
         }
         mesh.visible = true
         mesh.position.set(body.x, body.y, body.z)
+        const q = parseQuaternion(body.quat ?? body.quaternion)
+        if (q) mesh.quaternion.set(q[0], q[1], q[2], q[3])
+        else if (body.rot) mesh.rotation.set(body.rot[0], body.rot[1], body.rot[2], body.rotOrder ?? 'XYZ')
+        else mesh.quaternion.identity()
         if (body.trail) {
           let entry = trails.get(body.id)
           if (!entry) {

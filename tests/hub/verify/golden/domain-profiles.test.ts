@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { verifySceneBundle } from '@/hub/workspace/verify'
+import { parseQuaternion } from '../../../../web/src/features/lab/scene/custom/custom-scene-runtime'
 
 let tempRoot = ''
 afterEach(async () => { if (tempRoot) { await rm(tempRoot, { recursive: true, force: true }); tempRoot = '' } })
@@ -65,7 +66,7 @@ export function step(s: { qw: number; qx: number; qy: number; qz: number; wx: nu
 }
 export function observe(s: { qw: number; qx: number; qy: number; qz: number; wx: number; wy: number; wz: number }, p: Record<string, number>) {
   const ek = 0.5 * (p.Ix * s.wx * s.wx + p.Iy * s.wy * s.wy + p.Iz * s.wz * s.wz)
-  return { bodies: [{ id: 'top', x: 0, y: 1, z: 0 }], metrics: { ek, Lx: p.Ix * s.wx, Ly: p.Iy * s.wy, Lz: p.Iz * s.wz, qNorm: Math.hypot(s.qw, s.qx, s.qy, s.qz) } }
+  return { bodies: [{ id: 'top', x: 0, y: 1, z: 0 }], shapes: [{ id: 'top', kind: 'box', quat: { w: s.qw, x: s.qx, y: s.qy, z: s.qz } }], metrics: { ek, Lx: p.Ix * s.wx, Ly: p.Iy * s.wy, Lz: p.Iz * s.wz, qNorm: Math.hypot(s.qw, s.qx, s.qy, s.qz) } }
 }
 export const formulas = [{ title: 'Euler equations', description: 'Torque-free top', formula: 'I\\dot\\omega = (I\\omega)\\times\\omega', fnName: 'eulerDeriv' }]
 export const invariants = [{ label: 'Principal moments > 0', expected: 'Ix,Iy,Iz>0', run: ({ params }: { params: Record<string, number> }) => ({ passed: params.Ix > 0 && params.Iy > 0 && params.Iz > 0, actual: 'OK' }) }]`
@@ -132,5 +133,14 @@ describe('Layer 2 domain profiles: Golden + Mutant pairs', () => {
     const failRep = await verifyPair('q-mut.scene', QUANTUM_PARAMS, mut)
     expect(failRep.checks.find((c) => c.id === 'quantum-unitarity')?.severity).toBe('fail')
     expect(failRep.checks.find((c) => c.id === 'quantum-heisenberg')?.severity).toBe('fail')
+  })
+
+  it('parseQuaternion normalizes all supported formats and rejects invalid input', () => {
+    expect(parseQuaternion({ w: 2, x: 0, y: 0, z: 0 })).toEqual([0, 0, 0, 1])
+    expect(parseQuaternion({ qw: 0, qx: 3, qy: 4, qz: 0 })).toEqual([0.6, 0.8, 0, 0])
+    expect(parseQuaternion([0, 0, 2, 0])).toEqual([0, 0, 1, 0])
+    expect(parseQuaternion({ w: 0, x: 0, y: 0, z: 0 })).toBeNull()
+    expect(parseQuaternion({ w: Number.NaN, x: 0, y: 0, z: 0 })).toBeNull()
+    expect(parseQuaternion(undefined)).toBeNull()
   })
 })

@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import type { ICustomShape } from '@/features/lab/scene/custom/custom-scene-runtime'
+import { parseQuaternion, type ICustomShape } from '@/features/lab/scene/custom/custom-scene-runtime'
 
 const TOKEN_MAP: Record<string, string> = {
   slate: '--slate', sage: '--sage', coral: '--coral',
@@ -95,7 +95,9 @@ export function createShapesLayer(): IShapesLayer {
         const [px, py, pz] = shape.pos ?? [0, 0, 0]
         const [rx, ry, rz] = shape.rot ?? [0, 0, 0]
         entry.mesh.position.set(px, py, pz)
-        entry.mesh.rotation.set(rx, ry, rz)
+        const q = parseQuaternion(shape.quat ?? shape.quaternion)
+        if (q) entry.mesh.quaternion.set(q[0], q[1], q[2], q[3])
+        else entry.mesh.rotation.set(rx, ry, rz, shape.rotOrder ?? 'XYZ')
         const opacity = shape.opacity ?? 1
         entry.material.color.set(resolveAccentColor(shape.color))
         entry.material.transparent = opacity < 0.99

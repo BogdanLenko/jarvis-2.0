@@ -124,7 +124,9 @@ The Hub watches `<workspacesDir>/hub/` in real time via SSE (`/api/events`). Any
 ## Rich 3D Apparatus (`shapes` & `surfaces` inside `observe()`)
 
 In addition to `bodies` (spheres), `links` (`style?: 'line' | 'rod' | 'spring'`), and `vectors`, custom `physics.ts` `observe()` may return:
-- `shapes[]`: `{ id, kind: 'box' | 'cylinder' | 'cone' | 'torus' | 'plane' | 'spring', pos?, rot?, size?, radius?, radiusTop?, radiusBottom?, height?, tube?, from?, to?, coils?, color?, opacity?, wireframe?, metalness?, roughness? }` (build inclined planes, carts, walls, pulleys, solenoids, helical springs!).
+- `bodies[]`: supports optional `quat?: { w, x, y, z } | [qx, qy, qz, qw]`, `rot?: [rx, ry, rz]`, `rotOrder?: 'XYZ' | 'YXZ' | 'ZXY' | 'ZYX' | 'YZX' | 'XZY'`.
+- `shapes[]`: `{ id, kind: 'box' | 'cylinder' | 'cone' | 'torus' | 'plane' | 'spring', pos?, quat?, rot?, rotOrder?, size?, radius?, radiusTop?, radiusBottom?, height?, tube?, from?, to?, coils?, color?, opacity?, wireframe?, metalness?, roughness? }` (build inclined planes, carts, walls, pulleys, solenoids, helical springs!).
+- **Rigid-body 3D rotations (Dzhanibekov effect, Euler top, gyroscopes, satellites):** ALWAYS integrate a unit quaternion `(qw, qx, qy, qz)` with RK4 + renormalization and pass `quat: { w: qw, x: qx, y: qy, z: qz }` directly to `shapes[]`/`bodies[]` (preferred unambiguous Hamilton object form; the array form is Three.js scalar-last `[qx, qy, qz, qw]`). **NEVER** convert rigid-body orientation to Euler angles `rot` — that causes gimbal lock and flipped axes!
 - `surfaces[]`: `{ id, gridX, gridZ, xRange: [x0,x1], zRange: [z0,z1], heights: number[] (length gridX*gridZ), colorMode?: 'height' | 'solid', color?, opacity?, wireframe? }` (3D wave interference, potential wells, electric/magnetic scalar fields).
 
 ## Interactive Electrical Circuits (`*.circuit`)

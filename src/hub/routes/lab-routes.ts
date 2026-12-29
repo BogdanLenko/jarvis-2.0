@@ -118,7 +118,9 @@ export async function handleLabRoute(
     const absOutput = await projects.resolveScopedFile('project', relPath, project)
     await projects.makeFolder(project, 'output')
     const inputBytes = new Uint8Array(await video.arrayBuffer())
-    const inputExt = video.type.includes('mp4') ? 'mp4' : 'webm'
+    const lowerType = video.type.toLowerCase()
+    const lowerName = video.name.toLowerCase()
+    const inputExt = lowerType.includes('mp4') || lowerName.endsWith('.mp4') ? 'mp4' : lowerType.includes('matroska') || lowerName.endsWith('.mkv') ? 'mkv' : 'webm'
     const rawRes = String(form.get('resolution') ?? 'source')
     const resolution: IMp4Options['resolution'] = rawRes === '720p' || rawRes === '1080p' ? rawRes : 'source'
     const rawFps = Number(form.get('fps'))

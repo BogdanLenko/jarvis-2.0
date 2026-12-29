@@ -68,6 +68,23 @@ function readNum(obj: Record<string, unknown>, keys: string[]): number | undefin
   return undefined
 }
 
+function readQuatNormError(raw: unknown): number | null {
+  if (!raw || typeof raw !== 'object') return null
+  let x: unknown; let y: unknown; let z: unknown; let w: unknown
+  if (Array.isArray(raw)) {
+    if (raw.length !== 4) return null
+    ;[x, y, z, w] = raw
+  } else {
+    const obj = raw as Record<string, unknown>
+    if ('qw' in obj) { x = obj.qx; y = obj.qy; z = obj.qz; w = obj.qw }
+    else if ('w' in obj) { x = obj.x; y = obj.y; z = obj.z; w = obj.w }
+    else return null
+  }
+  if (typeof x !== 'number' || typeof y !== 'number' || typeof z !== 'number' || typeof w !== 'number') return null
+  if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z) || !Number.isFinite(w)) return Infinity
+  return Math.abs(Math.hypot(x, y, z, w) - 1)
+}
+
 export function runRigidBodyChecks(ctx: IDomainCheckContext): IVerifiedCheck[] {
   const cons: Record<string, number> = { ...ctx.params, damping: 0, gamma: 0, drag: 0, noise: 0 }
   let state = ctx.init(cons); const obs0 = ctx.observe(state, cons)
@@ -89,6 +106,10 @@ export function runRigidBodyChecks(ctx: IDomainCheckContext): IVerifiedCheck[] {
       hasQuat = true; maxQuatErr = Math.max(maxQuatErr, Math.abs(Math.hypot(st.qw, st.qx, st.qy, st.qz) - 1))
     } else if (typeof m.qNorm === 'number') {
       hasQuat = true; maxQuatErr = Math.max(maxQuatErr, Math.abs(m.qNorm - 1))
+    }
+    for (const item of [...(obs.shapes ?? []), ...obs.bodies]) {
+      const err = readQuatNormError(item.quat ?? item.quaternion)
+      if (err !== null) { hasQuat = true; maxQuatErr = Math.max(maxQuatErr, err) }
     }
     if (hasL && L0 !== null) {
       const curL = (typeof m.Lx === 'number' && typeof m.Ly === 'number' && typeof m.Lz === 'number')
