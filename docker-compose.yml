@@ -3,11 +3,31 @@ services:
     image: jarvis-2:latest
     build: .
     command: ["opencode"]
-    env_file: .env
     environment:
       OPENCODE_DISABLE_AUTOUPDATE: "1"
+      OPENCODE_SERVER_PASSWORD: "${OPENCODE_SERVER_PASSWORD:-}"
+      TZ: "${TZ:-Europe/Berlin}"
+      SANDBOX_DIR: "/data/sandbox"
+      UV_CACHE_DIR: "/data/sandbox/uv-cache"
+      UV_PYTHON_INSTALL_DIR: "/data/sandbox/python"
+      PIP_CACHE_DIR: "/data/sandbox/pip-cache"
+      BUN_INSTALL_CACHE_DIR: "/data/sandbox/bun-cache"
+      VIRTUAL_ENV: "/data/sandbox/venv"
+      PATH: "/data/sandbox/venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
     volumes:
       - jarvis_data:/data
+      - jarvis_sandbox:/data/sandbox
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=512m,mode=1777
+      - /data/db:ro,size=1m
+    mem_limit: 4g
+    memswap_limit: 5g
+    cpus: 3.0
+    pids_limit: 256
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
     healthcheck:
       test: ["CMD-SHELL", "curl -sS --max-time 1 -o /dev/null http://127.0.0.1:4096 || exit 1"]
       interval: 2s
@@ -62,5 +82,6 @@ services:
 
 volumes:
   jarvis_data:
+  jarvis_sandbox:
   caddy_data:
   caddy_config:

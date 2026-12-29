@@ -8,9 +8,10 @@ OC_ROOT="/data/opencode"
 OC_CONFIG_DIR="${OC_ROOT}/xdg-config/opencode"
 OC_CONFIG_FILE="${OPENCODE_CONFIG_PATH:-${OC_CONFIG_DIR}/opencode.json}"
 OC_URL="${OPEN_CODE_BASE_URL:-http://opencode:4096}"
+SANDBOX_DIR="${SANDBOX_DIR:-/data/sandbox}"
 
-init_dirs() {
-  mkdir -p "$(dirname "$DB_PATH")" "$WS_DIR" \
+init_common_dirs() {
+  mkdir -p "$WS_DIR" \
     "${OC_ROOT}/home" "$OC_CONFIG_DIR" \
     "${OC_ROOT}/xdg-data" "${OC_ROOT}/xdg-cache" "${OC_ROOT}/tmp"
   chmod 700 "$WS_DIR" "$OC_ROOT" "${OC_ROOT}/home" "$OC_CONFIG_DIR" \
@@ -19,6 +20,16 @@ init_dirs() {
     mkdir -p "$(dirname "$OC_CONFIG_FILE")"
     printf '{}\n' > "$OC_CONFIG_FILE"
     chmod 600 "$OC_CONFIG_FILE" || true
+  fi
+}
+
+init_sandbox() {
+  mkdir -p "${SANDBOX_DIR}/uv-cache" "${SANDBOX_DIR}/pip-cache" \
+    "${SANDBOX_DIR}/bun-cache" "${SANDBOX_DIR}/python"
+  chmod 700 "$SANDBOX_DIR" || true
+  if [ ! -x "${SANDBOX_DIR}/venv/bin/python" ] && command -v uv >/dev/null 2>&1; then
+    echo "[opencode] Initializing persistent sandbox venv at ${SANDBOX_DIR}/venv..."
+    uv venv --system-site-packages "${SANDBOX_DIR}/venv" || echo "[opencode] Warning: failed to init sandbox venv"
   fi
 }
 
@@ -62,10 +73,10 @@ wait_for_opencode() {
   echo "[jarvis] Warning: OpenCode did not respond within ${max_tries}s (${last_err:-unreachable}); starting bot anyway."
 }
 
-init_dirs
-
 case "$MODE" in
   opencode)
+    init_common_dirs
+    init_sandbox
     unset OPENCODE_DB || true
     export HOME="${OC_ROOT}/home"
     export XDG_CONFIG_HOME="${OC_ROOT}/xdg-config"
@@ -77,6 +88,8 @@ case "$MODE" in
     exec opencode serve --hostname 0.0.0.0 --port 4096
     ;;
   bot)
+    mkdir -p "$(dirname "$DB_PATH")"
+    init_common_dirs
     run_migrations
     wait_for_opencode
     exec bun run /app/dist/main.js

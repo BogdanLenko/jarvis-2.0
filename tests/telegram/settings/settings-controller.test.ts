@@ -40,7 +40,7 @@ function makeThread(threadId: number | null = 101): IThread {
   }
 }
 
-function createHarness(options: { canEditCustomConfig?: boolean; wizardTtlMs?: number; favorites?: FavoriteModelsStore } = {}) {
+function createHarness(options: { canEditCustomConfig?: boolean; wizardTtlMs?: number; favorites?: FavoriteModelsStore; defaultSttModel?: string } = {}) {
   const sent: ISentRecord[] = []
   const alerts: Array<{ text?: string; showAlert?: boolean }> = []
   const deletedMessageIds: number[] = []
@@ -134,6 +134,7 @@ function createHarness(options: { canEditCustomConfig?: boolean; wizardTtlMs?: n
     chatId: 77,
     service,
     ...(options.favorites ? { favorites: options.favorites } : {}),
+    ...(options.defaultSttModel ? { defaultSttModel: options.defaultSttModel } : {}),
     resolveThread: async (threadId) => makeThread(threadId),
     wizardTtlMs: options.wizardTtlMs,
     now: () => nowMs,
@@ -260,11 +261,12 @@ describe('SettingsController', () => {
     const dir = await mkdtemp(join(tmpdir(), 'jarvis-fav-'))
     try {
       const storePath = join(dir, 'favorite-models.json')
-      const h = createHarness({ favorites: new FavoriteModelsStore(storePath) })
+      const h = createHarness({ favorites: new FavoriteModelsStore(storePath), defaultSttModel: 'qwen/env-asr' })
       const thread = makeThread(303)
 
       expect(await h.controller.handleMessage(thread, { message_id: 1, chat: { id: 77, type: 'private' }, text: '/model' })).toBe(true)
       expect(h.sent.at(-1)?.text).toContain('Список избранных пока пуст')
+      expect(h.sent.at(-1)?.text).toContain('qwen/env-asr (из .env)')
 
       expect(await h.controller.handleMessage(thread, { message_id: 2, chat: { id: 77, type: 'private' }, text: '/model_settings' })).toBe(true)
       const settingsHome = h.sent.at(-1)!
@@ -279,10 +281,15 @@ describe('SettingsController', () => {
       const persisted = new FavoriteModelsStore(storePath)
       expect((await persisted.getSttModel())?.modelId).toBe('anthropic/claude-sonnet-4')
 
-      const h2 = createHarness({ favorites: persisted })
+      await h.controller.handleCallback({ id: 'cb-stt-reset', from: { id: 77, is_bot: false }, message: { message_id: settingsHome.messageId!, message_thread_id: 303, chat: { id: 77, type: 'private' } }, data: findButton(h.sent.at(-1), 'Сбросить на .env') })
+      expect(h.alerts.at(-1)?.text).toContain('сброшены на .env')
+      expect(await new FavoriteModelsStore(storePath).getSttModel()).toBeNull()
+
+      await h.controller.handleCallback({ id: 'cb-stt-2', from: { id: 77, is_bot: false }, message: { message_id: settingsHome.messageId!, message_thread_id: 303, chat: { id: 77, type: 'private' } }, data: findButton(h.sent.at(-1), 'Для голосовых') })
+      const h2 = createHarness({ favorites: new FavoriteModelsStore(storePath), defaultSttModel: 'qwen/env-asr' })
       await h2.controller.handleMessage(thread, { message_id: 3, chat: { id: 77, type: 'private' }, text: '/model' })
       const favPanel = h2.sent.at(-1)!
-      expect(favPanel.text).toContain('anthropic/claude-sonnet-4')
+      expect(favPanel.text).toContain('anthropic/claude-sonnet-4 (Telegram)')
       await h2.controller.handleCallback({ id: 'cb-use', from: { id: 77, is_bot: false }, message: { message_id: favPanel.messageId!, message_thread_id: 303, chat: { id: 77, type: 'private' } }, data: findButton(favPanel, 'Claude Sonnet 4') })
       expect(h2.topicSwitches).toEqual([{ providerID: 'openrouter', id: 'anthropic/claude-sonnet-4' }])
 

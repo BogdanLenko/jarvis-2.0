@@ -44,7 +44,7 @@ export class SettingsController implements ISettingsHandler {
     if (parsed?.command === '/model') {
       this.wizards.clear(key)
       const [items, defaultModel, savedStt] = await Promise.all([this.favorites.list(), this.deps.service.getDefaultModel(), this.favorites.getSttModel()])
-      const sttLabel = savedStt?.modelId ?? this.deps.defaultSttModel
+      const sttLabel = savedStt ? `${savedStt.modelId} (Telegram)` : this.deps.defaultSttModel ? `${this.deps.defaultSttModel} (из .env)` : undefined
       await sendPanel(this.deps.api, this.deps.chatId, thread.messageThreadId, renderFavoritesPanel(this.catalog, items, defaultModel, 0, false, undefined, sttLabel))
       return true
     }
@@ -131,6 +131,7 @@ export class SettingsController implements ISettingsHandler {
       return
     }
     const [providers, defaultModel, savedStt] = await Promise.all([this.deps.service.listProviders(), this.deps.service.getDefaultModel(), this.favorites.getSttModel()])
-    await sendPanel(this.deps.api, this.deps.chatId, threadId, renderModelsHome(this.catalog, providers, defaultModel, 0, savedStt?.modelId ?? this.deps.defaultSttModel))
+    const sttLabel = savedStt ? `${savedStt.modelId} (Telegram)` : this.deps.defaultSttModel ? `${this.deps.defaultSttModel} (из .env)` : undefined
+    await sendPanel(this.deps.api, this.deps.chatId, threadId, renderModelsHome(this.catalog, providers, defaultModel, 0, sttLabel))
   }
 }

@@ -24,7 +24,7 @@ export function modelAddedPanel(
     [{ text: isFavorite ? '✅ В списке (/model) · Убрать' : '📌 Добавить в список (/model)', callback_data: catalog.register({ type: 'model_fav_toggle', providerId, modelId, name: displayName, returnTo: 'added' }) }],
   ]
   if (providerId.toLowerCase() === 'openrouter') {
-    rows.push([{ text: isSttModel ? '✅ Голосовые (STT): активна' : '🎙 Для голосовых (STT)', callback_data: catalog.register({ type: 'model_set_stt', providerId, modelId, name: displayName, returnTo: 'added' }) }])
+    rows.push([{ text: isSttModel ? '✅ Голосовые (STT) · Сбросить на .env' : '🎙 Для голосовых (STT)', callback_data: catalog.register({ type: 'model_set_stt', providerId, modelId, name: displayName, returnTo: 'added' }) }])
   }
   rows.push([{ text: '🤖 Модели провайдера', callback_data: catalog.register({ type: 'models_provider', providerId, page: 0 }) }])
   return {

@@ -14,23 +14,28 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     zip \
     unzip \
     python3 \
+    python3-venv \
     python3-numpy \
     python3-scipy \
     python3-sympy \
     python3-pint \
   && rm -rf /var/lib/apt/lists/*
 
-# Typst (multi-arch static musl binary)
+# Typst & uv (runtime uname -m detection for x86_64/arm64 even on classic Docker builder)
 RUN set -eux; \
-    case "${TARGETARCH}" in \
-      amd64) TYPST_ARCH="x86_64" ;; \
-      arm64) TYPST_ARCH="aarch64" ;; \
-      *) echo "Unsupported arch: ${TARGETARCH}" >&2; exit 1 ;; \
+    case "$(uname -m)" in \
+      x86_64|amd64) ARCH="x86_64" ;; \
+      aarch64|arm64) ARCH="aarch64" ;; \
+      *) echo "Unsupported arch: $(uname -m)" >&2; exit 1 ;; \
     esac; \
-    curl -fsSL "https://github.com/typst/typst/releases/latest/download/typst-${TYPST_ARCH}-unknown-linux-musl.tar.xz" -o /tmp/typst.tar.xz; \
-    tar -xf /tmp/typst.tar.xz --strip-components=1 -C /usr/local/bin "typst-${TYPST_ARCH}-unknown-linux-musl/typst"; \
+    curl -fsSL "https://github.com/typst/typst/releases/latest/download/typst-${ARCH}-unknown-linux-musl.tar.xz" -o /tmp/typst.tar.xz; \
+    tar -xf /tmp/typst.tar.xz --strip-components=1 -C /usr/local/bin "typst-${ARCH}-unknown-linux-musl/typst"; \
     rm -f /tmp/typst.tar.xz; \
-    chmod +x /usr/local/bin/typst
+    chmod +x /usr/local/bin/typst; \
+    curl -fsSL "https://github.com/astral-sh/uv/releases/latest/download/uv-${ARCH}-unknown-linux-gnu.tar.gz" -o /tmp/uv.tar.gz; \
+    tar -xzf /tmp/uv.tar.gz --strip-components=1 -C /usr/local/bin "uv-${ARCH}-unknown-linux-gnu/uv" "uv-${ARCH}-unknown-linux-gnu/uvx"; \
+    rm -f /tmp/uv.tar.gz; \
+    chmod +x /usr/local/bin/uv /usr/local/bin/uvx
 
 # OpenCode v2 CLI
 ENV OPENCODE_DISABLE_AUTOUPDATE=1
@@ -44,8 +49,8 @@ RUN set -eux; \
     chmod +x /usr/local/bin/opencode
 
 RUN useradd -m -u 10001 -s /bin/bash jarvis \
-  && mkdir -p /app /data/db /data/workspaces /data/opencode \
-  && chown -R jarvis:jarvis /app /data
+  && mkdir -p /app /data/db /data/workspaces /data/opencode /data/sandbox \
+  && chown -R jarvis:jarvis /data
 
 FROM oven/bun:1-debian AS deps-backend
 WORKDIR /app
@@ -67,16 +72,16 @@ RUN bun run --cwd web build
 FROM base AS runtime
 WORKDIR /app
 
-# Copy layers from least-frequently changed to most-frequently changed for maximum cache reuse
-COPY --from=deps-backend --chown=jarvis:jarvis /app/node_modules ./node_modules
-COPY --chown=jarvis:jarvis package.json tsconfig.json ./
-COPY --chown=jarvis:jarvis migrations ./migrations
-COPY --chown=jarvis:jarvis docker/entrypoint.sh ./docker/entrypoint.sh
-RUN chmod +x /app/docker/entrypoint.sh
-COPY --chown=jarvis:jarvis .opencode ./.opencode
-COPY --from=build-backend --chown=jarvis:jarvis /app/dist ./dist
-COPY --from=build-web --chown=jarvis:jarvis /app/web/dist ./web/dist
-COPY --chown=jarvis:jarvis src ./src
+# Copy layers owned by root:root (read-only for non-root jarvis) for maximum cache reuse and sandbox protection
+COPY --from=deps-backend /app/node_modules ./node_modules
+COPY package.json tsconfig.json ./
+COPY migrations ./migrations
+COPY docker/entrypoint.sh ./docker/entrypoint.sh
+COPY .opencode ./.opencode
+COPY --from=build-backend /app/dist ./dist
+COPY --from=build-web /app/web/dist ./web/dist
+COPY src ./src
+RUN chmod -R a+rX /app && chmod +x /app/docker/entrypoint.sh
 
 USER jarvis
 ENV NODE_ENV=production

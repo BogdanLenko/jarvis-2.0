@@ -13,10 +13,13 @@ export interface IActionContext {
 
 export async function handleModelAction(ctx: IActionContext, action: TSettingsAction): Promise<boolean> {
   const { api, service, favorites, catalog, chatId, threadId, messageId, callbackQueryId } = ctx
-  const getSttLabel = async () => (await favorites.getSttModel())?.modelId ?? ctx.defaultSttModel
-  const isCurrentStt = async (providerId: string, modelId: string) => {
+  const getSttLabel = async () => {
     const saved = await favorites.getSttModel()
-    return saved ? saved.providerId === providerId && saved.modelId === modelId : ctx.defaultSttModel === modelId
+    return saved ? `${saved.modelId} (Telegram)` : ctx.defaultSttModel ? `${ctx.defaultSttModel} (из .env)` : undefined
+  }
+  const isSttOverride = async (providerId: string, modelId: string) => {
+    const saved = await favorites.getSttModel()
+    return Boolean(saved && saved.providerId === providerId && saved.modelId === modelId)
   }
   if (action.type === 'favorites_home') {
     const [items, defaultModel, sttLabel] = await Promise.all([favorites.list(), service.getDefaultModel(), getSttLabel()])
@@ -33,7 +36,7 @@ export async function handleModelAction(ctx: IActionContext, action: TSettingsAc
     return true
   }
   if (action.type === 'model_fav_toggle') {
-    const [res, isStt] = await Promise.all([favorites.toggle({ providerId: action.providerId, modelId: action.modelId, name: action.name }), isCurrentStt(action.providerId, action.modelId)])
+    const [res, isStt] = await Promise.all([favorites.toggle({ providerId: action.providerId, modelId: action.modelId, name: action.name }), isSttOverride(action.providerId, action.modelId)])
     const panel = action.returnTo === 'added'
       ? modelAddedPanel(catalog, action.providerId, action.modelId, action.name, res.added, isStt)
       : renderModelDetail(catalog, action.providerId, action.modelId, action.name, service.canEditCustomConfig(), res.added, isStt)
@@ -42,13 +45,14 @@ export async function handleModelAction(ctx: IActionContext, action: TSettingsAc
     return true
   }
   if (action.type === 'model_set_stt') {
-    await favorites.setSttModel({ providerId: action.providerId, modelId: action.modelId, name: action.name })
+    const wasOverride = await isSttOverride(action.providerId, action.modelId)
+    await favorites.setSttModel(wasOverride ? null : { providerId: action.providerId, modelId: action.modelId, name: action.name })
     const isFav = await favorites.has(action.providerId, action.modelId)
     const panel = action.returnTo === 'added'
-      ? modelAddedPanel(catalog, action.providerId, action.modelId, action.name, isFav, true)
-      : renderModelDetail(catalog, action.providerId, action.modelId, action.name, service.canEditCustomConfig(), isFav, true)
+      ? modelAddedPanel(catalog, action.providerId, action.modelId, action.name, isFav, !wasOverride)
+      : renderModelDetail(catalog, action.providerId, action.modelId, action.name, service.canEditCustomConfig(), isFav, !wasOverride)
     await editPanel(api, chatId, messageId, panel)
-    await answerCallbackSafe(api, callbackQueryId, `Модель для голосовых: ${action.name}`, false)
+    await answerCallbackSafe(api, callbackQueryId, wasOverride ? `Голосовые сброшены на .env (${ctx.defaultSttModel ?? 'по умолчанию'})` : `Модель для голосовых: ${action.name}`, false)
     return true
   }
   if (action.type === 'model_fav_remove') {
@@ -94,7 +98,7 @@ export async function handleModelAction(ctx: IActionContext, action: TSettingsAc
     return true
   }
   if (action.type === 'model_view') {
-    const [isFav, isStt] = await Promise.all([favorites.has(action.providerId, action.modelId), isCurrentStt(action.providerId, action.modelId)])
+    const [isFav, isStt] = await Promise.all([favorites.has(action.providerId, action.modelId), isSttOverride(action.providerId, action.modelId)])
     const panel = renderModelDetail(catalog, action.providerId, action.modelId, action.name, service.canEditCustomConfig(), isFav, isStt)
     await editPanel(api, chatId, messageId, panel)
     await answerCallbackSafe(api, callbackQueryId)

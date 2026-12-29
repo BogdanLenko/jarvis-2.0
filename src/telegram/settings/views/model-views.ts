@@ -126,7 +126,7 @@ export function renderModelDetail(
     [{ text: isFavorite ? '✅ В списке (/model) · Убрать' : '📌 Добавить в список (/model)', callback_data: catalog.register({ type: 'model_fav_toggle', providerId, modelId, name, returnTo: 'detail' }) }],
   ]
   if (providerId.toLowerCase() === 'openrouter') {
-    rows.push([{ text: isSttModel ? '✅ Голосовые (STT): активна' : '🎙 Для голосовых (STT)', callback_data: catalog.register({ type: 'model_set_stt', providerId, modelId, name, returnTo: 'detail' }) }])
+    rows.push([{ text: isSttModel ? '✅ Голосовые (STT) · Сбросить на .env' : '🎙 Для голосовых (STT)', callback_data: catalog.register({ type: 'model_set_stt', providerId, modelId, name, returnTo: 'detail' }) }])
   }
   if (canEditCustom) {
     rows.push([{ text: '🗑 Удалить из кастомных', callback_data: catalog.register({ type: 'model_remove_custom', providerId, modelId }) }])

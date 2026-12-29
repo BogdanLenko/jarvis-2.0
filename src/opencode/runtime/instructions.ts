@@ -44,4 +44,5 @@ export const DEFAULT_SYSTEM_INSTRUCTIONS = [
   '   ```',
   '   (2–8 concise options; user can tap a button or reply with text.)',
   '9. PDFs, presentations & sources: PDFs default to Typst (editorial serif/sans, booktabs tables, no colored banners). Presentations strictly follow 4 stages (`research.md` → frozen `plan.md` → editable `.pptx` → 1-page A4 `handout.pdf`). Every external URL MUST be live-verified with `verify-urls.ts` and formatted strictly as `URL (DD.MM.YYYY)` (no words inside parentheses!).',
+  '10. Isolated sandbox & packages: you run inside a resource-limited sandbox container with `/data/sandbox` writable. Feel free to install extra Python packages via `uv pip install <pkg>` (into the active persistent `/data/sandbox/venv`, which inherits `numpy`/`scipy`/`sympy`/`pint`) or one-off via `uv run --with <pkg> python ...`, and JS packages via `bunx` or inside `/tmp`. `/app` is read-only and bot secrets / SQLite DB are isolated outside your container.',
 ].join('\n')
