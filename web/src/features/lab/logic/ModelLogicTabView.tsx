@@ -119,7 +119,7 @@ export const ModelLogicTabView: FC<{ tab: ILabTab }> = ({ tab }) => {
         <div className="mx-auto flex w-full max-w-4xl min-w-0 flex-col gap-3 sm:gap-4">
           <section className={cn('flex min-w-0 flex-col gap-3 overflow-hidden rounded-2xl border bg-surface p-4 shadow-soft sm:p-5', (comments.summary ?? '').trim() ? 'border-plum/40' : 'border-hairline')}>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-2"><span className="text-sm font-semibold text-ink">{t('logic.runtimePassport')}</span><Badge tone={hasFail ? 'coral' : hasWarn ? 'amber' : 'sage'}>{hasFail ? t('logic.statusFail') : hasWarn ? t('logic.statusWarn') : t('logic.statusPass')}</Badge></div>
+              <div className="flex flex-wrap items-center gap-2"><span className="text-sm font-semibold text-ink">{t('logic.runtimePassport')}</span><Badge tone={hasFail ? 'coral' : hasWarn ? 'amber' : 'sage'}>{hasFail ? t('logic.statusFail') : hasWarn ? t('logic.statusWarn') : t('logic.statusPass')}</Badge>{sceneData?.verification?.domain && <Badge tone="slate">{sceneData.verification.domain}</Badge>}</div>
               {meta?.sha256 && <span className="max-w-full break-all rounded-lg bg-surface-2 px-2 py-1 tabular-mono text-xs text-ink-muted">{t('logic.verifiedHash')}: {meta.sha256.slice(0, 12)}</span>}
             </div>
             <p className="break-words text-sm leading-relaxed text-ink-secondary">{doc.summary}</p>

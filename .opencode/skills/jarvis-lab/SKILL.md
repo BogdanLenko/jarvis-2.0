@@ -21,17 +21,31 @@ All workspace projects live under `<workspacesDir>/hub/projects/<slug>/` (`proje
    - Symmetry / closure / zero-damping conservation (e.g. `1:1` closed ellipse or spring energy return).
    - Boundary condition / physical sign check (e.g. restoring force opposes displacement, `ratio` is not inverted).
    - Every test's source code is shown to the user via `testCode` — **no fake `return { passed: true }` stubs!**
-4. **Run the deterministic verifier CLI (ZERO-FAIL GATE):**
+4. **Run the deterministic 3-layer read-only verifier CLI (ZERO-FAIL GATE):**
    ```bash
    bun run verify-scene <absPathToSceneDir>
    ```
-   - The hardened sandbox automatically blocks forbidden APIs (`node:fs`, `child_process`, `net/http`, `Bun.spawn`, `process.env`, `fetch`, `eval`), runs with stripped `env`, and checks:
-     - **Mutation-tested `Code ↔ Report binding`** — every `formulas[].fnName` must be exported, actually called, AND mutating its return value MUST measurably change `step`/`observe` output (kills called-but-discarded dead code!).
-     - **Adaptive beat-aware energy span** (`>= 5T` or `1.2 * T_beat` for close frequencies; explicit `fixed window, non-periodic` for aperiodic motion) at `γ=0`. Set `meta.conservative = false` (and list `meta.forcingParams`) for driven/dissipative/non-conservative systems so they don't false-fail.
-     - **Anti-cheat potential `E_p` checks:** velocity independence (`∂Ep/∂v = 0`), p90 work-energy consistency (`ΔEp ≈ −W`), and adaptive dissipation sanity using the manifest's slider range.
-     - **Empirical integrator convergence order** via Richardson (`h, h/2, h/4`) with machine-precision floor (`max(e1, e2) < 1e-11` → PASS). Set `meta.nonSmooth = true` for bounces/collisions/if-events (expects convergent `p >= 0.8` instead of RK4 `p >= 3.5`).
-     - `E_k = Σ½m(vx²+vy²+vz²)` (3D!), rigid link lengths, relative Float32 trail sync, `0 NaN/Inf`, plus ALL `invariants[]`.
-   - **Declarative trajectory reset in `manifest.json`:** put `"resetsTrajectory": true | false` directly on every parameter! For example, `mass` is `false` for a vacuum pendulum, but `true` for a spring oscillator (`ω = √(k/m)`). Never rely on guessed names.
+   - **Layer 0 (Static & Sandbox):** blocks forbidden APIs (`node:fs`, `child_process`, `net/http`, `node:os/vm/dns/worker_threads`, `Bun.spawn`, `process.env`, `process.exit`, `fetch`, `eval`, `Function`, `require`, dynamic `import()`), runs in a stripped-`env` subprocess with timeout and `SHA-256` stamp.
+   - **Layer 1 (Universal Numerical Core):**
+     - **Mutation-tested `Code ↔ Report binding`** — every `formulas[].fnName` must be exported, called (`hits`), AND mutating its return value MUST change `max_t ||y_mut(t) − y_base(t)||`.
+     - **Adaptive beat-aware energy span** (`>= 5T` or `1.2 * T_beat` relative to axis mean; explicit `fixed window, non-periodic` for aperiodic motion) at `γ=0`.
+     - **Anti-cheat potential `E_p` checks:** velocity independence (`∂Ep/∂v = 0`), p99 work–energy consistency (`ΔEp ≈ −W`), and adaptive dissipation sanity using the manifest's slider range.
+     - **Empirical integrator convergence order** via Richardson (`h, h/2, h/4`) with machine-precision floor (`max(e1, e2) < 1e-11` → PASS).
+     - **Time reversibility (`t → −t`)** for conservative smooth models (`relErr < 1e-4`).
+     - **Kinematic sync (`dr/dt ≈ v`, p90)** between body positions and reported velocities.
+     - **Spatial invariance** when `meta.symmetries` includes `'rotation'`/`'translation'` (or `domain: 'orbital'`).
+     - **SI dimensional analysis** on `manifest.json` `param.unit`, `meta.units`, and `meta.dimensionalRelations`.
+     - `E_k = Σ½m(vx²+vy²+vz²)` (3D!), rigid link lengths, relative Float32 trail sync, `0 NaN/Inf`.
+   - **Layer 2 (Pluggable Domain Profiles via `meta.domain`):**
+     - `'mechanics'` (default): Layer 1 + energy/potential/reversibility.
+     - `'orbital'`: angular momentum `L = r × p` + Laplace–Runge–Lenz vector conservation + SO(2) rotation invariance.
+     - `'rigid_body'`: quaternion unit norm `|q| = 1`, angular momentum `|L|`, rotational energy `½ωᵀIω`.
+     - `'em'`: magnetic Lorentz zero work (`E = 0` ⇒ `F ⊥ v`, `|v| = const`).
+     - `'quantum'`: unitarity (`∫|ψ|²dV = 1` / `Tr(ρ) = 1`), energy expectation `⟨H⟩`, Heisenberg `Δx·Δp ≥ ħ/2`.
+   - **Layer 3 (Scene Golden Limits & Legal Exit):**
+     - Export `>= 3` real textbook/edge-case tests in `invariants[]`.
+     - Set `meta.conservative = false` (plus `meta.forcingParams`), `meta.nonSmooth = true`, or `meta.disclaimer = '...'` when honestly relaxing assumptions — the verifier surfaces them as **explicit `WARN`**, never silent green `PASS`.
+   - **Declarative trajectory reset & units in `manifest.json`:** put `"resetsTrajectory": true | false` and SI `"unit"` (e.g. `"m"`, `"kg"`, `"m/s²"`, `"N/m"`) directly on parameters!
    - **If exit code != 0 or any check is `FAIL`, fix `physics.ts` and re-run until `0 FAIL`.**
 5. **Report verified numbers to Telegram:** include the exact `SHA-256` prefix, `PASS/WARN/FAIL` counts, key `expected vs actual` metrics, and any applicability warnings (e.g. linear approximation breaking above `15°`).
 

@@ -1,10 +1,10 @@
 export type TCheckSeverity = 'pass' | 'warn' | 'fail'
 
 export interface IVerificationReport {
-  status: TCheckSeverity; sha256: string; verifiedAt: string; integrator: string; sourcePath: string
+  status: TCheckSeverity; sha256: string; verifiedAt: string; integrator: string; domain?: string; sourcePath: string
   constants: string[]; assumptions: string[]; warnings: string[]
   checks: Array<{ id: string; group: 'auto' | 'domain'; label: string; expected: string; actual: string; severity: TCheckSeverity; testCode?: string }>
-  steps: Array<{ id: number; title: string; description: string; formula: string; codeRef: string; fnName: string; sourceCode?: string; live?: string }>
+  steps: Array<{ id: number; title: string; description: string; formula: string; codeRef: string; fnName: string; hits?: number; sourceCode?: string; live?: string }>
   regime?: { level: 'ok' | 'warn' | 'danger'; note: string }; error?: string
 }
 

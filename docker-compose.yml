@@ -9,11 +9,11 @@ services:
     volumes:
       - jarvis_data:/data
     healthcheck:
-      test: ["CMD-SHELL", "curl -sS --max-time 2 -o /dev/null http://127.0.0.1:4096 || exit 1"]
-      interval: 10s
-      timeout: 3s
-      retries: 10
-      start_period: 10s
+      test: ["CMD-SHELL", "curl -sS --max-time 1 -o /dev/null http://127.0.0.1:4096 || exit 1"]
+      interval: 2s
+      timeout: 2s
+      retries: 25
+      start_period: 2s
     restart: unless-stopped
 
   jarvis:
@@ -39,10 +39,10 @@ services:
       - jarvis_data:/data
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS --max-time 2 http://127.0.0.1:4098/api/health || exit 1"]
-      interval: 15s
-      timeout: 3s
-      retries: 6
-      start_period: 15s
+      interval: 5s
+      timeout: 2s
+      retries: 12
+      start_period: 5s
     restart: unless-stopped
 
   caddy:

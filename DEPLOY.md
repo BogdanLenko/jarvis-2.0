@@ -37,13 +37,15 @@ docker compose up -d --build
 ## Полезные команды
 
 ```bash
-# Логи
+# Статус и логи обоих контейнеров
+docker compose ps -a
+docker compose logs --tail=50 opencode jarvis
 docker compose logs -f jarvis opencode
 
-# Быстрое обновление (только бот/интерфейс, без перезапуска opencode)
-git pull && docker compose up -d --build --no-deps jarvis
+# Обновление после git pull (кэширует слои и гарантирует запуск opencode + jarvis)
+git pull && docker compose up -d --build
 
-# Полное обновление после git pull (включая opencode)
+# Если используется встроенный Caddy (--profile https)
 git pull && docker compose --profile https up -d --build
 
 # Бэкап всех данных (БД + проекты + конфиг OpenCode)
@@ -53,5 +55,23 @@ docker run --rm -v jarvis_2_0_jarvis_data:/data -v "$PWD":/backup alpine \
 # Остановка
 docker compose --profile https down
 ```
+
+### Важно для Nginx Proxy Manager (`docker-compose.override.yml`)
+
+Если подключаешь `jarvis` к внешней сети NPM через `docker-compose.override.yml`, **обязательно оставляй `default` в списке сетей**, иначе `jarvis` потеряет DNS-резолв `opencode` (`getaddrinfo ENOTFOUND opencode`):
+
+```yaml
+services:
+  jarvis:
+    networks:
+      - default
+      - npm_default # имя твоей внешней сети NPM
+
+networks:
+  npm_default:
+    external: true
+```
+
+> Не запускай `docker compose up -d --no-deps jarvis`, если `opencode` не запущен — всегда используй `docker compose up -d --build`.
 
 > Провайдеров, API-ключи и кастомные модели (включая OpenRouter-слаги) добавляй прямо из Telegram командой `/providers` и `/models` — они автоматически сохраняются в том `jarvis_data`.

@@ -17,6 +17,7 @@ export interface IVerifiedStep {
   formula: string
   codeRef: string
   fnName: string
+  hits?: number
   sourceCode?: string
   live?: string
 }
@@ -26,6 +27,7 @@ export interface IVerificationReport {
   sha256: string
   verifiedAt: string
   integrator: string
+  domain?: string
   sourcePath: string
   constants: string[]
   assumptions: string[]

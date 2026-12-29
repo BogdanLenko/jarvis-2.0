@@ -4,11 +4,15 @@ const FORBIDDEN_PATTERNS: Array<{ label: string; regex: RegExp }> = [
   { label: 'node:fs', regex: /['"]node:fs(\/promises)?['"]|\bfrom\s+['"]fs['"]/ },
   { label: 'node:child_process', regex: /['"]node:child_process['"]|\bfrom\s+['"]child_process['"]/ },
   { label: 'node:net/http', regex: /['"]node:(net|http|https|tls|dgram)['"]/ },
+  { label: 'node:os/vm/dns/workers', regex: /['"]node:(os|vm|dns|worker_threads)['"]/ },
   { label: 'bun:sqlite', regex: /['"]bun:sqlite['"]/ },
   { label: 'Bun IO/spawn', regex: /\bBun\.(spawn|spawnSync|file|write|serve|connect|listen)\b/ },
   { label: 'process.env', regex: /\bprocess\.env\b|\bBun\.env\b/ },
+  { label: 'process control', regex: /\bprocess\.(exit|kill|abort|chdir)\b/ },
   { label: 'Network API', regex: /\b(fetch|XMLHttpRequest|WebSocket|EventSource)\s*\(/ },
   { label: 'Dynamic code exec', regex: /\b(eval|Function)\s*\(/ },
+  { label: 'CommonJS require', regex: /\brequire\s*\(/ },
+  { label: 'Dynamic import', regex: /\bimport\s*\(/ },
 ]
 
 export function checkStaticSandboxPolicy(code: string): IVerifiedCheck {

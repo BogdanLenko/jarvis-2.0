@@ -45,17 +45,21 @@ run_migrations() {
 wait_for_opencode() {
   local tries=0
   local max_tries=30
+  local last_err=""
   echo "[jarvis] Waiting for OpenCode at ${OC_URL}..."
   while [ "$tries" -lt "$max_tries" ]; do
     if curl -fsS --max-time 2 "${OC_URL}/global/health" >/dev/null 2>&1 \
-      || curl -sS --max-time 2 -o /dev/null "$OC_URL" >/dev/null 2>&1; then
+      || last_err="$(curl -sS --max-time 2 -o /dev/null "$OC_URL" 2>&1)"; then
       echo "[jarvis] OpenCode is reachable."
       return 0
     fi
     tries=$((tries + 1))
+    if [ $((tries % 5)) -eq 0 ]; then
+      echo "[jarvis] Still waiting for OpenCode (${tries}/${max_tries}): ${last_err:-unreachable}"
+    fi
     sleep 1
   done
-  echo "[jarvis] Warning: OpenCode did not respond within ${max_tries}s; starting bot anyway."
+  echo "[jarvis] Warning: OpenCode did not respond within ${max_tries}s (${last_err:-unreachable}); starting bot anyway."
 }
 
 init_dirs
@@ -69,6 +73,7 @@ case "$MODE" in
     export XDG_CACHE_HOME="${OC_ROOT}/xdg-cache"
     export TMPDIR="${OC_ROOT}/tmp"
     export OPENCODE_DISABLE_AUTOUPDATE=1
+    echo "[opencode] Starting OpenCode server on 0.0.0.0:4096 (config: ${OC_CONFIG_FILE})..."
     exec opencode serve --hostname 0.0.0.0 --port 4096
     ;;
   bot)
