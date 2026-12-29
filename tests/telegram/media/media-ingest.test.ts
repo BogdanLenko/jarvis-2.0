@@ -156,8 +156,8 @@ describe('incoming media ingest', () => {
       let sttCalls = 0
       const fakeStt = async () => { sttCalls += 1; return 'Привет, посчитай интеграл' }
 
-      // 1. Ordinary voice + native audio model -> in-memory data: URI, no uploads/ created
-      const nativeBatch = await ingestMediaMessages(
+      // 1. Ordinary voice + auto mode even on audio-capable model -> STT text only, NO raw audio attachment, no uploads/ created
+      const autoVoiceBatch = await ingestMediaMessages(
         api, makeThread(dir),
         [{ message_id: 1, chat: { id: 77, type: 'private' }, voice: { file_id: 'v1', file_unique_id: 'u1', mime_type: 'audio/ogg' } }],
         {
@@ -166,46 +166,64 @@ describe('incoming media ingest', () => {
           transcribe: fakeStt,
         },
       )
+      expect(autoVoiceBatch.attachments).toHaveLength(0)
+      expect(sttCalls).toBe(1)
+      expect(autoVoiceBatch.promptText).toContain('Привет, посчитай интеграл')
+      expect(autoVoiceBatch.savedFiles).toHaveLength(0)
+      expect(existsSync(join(dir, 'uploads'))).toBe(false)
+
+      // 2. Explicit VOICE_MODE=native -> in-memory data: URI, no STT, no uploads/
+      const nativeBatch = await ingestMediaMessages(
+        api, makeThread(dir),
+        [{ message_id: 11, chat: { id: 77, type: 'private' }, voice: { file_id: 'v1n', file_unique_id: 'u1n', mime_type: 'audio/ogg' } }],
+        {
+          voice: { ...voiceCfg, mode: 'native' },
+          getCapabilities: async () => ({ modelRef: 'google/gemini-2.5-flash', supportsImage: true, supportsPdf: true, supportsAudio: true, isKnown: true }),
+          transcribe: fakeStt,
+        },
+      )
       expect(nativeBatch.attachments).toHaveLength(1)
       expect(nativeBatch.attachments[0]?.uri.startsWith('data:audio/ogg;base64,')).toBe(true)
       expect(await validateAttachments(nativeBatch.attachments)).toHaveLength(1)
-      expect(sttCalls).toBe(0)
+      expect(sttCalls).toBe(1)
       expect(nativeBatch.savedFiles).toHaveLength(0)
       expect(nativeBatch.promptText).toContain('голосовое сообщение')
       expect(existsSync(join(dir, 'uploads'))).toBe(false)
 
-      // 2. Ordinary voice + non-audio model -> STT in memory, still no uploads/ created
+      // 3. Ordinary voice + resolveVoice dynamic OpenRouter key/model -> STT in memory, still no uploads/ created
+      let seenResolvedModel = ''
       const sttBatch = await ingestMediaMessages(
         api, makeThread(dir),
         [{ message_id: 2, chat: { id: 77, type: 'private' }, voice: { file_id: 'v2', file_unique_id: 'u2', mime_type: 'audio/ogg' } }],
         {
-          voice: voiceCfg,
+          resolveVoice: async () => ({ mode: 'transcribe', sttBaseUrl: 'https://openrouter.ai/api/v1', sttApiKey: 'dynamic-or-key', sttModel: 'google/gemini-2.5-flash', sttProtocol: 'auto' }),
           getCapabilities: async () => ({ modelRef: 'anthropic/claude-sonnet-4', supportsImage: true, supportsPdf: true, supportsAudio: false, isKnown: true }),
-          transcribe: fakeStt,
+          transcribe: async (cfg) => { seenResolvedModel = `${cfg.sttApiKey}:${cfg.sttModel}`; return fakeStt() },
         },
       )
       expect(sttBatch.attachments).toHaveLength(0)
-      expect(sttCalls).toBe(1)
+      expect(sttCalls).toBe(2)
+      expect(seenResolvedModel).toBe('dynamic-or-key:google/gemini-2.5-flash')
       expect(sttBatch.promptText).toContain('Привет, посчитай интеграл')
       expect(sttBatch.promptText).not.toContain('без подписи')
       expect(sttBatch.savedFiles).toHaveLength(0)
       expect(existsSync(join(dir, 'uploads'))).toBe(false)
 
-      // 3. Ordinary voice without STT key -> warns without writing dead file to disk
+      // 4. Ordinary voice without OpenRouter/STT key -> warns without writing dead file to disk
       const noKeyBatch = await ingestMediaMessages(
         api, makeThread(dir),
         [{ message_id: 3, chat: { id: 77, type: 'private' }, voice: { file_id: 'v3', file_unique_id: 'u3', mime_type: 'audio/ogg' } }],
         {
-          voice: { mode: 'auto', sttBaseUrl: 'https://openrouter.ai/api/v1', sttModel: 'qwen/asr', sttProtocol: 'auto' },
+          voice: { mode: 'transcribe', sttBaseUrl: 'https://openrouter.ai/api/v1', sttModel: 'qwen/asr', sttProtocol: 'auto' },
           getCapabilities: async () => ({ modelRef: 'anthropic/claude-sonnet-4', supportsImage: true, supportsPdf: true, supportsAudio: false, isKnown: true }),
         },
       )
       expect(noKeyBatch.attachments).toHaveLength(0)
       expect(noKeyBatch.savedFiles).toHaveLength(0)
-      expect(noKeyBatch.warnings[0]).toContain('STT_API_KEY')
+      expect(noKeyBatch.warnings[0]).toContain('/providers')
       expect(existsSync(join(dir, 'uploads'))).toBe(false)
 
-      // 4. Music / recording sent as message.audio -> persisted to uploads/
+      // 5. Music / recording sent as message.audio -> persisted to uploads/
       const audioBatch = await ingestMediaMessages(
         api, makeThread(dir),
         [{ message_id: 4, chat: { id: 77, type: 'private' }, audio: { file_id: 'a1', file_unique_id: 'ua1', file_name: 'track.mp3', mime_type: 'audio/mpeg' } }],
@@ -217,23 +235,26 @@ describe('incoming media ingest', () => {
       expect(audioBatch.savedFiles[0]?.relativePath).toBe('uploads/track.mp3')
       expect(existsSync(join(dir, 'uploads', 'track.mp3'))).toBe(true)
 
-      // 5. Voice note with explicit save caption -> persisted to uploads/
+      // 6. Voice note with explicit save caption -> persisted to uploads/ AND transcribed (no raw audio attached)
       const savedVoiceBatch = await ingestMediaMessages(
         api, makeThread(dir),
         [{ message_id: 5, chat: { id: 77, type: 'private' }, caption: 'Сохрани это голосовое на диск', voice: { file_id: 'v4', file_unique_id: 'uv4', mime_type: 'audio/ogg' } }],
         {
           voice: voiceCfg,
           getCapabilities: async () => ({ modelRef: 'google/gemini-2.5-flash', supportsImage: true, supportsPdf: true, supportsAudio: true, isKnown: true }),
+          transcribe: fakeStt,
         },
       )
       expect(savedVoiceBatch.savedFiles[0]?.relativePath).toBe('uploads/voice.ogg')
+      expect(savedVoiceBatch.attachments).toHaveLength(0)
+      expect(savedVoiceBatch.promptText).toContain('Привет, посчитай интеграл')
       expect(existsSync(join(dir, 'uploads', 'voice.ogg'))).toBe(true)
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }
   })
 
-  test('transcribeAudioFile supports openrouter-json, multipart, and scrubs API keys on failure', async () => {
+  test('transcribeAudioFile supports openrouter-json, openrouter-chat, auto fallback, multipart, and scrubs API keys', async () => {
     const audio = { fileName: 'voice.ogg', mimeType: 'audio/ogg', data: new Uint8Array([79, 103, 103, 83]) }
     let seenJson: unknown
     const orText = await transcribeAudioFile(
@@ -246,6 +267,34 @@ describe('incoming media ingest', () => {
     )
     expect(orText).toBe('OR ok')
     expect((seenJson as { input_audio: { format: string } }).input_audio.format).toBe('ogg')
+
+    const seenUrls: string[] = []
+    const chatText = await transcribeAudioFile(
+      { mode: 'transcribe', sttBaseUrl: 'https://openrouter.ai/api/v1', sttApiKey: 'secret-or', sttModel: 'google/gemini-2.5-flash', sttProtocol: 'auto' },
+      audio,
+      async (url) => {
+        seenUrls.push(String(url))
+        return Response.json({ choices: [{ message: { content: '  Gemini transcript  ' } }] })
+      },
+    )
+    expect(chatText).toBe('Gemini transcript')
+    expect(seenUrls[0]).toContain('/chat/completions')
+
+    const fallbackUrls: string[] = []
+    const fbText = await transcribeAudioFile(
+      { mode: 'transcribe', sttBaseUrl: 'https://openrouter.ai/api/v1', sttApiKey: 'secret-or', sttModel: 'qwen/qwen3-asr-flash', sttProtocol: 'auto' },
+      audio,
+      async (url) => {
+        fallbackUrls.push(String(url))
+        if (String(url).includes('/audio/transcriptions')) return new Response('not found', { status: 404 })
+        return Response.json({ choices: [{ message: { content: [{ type: 'text', text: 'Fallback OK' }] } }] })
+      },
+    )
+    expect(fbText).toBe('Fallback OK')
+    expect(fallbackUrls).toEqual([
+      'https://openrouter.ai/api/v1/audio/transcriptions',
+      'https://openrouter.ai/api/v1/chat/completions',
+    ])
 
     let seenForm: FormData | undefined
     const mpText = await transcribeAudioFile(

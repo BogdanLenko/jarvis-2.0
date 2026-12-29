@@ -273,9 +273,16 @@ describe('SettingsController', () => {
       await h.controller.handleCallback({ id: 'cb-fav', from: { id: 77, is_bot: false }, message: { message_id: settingsHome.messageId!, message_thread_id: 303, chat: { id: 77, type: 'private' } }, data: findButton(h.sent.at(-1), 'Добавить в список') })
       expect(h.alerts.at(-1)?.text).toContain('Добавлено')
 
-      const h2 = createHarness({ favorites: new FavoriteModelsStore(storePath) })
+      await h.controller.handleCallback({ id: 'cb-stt', from: { id: 77, is_bot: false }, message: { message_id: settingsHome.messageId!, message_thread_id: 303, chat: { id: 77, type: 'private' } }, data: findButton(h.sent.at(-1), 'Для голосовых') })
+      expect(h.alerts.at(-1)?.text).toContain('Модель для голосовых')
+
+      const persisted = new FavoriteModelsStore(storePath)
+      expect((await persisted.getSttModel())?.modelId).toBe('anthropic/claude-sonnet-4')
+
+      const h2 = createHarness({ favorites: persisted })
       await h2.controller.handleMessage(thread, { message_id: 3, chat: { id: 77, type: 'private' }, text: '/model' })
       const favPanel = h2.sent.at(-1)!
+      expect(favPanel.text).toContain('anthropic/claude-sonnet-4')
       await h2.controller.handleCallback({ id: 'cb-use', from: { id: 77, is_bot: false }, message: { message_id: favPanel.messageId!, message_thread_id: 303, chat: { id: 77, type: 'private' } }, data: findButton(favPanel, 'Claude Sonnet 4') })
       expect(h2.topicSwitches).toEqual([{ providerID: 'openrouter', id: 'anthropic/claude-sonnet-4' }])
 

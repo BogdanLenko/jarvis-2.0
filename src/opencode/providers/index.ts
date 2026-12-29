@@ -3,6 +3,7 @@ export type { IOpenCodeProviderServiceDeps } from '@/opencode/providers/OpenCode
 export {
   FavoriteModelsStore,
   removeCustomModel,
+  resolveOpenRouterApiKey,
   setDefaultModelInConfig,
   upsertCustomModel,
   upsertCustomProvider,

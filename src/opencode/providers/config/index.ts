@@ -10,6 +10,7 @@ export {
 } from '@/opencode/providers/config/favorite-models-store'
 export {
   removeCustomModel,
+  resolveOpenRouterApiKey,
   setDefaultModelInConfig,
   upsertCustomModel,
   upsertCustomProvider,

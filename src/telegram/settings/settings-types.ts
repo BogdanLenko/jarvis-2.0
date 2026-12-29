@@ -34,6 +34,7 @@ export type TSettingsAction =
   | { type: 'model_quick_use'; providerId: string; modelId: string; name: string; page: number }
   | { type: 'model_fav_toggle'; providerId: string; modelId: string; name: string; returnTo?: 'detail' | 'added' }
   | { type: 'model_fav_remove'; providerId: string; modelId: string; page: number }
+  | { type: 'model_set_stt'; providerId: string; modelId: string; name: string; returnTo?: 'detail' | 'added' }
   | { type: 'models_home'; page: number }
   | { type: 'models_provider'; providerId: string; page: number }
   | { type: 'models_search'; query: string; page: number }
@@ -58,6 +59,7 @@ export interface ISettingsControllerDeps {
   chatId: number
   service: IOpenCodeProviderService
   favorites?: IFavoriteModelsStore
+  defaultSttModel?: string
   resolveThread: (threadId: number | null) => Promise<IThread>
   wizardTtlMs?: number
   now?: () => number

@@ -18,6 +18,7 @@ export interface IMediaGroupBufferOptions {
   api: TMediaDownloadApi
   debounceMs?: number
   voice?: IVoiceConfig
+  resolveVoice?: () => Promise<IVoiceConfig>
   getCapabilities?: (thread: IThread) => Promise<IModelInputCapabilities>
   transcribe?: typeof transcribeAudioFile
   onError?: (error: unknown) => void
@@ -38,6 +39,7 @@ export class MediaGroupBuffer implements IIncomingMediaHandler {
   async handleMedia(thread: IThread, message: IMessage, dispatch: TDispatchMediaPrompt): Promise<void> {
     const ingestOptions = {
       voice: this.options.voice,
+      resolveVoice: this.options.resolveVoice,
       getCapabilities: this.options.getCapabilities,
       transcribe: this.options.transcribe,
     }

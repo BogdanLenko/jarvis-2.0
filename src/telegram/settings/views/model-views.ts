@@ -23,12 +23,8 @@ function paginationRow(
 }
 
 export function renderFavoritesPanel(
-  catalog: CallbackCatalog,
-  favorites: IFavoriteModel[],
-  defaultModel: IModelSummary | null,
-  page: number,
-  manage = false,
-  activeKey?: string,
+  catalog: CallbackCatalog, favorites: IFavoriteModel[], defaultModel: IModelSummary | null,
+  page: number, manage = false, activeKey?: string, sttModelLabel?: string,
 ): IRenderedPanel {
   const totalPages = Math.max(1, Math.ceil(favorites.length / ITEMS_PER_PAGE))
   const safePage = Math.min(Math.max(page, 0), totalPages - 1)
@@ -54,14 +50,12 @@ export function renderFavoritesPanel(
   const body = favorites.length === 0
     ? 'Список избранных пока пуст.\nОткройте **⚙️ Настройки моделей** (`/model_settings`), выберите модель и нажмите **📌 Добавить в список (/model)**.'
     : manage ? 'Нажмите на модель, чтобы убрать её из быстрого списка `/model`.' : 'Выберите модель для мгновенного переключения в этом топике.'
-  return { text: `**Быстрый выбор модели**\nПо умолчанию: \`${defaultLine}\`\n${body}`, markup: { inline_keyboard: rows } }
+  const sttLine = sttModelLabel ? `\nГолосовые (STT): \`${sttModelLabel}\`` : ''
+  return { text: `**Быстрый выбор модели**\nПо умолчанию: \`${defaultLine}\`${sttLine}\n${body}`, markup: { inline_keyboard: rows } }
 }
 
 export function renderModelsHome(
-  catalog: CallbackCatalog,
-  providers: IProviderSummary[],
-  defaultModel: IModelSummary | null,
-  page: number,
+  catalog: CallbackCatalog, providers: IProviderSummary[], defaultModel: IModelSummary | null, page: number, sttModelLabel?: string,
 ): IRenderedPanel {
   const totalPages = Math.max(1, Math.ceil(providers.length / ITEMS_PER_PAGE))
   const safePage = Math.min(Math.max(page, 0), totalPages - 1)
@@ -77,8 +71,9 @@ export function renderModelsHome(
   rows.push([{ text: '🔌 Провайдеры и ключи', callback_data: catalog.register({ type: 'providers_home', page: 0 }) }])
 
   const defaultLine = defaultModel ? `${defaultModel.providerId}/${defaultModel.modelId}` : 'не задана'
+  const sttLine = sttModelLabel ? `\nГолосовые (STT): \`${sttModelLabel}\`` : ''
   return {
-    text: `**Модели OpenCode**\nПо умолчанию: \`${defaultLine}\`\nВыберите провайдера или добавьте кастомный slug (например, OpenRouter).`,
+    text: `**Модели OpenCode**\nПо умолчанию: \`${defaultLine}\`${sttLine}\nВыберите провайдера или добавьте кастомный slug (например, OpenRouter).`,
     markup: { inline_keyboard: rows },
   }
 }
@@ -122,18 +117,17 @@ export function renderModelList(
 }
 
 export function renderModelDetail(
-  catalog: CallbackCatalog,
-  providerId: string,
-  modelId: string,
-  name: string,
-  canEditCustom: boolean,
-  isFavorite = false,
+  catalog: CallbackCatalog, providerId: string, modelId: string, name: string,
+  canEditCustom: boolean, isFavorite = false, isSttModel = false,
 ): IRenderedPanel {
   const rows: ITelegramInlineKeyboardButton[][] = [
     [{ text: '💬 Для этого топика', callback_data: catalog.register({ type: 'model_use_topic', providerId, modelId }) }],
     [{ text: '⭐ По умолчанию', callback_data: catalog.register({ type: 'model_set_default', providerId, modelId }) }],
     [{ text: isFavorite ? '✅ В списке (/model) · Убрать' : '📌 Добавить в список (/model)', callback_data: catalog.register({ type: 'model_fav_toggle', providerId, modelId, name, returnTo: 'detail' }) }],
   ]
+  if (providerId.toLowerCase() === 'openrouter') {
+    rows.push([{ text: isSttModel ? '✅ Голосовые (STT): активна' : '🎙 Для голосовых (STT)', callback_data: catalog.register({ type: 'model_set_stt', providerId, modelId, name, returnTo: 'detail' }) }])
+  }
   if (canEditCustom) {
     rows.push([{ text: '🗑 Удалить из кастомных', callback_data: catalog.register({ type: 'model_remove_custom', providerId, modelId }) }])
   }

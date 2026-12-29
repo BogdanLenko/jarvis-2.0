@@ -12,10 +12,13 @@ export interface IFavoriteModelsStore {
   has(providerId: string, modelId: string): Promise<boolean>
   toggle(item: IFavoriteModel): Promise<{ added: boolean; items: IFavoriteModel[] }>
   remove(providerId: string, modelId: string): Promise<boolean>
+  getSttModel(): Promise<IFavoriteModel | null>
+  setSttModel(model: IFavoriteModel | null): Promise<void>
 }
 
 interface IFavoriteFilePayload {
   models?: unknown
+  sttModel?: unknown
 }
 
 function modelKey(providerId: string, modelId: string): string {
@@ -44,13 +47,12 @@ function normalizeItems(raw: unknown): IFavoriteModel[] {
 
 export class FavoriteModelsStore implements IFavoriteModelsStore {
   private memory: IFavoriteModel[] = []
+  private sttModel: IFavoriteModel | null = null
   private loaded = false
 
   constructor(private readonly filePath?: string) {}
 
-  async list(): Promise<IFavoriteModel[]> {
-    return [...(await this.read())]
-  }
+  async list(): Promise<IFavoriteModel[]> { return [...(await this.read())] }
 
   async has(providerId: string, modelId: string): Promise<boolean> {
     const key = modelKey(providerId, modelId)
@@ -64,7 +66,7 @@ export class FavoriteModelsStore implements IFavoriteModelsStore {
     const next = exists
       ? current.filter((entry) => modelKey(entry.providerId, entry.modelId) !== key)
       : [...current, { providerId: item.providerId.trim(), modelId: item.modelId.trim(), name: item.name.trim() || item.modelId.trim() }]
-    await this.write(next)
+    await this.write(next, this.sttModel)
     return { added: !exists, items: [...next] }
   }
 
@@ -73,28 +75,39 @@ export class FavoriteModelsStore implements IFavoriteModelsStore {
     const key = modelKey(providerId, modelId)
     const next = current.filter((entry) => modelKey(entry.providerId, entry.modelId) !== key)
     if (next.length === current.length) return false
-    await this.write(next)
+    await this.write(next, this.sttModel)
     return true
   }
 
+  async getSttModel(): Promise<IFavoriteModel | null> {
+    await this.read()
+    return this.sttModel ? { ...this.sttModel } : null
+  }
+
+  async setSttModel(model: IFavoriteModel | null): Promise<void> {
+    const current = await this.read()
+    const clean = model ? { providerId: model.providerId.trim(), modelId: model.modelId.trim(), name: model.name.trim() || model.modelId.trim() } : null
+    await this.write(current, clean)
+  }
+
   private async read(): Promise<IFavoriteModel[]> {
-    if (!this.filePath) return this.memory
-    if (this.loaded) return this.memory
+    if (!this.filePath || this.loaded) return this.memory
     try {
       const parsed = JSON.parse(await readFile(this.filePath, 'utf8')) as IFavoriteFilePayload
       this.memory = normalizeItems(parsed?.models)
-    } catch {
-      this.memory = []
-    }
+      const stt = normalizeItems(parsed?.sttModel ? [parsed.sttModel] : [])
+      this.sttModel = stt[0] ?? null
+    } catch { this.memory = []; this.sttModel = null }
     this.loaded = true
     return this.memory
   }
 
-  private async write(items: IFavoriteModel[]): Promise<void> {
+  private async write(items: IFavoriteModel[], sttModel: IFavoriteModel | null): Promise<void> {
     this.memory = items
+    this.sttModel = sttModel
     this.loaded = true
     if (!this.filePath) return
     await mkdir(dirname(this.filePath), { recursive: true, mode: 0o700 })
-    await writeFile(this.filePath, JSON.stringify({ models: items }, null, 2), { encoding: 'utf8', mode: 0o600 })
+    await writeFile(this.filePath, JSON.stringify({ models: items, sttModel }, null, 2), { encoding: 'utf8', mode: 0o600 })
   }
 }

@@ -8,7 +8,7 @@ import {
   validateProviderId,
   type TJsonObject,
 } from '@/opencode/providers/config/config-validation'
-import type { ICustomModelInput, ICustomProviderInput } from '@/opencode/providers/provider-types'
+import type { ICustomModelInput, ICustomProviderInput, IOpenCodeAdminClient } from '@/opencode/providers/provider-types'
 
 const SCHEMA_URL = 'https://opencode.ai/config.json'
 const DEFAULT_COMPAT_PACKAGE = '@ai-sdk/openai-compatible'
@@ -115,4 +115,26 @@ export async function setDefaultModelInConfig(configPath: string, providerId: st
   const validModel = validateModelId(modelId)
   const root = await readConfigObject(configPath)
   await writeConfigObject(configPath, { ...root, $schema: root.$schema ?? SCHEMA_URL, model: `${validProvider}/${validModel}` })
+}
+
+export async function resolveOpenRouterApiKey(
+  client?: Pick<IOpenCodeAdminClient, 'credential'>,
+  configPath?: string,
+): Promise<string | undefined> {
+  if (client?.credential) {
+    try {
+      const entries = await client.credential.list()
+      const matches = entries.filter((entry) => entry.integrationID.toLowerCase() === 'openrouter' && entry.value.type === 'key' && entry.value.key.trim())
+      const preferred = matches.find((entry) => entry.active) ?? matches[0]
+      if (preferred && preferred.value.type === 'key') return preferred.value.key.trim()
+    } catch { /* fallback to config file */ }
+  }
+  if (!configPath) return undefined
+  try {
+    const root = await readConfigObject(configPath)
+    const providers = getProvidersMap(root)
+    const orProvider = isPlainObject(providers.openrouter) ? providers.openrouter : null
+    const settings = orProvider && isPlainObject(orProvider.settings) ? orProvider.settings : null
+    return typeof settings?.apiKey === 'string' && settings.apiKey.trim() ? settings.apiKey.trim() : undefined
+  } catch { return undefined }
 }

@@ -20,6 +20,7 @@ const MAX_COLLISION_INDEX = 10_000
 
 export interface IIngestMediaOptions {
   voice?: IVoiceConfig
+  resolveVoice?: () => Promise<IVoiceConfig>
   getCapabilities?: (thread: IThread) => Promise<IModelInputCapabilities>
   transcribe?: typeof transcribeAudioFile
 }
@@ -67,18 +68,19 @@ export async function ingestMediaMessages(
   const warnings: string[] = []
   const captions: string[] = []
   let cachedCaps: IModelInputCapabilities | undefined
+  let cachedVoice: IVoiceConfig | undefined
   const loadCaps = async () => { if (!cachedCaps && options?.getCapabilities) cachedCaps = await options.getCapabilities(thread); return cachedCaps }
-  const voiceMode = options?.voice?.mode ?? 'auto'
+  const loadVoice = async () => { if (!cachedVoice) cachedVoice = options?.resolveVoice ? await options.resolveVoice() : options?.voice; return cachedVoice }
   const transcribe = options?.transcribe ?? transcribeAudioFile
 
   for (const message of messages) {
     if (message.caption?.trim()) captions.push(message.caption.trim())
     for (const descriptor of extractDescriptors(message)) {
       if (descriptor.fileSize !== undefined && descriptor.fileSize > MAX_TELEGRAM_DOWNLOAD_BYTES) {
-        warnings.push(`Файл "${descriptor.fallbackName}" превышает лимит Telegram 20 МБ и не был скачан.`)
-        continue
+        warnings.push(`Файл "${descriptor.fallbackName}" превышает лимит Telegram 20 МБ и не был скачан.`); continue
       }
-      const isEphemeralVoice = descriptor.source === 'voice' && !shouldPersistVoice(message.caption)
+      const isVoice = descriptor.source === 'voice'
+      const isEphemeralVoice = isVoice && !shouldPersistVoice(message.caption)
       const uploadsDir = isEphemeralVoice ? undefined : await getUploadsDir()
       const meta = await api.getFile({ file_id: descriptor.fileId })
       if (!meta.file_path) { warnings.push(`Telegram не вернул путь для файла "${descriptor.fallbackName}".`); continue }
@@ -86,26 +88,22 @@ export async function ingestMediaMessages(
       const safeName = sanitizeFileName(descriptor.fallbackName, meta.file_path)
       const { kind, resolvedMime } = classifyIncomingMedia(descriptor.mimeType, safeName, bytes)
 
+      const runVoiceStt = async (fileName: string, label: string, missingSuffix: string): Promise<void> => {
+        const voice = await loadVoice()
+        if (voice && hasUsableSttConfig(voice)) {
+          try {
+            const text = await transcribe(voice, { fileName, mimeType: resolvedMime, data: bytes })
+            transcripts.push(`[${label}]:\n${text}`)
+          } catch (error: unknown) { warnings.push(`Ошибка расшифровки (${label}): ${error instanceof Error ? error.message : 'STT failed'}`) }
+        } else {
+          warnings.push(`Не найден ключ OpenRouter для расшифровки голосового — подключите OpenRouter в /providers или задайте OPENROUTER_API_KEY / STT_API_KEY. ${missingSuffix}`)
+        }
+      }
+
       if (isEphemeralVoice) {
-        const caps = await loadCaps()
-        const supportsAudio = caps?.supportsAudio === true
-        const attachNative = voiceMode === 'native' || (voiceMode === 'auto' && supportsAudio)
-        const shouldTranscribe = voiceMode === 'transcribe' || (voiceMode === 'auto' && !supportsAudio)
-        if (attachNative) {
-          attachments.push({ uri: `data:${resolvedMime};base64,${Buffer.from(bytes).toString('base64')}`, name: safeName })
-        }
-        if (shouldTranscribe) {
-          if (options?.voice && hasUsableSttConfig(options.voice)) {
-            try {
-              const text = await transcribe(options.voice, { fileName: safeName, mimeType: resolvedMime, data: bytes })
-              transcripts.push(`[Голосовое сообщение (расшифровка)]:\n${text}`)
-            } catch (error: unknown) {
-              warnings.push(`Ошибка расшифровки голосового: ${error instanceof Error ? error.message : 'STT failed'}`)
-            }
-          } else {
-            warnings.push(`Модель (${caps?.modelRef ?? 'текущая'}) не поддерживает аудио нативно, а STT_API_KEY не задан. Голосовое не сохранено на диск.`)
-          }
-        }
+        const voiceMode = (await loadVoice())?.mode ?? 'transcribe'
+        if (voiceMode === 'native') attachments.push({ uri: `data:${resolvedMime};base64,${Buffer.from(bytes).toString('base64')}`, name: safeName })
+        else await runVoiceStt(safeName, 'Голосовое сообщение (расшифровка)', 'Голосовое не сохранено на диск.')
         continue
       }
 
@@ -120,20 +118,14 @@ export async function ingestMediaMessages(
         if (!caps?.isKnown || (kind === 'image' ? caps.supportsImage : caps.supportsPdf)) attached = true
         else warnings.push(`Текущая модель (${caps?.modelRef ?? 'неизвестна'}) не поддерживает нативный ${kind} — файл сохранён в ${relativePath}.`)
       } else if (kind === 'audio') {
-        const caps = await loadCaps()
-        const supportsAudio = caps?.supportsAudio === true
-        attached = voiceMode === 'native' || (voiceMode === 'auto' && supportsAudio)
-        if (voiceMode === 'transcribe' || (voiceMode === 'auto' && !supportsAudio)) {
-          if (options?.voice && hasUsableSttConfig(options.voice)) {
-            try {
-              const text = await transcribe(options.voice, { fileName: unique.fileName, mimeType: resolvedMime, data: bytes })
-              transcripts.push(`[Расшифровка аудио (${relativePath})]:\n${text}`)
-            } catch (error: unknown) {
-              warnings.push(`Ошибка расшифровки аудио (${relativePath}): ${error instanceof Error ? error.message : 'STT failed'}`)
-            }
-          } else {
-            warnings.push(`Модель (${caps?.modelRef ?? 'текущая'}) не поддерживает аудио нативно, а STT_API_KEY не задан. Аудио сохранено в ${relativePath}.`)
-          }
+        const voiceMode = (await loadVoice())?.mode ?? 'transcribe'
+        if (isVoice) {
+          attached = voiceMode === 'native'
+          if (voiceMode !== 'native') await runVoiceStt(unique.fileName, `Голосовое сообщение (${relativePath})`, `Файл сохранён в ${relativePath}.`)
+        } else {
+          const supportsAudio = (await loadCaps())?.supportsAudio === true
+          attached = voiceMode === 'native' || (voiceMode === 'auto' && supportsAudio)
+          if (voiceMode === 'transcribe' || (voiceMode === 'auto' && !supportsAudio)) await runVoiceStt(unique.fileName, `Расшифровка аудио (${relativePath})`, `Аудио сохранено в ${relativePath}.`)
         }
       }
       if (attached) attachments.push({ uri: pathToFileURL(unique.absolutePath).href, name: unique.fileName })

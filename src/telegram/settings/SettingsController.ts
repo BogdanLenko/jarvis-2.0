@@ -43,8 +43,9 @@ export class SettingsController implements ISettingsHandler {
     }
     if (parsed?.command === '/model') {
       this.wizards.clear(key)
-      const [items, defaultModel] = await Promise.all([this.favorites.list(), this.deps.service.getDefaultModel()])
-      await sendPanel(this.deps.api, this.deps.chatId, thread.messageThreadId, renderFavoritesPanel(this.catalog, items, defaultModel, 0))
+      const [items, defaultModel, savedStt] = await Promise.all([this.favorites.list(), this.deps.service.getDefaultModel(), this.favorites.getSttModel()])
+      const sttLabel = savedStt?.modelId ?? this.deps.defaultSttModel
+      await sendPanel(this.deps.api, this.deps.chatId, thread.messageThreadId, renderFavoritesPanel(this.catalog, items, defaultModel, 0, false, undefined, sttLabel))
       return true
     }
     if (parsed?.command === '/model_settings' || parsed?.command === '/models') {
@@ -101,8 +102,8 @@ export class SettingsController implements ISettingsHandler {
       this.wizards.clear(formatWizardKey(this.deps.chatId, threadId))
     }
     const ctx: IActionContext = {
-      api: this.deps.api, service: this.deps.service, favorites: this.favorites, catalog: this.catalog,
-      chatId: this.deps.chatId, threadId, messageId, callbackQueryId: query.id, resolveThread: this.deps.resolveThread,
+      api: this.deps.api, service: this.deps.service, favorites: this.favorites, defaultSttModel: this.deps.defaultSttModel,
+      catalog: this.catalog, chatId: this.deps.chatId, threadId, messageId, callbackQueryId: query.id, resolveThread: this.deps.resolveThread,
     }
     try {
       if (await handleModelAction(ctx, action)) return true
@@ -129,7 +130,7 @@ export class SettingsController implements ISettingsHandler {
       )
       return
     }
-    const [providers, defaultModel] = await Promise.all([this.deps.service.listProviders(), this.deps.service.getDefaultModel()])
-    await sendPanel(this.deps.api, this.deps.chatId, threadId, renderModelsHome(this.catalog, providers, defaultModel, 0))
+    const [providers, defaultModel, savedStt] = await Promise.all([this.deps.service.listProviders(), this.deps.service.getDefaultModel(), this.favorites.getSttModel()])
+    await sendPanel(this.deps.api, this.deps.chatId, threadId, renderModelsHome(this.catalog, providers, defaultModel, 0, savedStt?.modelId ?? this.deps.defaultSttModel))
   }
 }

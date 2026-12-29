@@ -115,7 +115,7 @@ describe('loadConfig', () => {
   test('loads voice/STT config with defaults, validation, and OpenRouter key fallback', () => {
     const defaults = loadConfig(production, '/app')
     expect(defaults.voice).toEqual({
-      mode: 'auto',
+      mode: 'transcribe',
       sttBaseUrl: 'https://openrouter.ai/api/v1',
       sttModel: 'qwen/qwen3-asr-flash-2026-02-10',
       sttProtocol: 'auto',
@@ -125,12 +125,12 @@ describe('loadConfig', () => {
       ...production,
       OPENROUTER_API_KEY: 'or-fallback-key',
       VOICE_MODE: 'transcribe',
-      STT_PROTOCOL: 'openrouter-json',
+      STT_PROTOCOL: 'openrouter-chat',
       STT_LANGUAGE: 'ru',
     }, '/app')
     expect(withOpenRouterKey.voice.sttApiKey).toBe('or-fallback-key')
     expect(withOpenRouterKey.voice.mode).toBe('transcribe')
-    expect(withOpenRouterKey.voice.sttProtocol).toBe('openrouter-json')
+    expect(withOpenRouterKey.voice.sttProtocol).toBe('openrouter-chat')
     expect(withOpenRouterKey.voice.sttLanguage).toBe('ru')
 
     expect(() => loadConfig({ ...production, VOICE_MODE: 'weird' }, '/app')).toThrow('VOICE_MODE')

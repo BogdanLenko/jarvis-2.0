@@ -14,7 +14,7 @@ export interface IOpenCodeConfig {
 }
 
 export type TVoiceMode = 'auto' | 'native' | 'transcribe'
-export type TSttProtocol = 'auto' | 'openrouter-json' | 'multipart'
+export type TSttProtocol = 'auto' | 'openrouter-json' | 'openrouter-chat' | 'multipart'
 
 export interface IVoiceConfig {
   mode: TVoiceMode

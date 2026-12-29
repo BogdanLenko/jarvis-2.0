@@ -78,10 +78,10 @@ function loadOpenCodeConfig(environment: TEnvironment, isClone: boolean, root: s
 }
 
 function loadVoiceConfig(environment: TEnvironment): IVoiceConfig {
-  const mode = (environment.VOICE_MODE?.trim() || 'auto') as TVoiceMode
+  const mode = (environment.VOICE_MODE?.trim() || 'transcribe') as TVoiceMode
   if (mode !== 'auto' && mode !== 'native' && mode !== 'transcribe') throw new Error('Invalid VOICE_MODE')
   const sttProtocol = (environment.STT_PROTOCOL?.trim() || 'auto') as TSttProtocol
-  if (sttProtocol !== 'auto' && sttProtocol !== 'openrouter-json' && sttProtocol !== 'multipart') {
+  if (sttProtocol !== 'auto' && sttProtocol !== 'openrouter-json' && sttProtocol !== 'openrouter-chat' && sttProtocol !== 'multipart') {
     throw new Error('Invalid STT_PROTOCOL')
   }
   const sttBaseUrl = normalizeUrl(environment.STT_API_BASE_URL?.trim() || DEFAULT_STT_BASE_URL, 'STT_API_BASE_URL')
