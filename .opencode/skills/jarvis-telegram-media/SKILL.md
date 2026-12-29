@@ -30,6 +30,11 @@ Save the file (`<= 50 MB`, e.g. PDF, CSV, XLSX, DOCX, ZIP, SVG, or full-resoluti
 [Оригинал без сжатия](tg-document:exports/curve.png)
 ```
 
+## Photo Double-Check Rule (MANDATORY for diagrams, circuits, physics, math)
+- Models routinely misread photos. On ANY incoming diagram/circuit/sketch/handwritten problem, **do not guess or jump straight to code/answers**.
+- Re-inspect: labels, handwritten digits, units (`Ω/kΩ/MΩ`, `µF/nF`, `cm/m`), arrows & axes, battery/diode/LED polarity, wire dot junctions vs crossings, fixed vs movable pulleys, hidden angles/friction.
+- First return a structured Passport (`ScenePassport` for 2D/3D, `CircuitPassport` for electronics, or extracted table/spec for plots/formulas) + numbered `ambiguities[]` questions with default assumptions, and **WAIT for explicit user confirmation** before writing code or finalizing ambiguous calculations.
+
 ## Checklist Before Replying
 - Verify the file actually exists in the current workspace before referencing it.
 - Do not wrap the `![...](...)` or `[...](tg-document:...)` link in backticks or a code block, or it will be sent as plain text instead of media.

@@ -10,7 +10,8 @@ import {
   checkTimeReversibility, mutateValue, runMutationBindingCheck, type IFormulaSpec,
 } from './core'
 import { runDomainProfileChecks } from './domains'
-import { isHybrid2dDomain, measureSmoothSubintervalOrder, validateScenePassport, type IHybrid2dObs } from './hybrid2d'
+import { isHybrid2dDomain, measureSmoothSubintervalOrder, type IHybrid2dObs } from './hybrid2d'
+import { buildPassportCliReport, validateCircuitFile, validateScenePassport, validateUniversalPassport } from './passport'
 import type { IVerificationReport, IVerifiedCheck, TCheckSeverity } from './verify-types'
 
 interface IBody { id: string; x: number; y: number; z?: number; vx?: number; vy?: number; vz?: number; mass?: number; trail?: boolean }
@@ -90,12 +91,9 @@ async function runVerification(physicsPath: string, manifestPath: string): Promi
   checks.push(isHybrid2d
     ? measureSmoothSubintervalOrder(init, step, observe, params, integratorName, mod.smoothStep)
     : measureIntegratorOrder(init, step, observe, params, integratorName, periodInfo.periodSec ?? 2.0, meta?.nonSmooth ?? false))
-  if (isHybrid2d) {
-    const rawPassport = await readFile(resolve(physicsPath, '..', 'scene-passport.json'), 'utf8').catch(() => null)
-    if (rawPassport) {
-      try { checks.push(validateScenePassport(JSON.parse(rawPassport))) }
-      catch { checks.push({ id: 'hybrid2d-passport', group: 'domain', label: 'ScenePassport schema & assumptions', expected: 'valid JSON', actual: 'invalid JSON', severity: 'fail' }) }
-    }
+  const rawPassport = await readFile(resolve(physicsPath, '..', 'scene-passport.json'), 'utf8').catch(() => null)
+  if (rawPassport) {
+    try { checks.push(validateScenePassport(JSON.parse(rawPassport))) } catch { checks.push({ id: isHybrid2d ? 'hybrid2d-passport' : 'scene-passport', group: 'domain', label: 'ScenePassport schema & assumptions', expected: 'valid JSON', actual: 'invalid JSON', severity: 'fail' }) }
   }
   const revCheck = checkTimeReversibility(init, step, observe, params, substeps, periodInfo.periodSec, { conservative: meta?.conservative, nonSmooth: meta?.nonSmooth, forcingParams: meta?.forcingParams })
   if (revCheck) checks.push(revCheck)
@@ -108,10 +106,7 @@ async function runVerification(physicsPath: string, manifestPath: string): Promi
   if (hasLinkCheck) checks.push({ id: 'links', group: 'auto', label: 'Rigid link conservation', expected: '< 1e-6 m', actual: `${maxLinkDiff.toExponential(1)} m`, severity: maxLinkDiff < 1e-6 ? 'pass' : 'fail' })
   if (hasTrailCheck) checks.push({ id: 'trail', group: 'auto', label: 'Trail ↔ body sync (relative Float32)', expected: 'err/tol ≤ 1.0', actual: `${maxTrailRatio.toFixed(3)}× tol`, severity: maxTrailRatio <= 1.0 ? 'pass' : 'fail' })
 
-  // Layer 2: Pluggable domain profile
   checks.push(...runDomainProfileChecks(meta?.domain ?? (isHybrid2d ? 'hybrid_2d' : undefined), { init, step, observe, params, substeps, conservative: meta?.conservative }))
-
-  // Layer 3: Scene-specific golden/edge invariants
   const invariants = Array.isArray(mod.invariants) ? mod.invariants : []
   if (invariants.length === 0) warnings.push('No domain edge-case invariants exported (add at least 3 in invariants[]).')
   for (let i = 0; i < invariants.length; i++) {
@@ -132,11 +127,21 @@ if (import.meta.main) {
   const { existsSync } = await import('node:fs')
   const args = process.argv.slice(2); const isJson = args[0] === '--json'; const target = isJson ? args[1] : args[0]
   if (!target) { console.error('Usage: bun run verify-scene <sceneDirOrPhysicsTs> [manifest.json]'); process.exit(1) }
-  const physicsPath = target.endsWith('.ts') || target.endsWith('.js')
-    ? resolve(target)
-    : (existsSync(resolve(target, 'physics2d.ts')) ? resolve(target, 'physics2d.ts') : resolve(target, 'physics.ts'))
-  const manifestPath = isJson ? resolve(args[2] ?? resolve(physicsPath, '..', 'manifest.json')) : resolve(physicsPath, '..', 'manifest.json')
-  const report = await runVerification(physicsPath, manifestPath)
+  let report: IVerificationReport
+  if (target.endsWith('.circuit')) {
+    const absCircuit = resolve(target); const raw = await readFile(absCircuit, 'utf8')
+    const rawP = await readFile(absCircuit.replace(/\.circuit$/, '.passport.json'), 'utf8').catch(() => null)
+    report = buildPassportCliReport(absCircuit, sha256Hex(raw), 'circuit', validateCircuitFile(JSON.parse(raw), rawP ? JSON.parse(rawP) : undefined))
+  } else if (target.endsWith('.passport.json') || target.endsWith('scene-passport.json')) {
+    const absP = resolve(target); const raw = await readFile(absP, 'utf8')
+    report = buildPassportCliReport(absP, sha256Hex(raw), 'passport', [validateUniversalPassport(JSON.parse(raw))])
+  } else {
+    const physicsPath = target.endsWith('.ts') || target.endsWith('.js')
+      ? resolve(target)
+      : (existsSync(resolve(target, 'physics2d.ts')) ? resolve(target, 'physics2d.ts') : resolve(target, 'physics.ts'))
+    const manifestPath = isJson ? resolve(args[2] ?? resolve(physicsPath, '..', 'manifest.json')) : resolve(physicsPath, '..', 'manifest.json')
+    report = await runVerification(physicsPath, manifestPath)
+  }
   if (isJson) console.log(JSON.stringify(report))
   else { console.log(`Status: ${report.status.toUpperCase()} | SHA-256: ${report.sha256.slice(0, 16)}… | ${report.integrator}${report.domain ? ` [${report.domain}]` : ''}`); for (const c of report.checks) console.log(`  [${c.severity.toUpperCase()}] ${c.label}: actual=${c.actual} (expected ${c.expected})`); for (const w of report.warnings) console.log(`  [NOTE] ${w}`) }
   if (report.status === 'fail') process.exit(1)

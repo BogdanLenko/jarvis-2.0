@@ -7,7 +7,19 @@ description: Create, edit, verify, and organize projects, custom 3D physics simu
 
 All workspace projects live under `<workspacesDir>/hub/projects/<slug>/` (`project.json`, `<name>.scene/`, `<name>.plot`, `data/*.csv`, `notes/*.md`, `sources/*.pdf`, `output/*.png|*.mp4`).
 
-> **2D university problem-sheet diagrams (pulleys, ropes that go slack, wedges, blocks, collisions, dry friction):** use `engine: "hybrid2d"` with `scene-passport.json` + `physics2d.ts` and follow the mandatory 4-step **Image → ScenePassport → Confirm → Verified Code** workflow in skill **`jarvis-2d-physics`**. Use `engine: "custom"` (`physics.ts`) below for 3D apparatus and fields.
+> **Universal Photo → Passport → Confirm → Verify (2D, 3D, AND Electronics):**
+> Whenever building a **3D simulation**, **2D simulation**, or **electrical circuit** from a photo/sketch/diagram, **NEVER write code immediately.**
+> 1. Re-check every arrow, axis, sign, polarity (`+`/`−`), wire junction (dot vs crossing), unit (`Ω`/`kΩ`/`MΩ`, `µF`/`nF`, `mH`), pulley type, angle, and friction.
+> 2. Output strict JSON passport (`scene-passport.json` for 2D/3D, or `<name>.passport.json` with `domain: "circuit"` for electronics) + numbered `ambiguities[]` questions with proposed defaults.
+> 3. **STOP and wait for user confirmation** before writing `physics.ts`, `physics2d.ts`, or `*.circuit`.
+> 4. Save the confirmed passport beside the scene/circuit and run `bun run verify-scene <absPathToSceneOrCircuit>`.
+>
+> For 2D problem-sheet mechanics (pulleys, ropes that go slack, wedges, collisions, dry friction), load **`jarvis-2d-physics`**.
+
+## 3D Scene & Circuit Passport Checklists
+
+- **3D `scene-passport.json`:** `domain` (`mechanics | orbital | em | rigid_body | quantum | waves | thermo | relativity`), `gravity: [gx, gy, gz]`, `bodies[]` (check axes orientation, fixed vs rotating frames, masses, initial velocities), `constraints[]`, `contacts[]`, `fields[]` (e.g. `electric`, `magnetic`, zero `null` values), `ambiguities[]`, `units: "SI"`.
+- **Circuit `<name>.passport.json` (`domain: "circuit"`):** `sourceType: "dc" | "ac" | "transient"`, `components[]` (`id`, `kind`, `value` in SI, `unit`, `freqHz`, `polarity` — double-check LED/diode/battery polarity & `Ω`/`kΩ`/`MΩ`/`µF`/`nF`!), `connections[]` (`from`, `to` — verify wire crossings with dots vs plain crossovers, switch open vs closed, ground reference!), `ambiguities[]`, `units: "SI"`. Validate with `bun run verify-scene <absPathToCircuit>`.
 
 ## Mandatory 5-Step Verification Pipeline (NEVER SKIP)
 

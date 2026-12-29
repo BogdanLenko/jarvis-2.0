@@ -18,5 +18,5 @@ export {
   type IScenePassportConstraint,
   type IScenePassportContact,
   type THybrid2dDomain,
-} from './scene-passport'
+} from '../passport'
 export { measureSmoothSubintervalOrder } from './smooth-order-check'
