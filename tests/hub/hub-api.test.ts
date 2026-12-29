@@ -128,4 +128,18 @@ describe('Hub API integration', () => {
     expect(prompts[0]).toContain('blackburn-physics.ts → createInitialBlackburnState')
     expect(prompts[0]).toContain('Проверь знак фазы δ.')
   })
+
+  it('renames and deletes projects via PATCH and DELETE /api/projects', async () => {
+    const { url } = await setupHub()
+    const created = (await (await postJson(`${url}/api/projects`, { name: 'Temp Lab' })).json()) as { project: { slug: string; name: string } }
+    expect(created.project.slug).toBe('temp-lab')
+    const patchRes = await postJson(`${url}/api/projects`, { slug: 'temp-lab', name: 'Renamed Lab' }, 'PATCH')
+    expect(patchRes.status).toBe(200)
+    const afterRename = (await (await fetch(`${url}/api/projects`)).json()) as { projects: Array<{ slug: string; name: string }> }
+    expect(afterRename.projects.find((p) => p.slug === 'temp-lab')?.name).toBe('Renamed Lab')
+    expect((await postJson(`${url}/api/projects`, { slug: '.' }, 'DELETE')).status).toBe(400)
+    expect((await postJson(`${url}/api/projects`, { slug: 'temp-lab' }, 'DELETE')).status).toBe(200)
+    const afterDelete = (await (await fetch(`${url}/api/projects`)).json()) as { projects: Array<{ slug: string }> }
+    expect(afterDelete.projects.some((p) => p.slug === 'temp-lab')).toBe(false)
+  })
 })

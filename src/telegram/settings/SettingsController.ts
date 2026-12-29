@@ -1,8 +1,9 @@
+import { FavoriteModelsStore, type IFavoriteModelsStore } from '@/opencode/providers'
 import type { ICallbackQuery, IMessage } from '@/telegram/auth/update-types'
 import { CallbackCatalog } from '@/telegram/settings/CallbackCatalog'
 import { handleModelAction, handleProviderAction, type IActionContext } from '@/telegram/settings/actions'
 import type { ISettingsControllerDeps, ISettingsHandler } from '@/telegram/settings/settings-types'
-import { answerCallbackSafe, renderModelList, renderModelsHome, renderProvidersHome, sendPanel } from '@/telegram/settings/views'
+import { answerCallbackSafe, renderFavoritesPanel, renderModelList, renderModelsHome, renderProvidersHome, sendPanel } from '@/telegram/settings/views'
 import { formatWizardKey, runWizardStep, WizardSessionStore } from '@/telegram/settings/wizard'
 import type { IThread } from '@/threads/thread-types'
 
@@ -19,9 +20,11 @@ function extractCommand(text: string): { command: string; argument: string } | n
 export class SettingsController implements ISettingsHandler {
   private readonly catalog = new CallbackCatalog()
   private readonly wizards: WizardSessionStore
+  private readonly favorites: IFavoriteModelsStore
 
   constructor(private readonly deps: ISettingsControllerDeps) {
     this.wizards = new WizardSessionStore(deps.wizardTtlMs, deps.now)
+    this.favorites = deps.favorites ?? new FavoriteModelsStore()
   }
 
   async handleMessage(thread: IThread, message: IMessage): Promise<boolean> {
@@ -38,7 +41,13 @@ export class SettingsController implements ISettingsHandler {
       })
       return true
     }
-    if (parsed?.command === '/models') {
+    if (parsed?.command === '/model') {
+      this.wizards.clear(key)
+      const [items, defaultModel] = await Promise.all([this.favorites.list(), this.deps.service.getDefaultModel()])
+      await sendPanel(this.deps.api, this.deps.chatId, thread.messageThreadId, renderFavoritesPanel(this.catalog, items, defaultModel, 0))
+      return true
+    }
+    if (parsed?.command === '/model_settings' || parsed?.command === '/models') {
       this.wizards.clear(key)
       await this.sendModelsPanel(thread.messageThreadId, parsed.argument)
       return true
@@ -79,7 +88,7 @@ export class SettingsController implements ISettingsHandler {
     if (!this.catalog.isSettingsCallback(query.data)) return false
     const action = this.catalog.resolve(query.data)
     if (!action) {
-      await answerCallbackSafe(this.deps.api, query.id, 'Меню устарело — откройте /models или /providers заново.', true)
+      await answerCallbackSafe(this.deps.api, query.id, 'Меню устарело — откройте /model, /model_settings или /providers заново.', true)
       return true
     }
     const messageId = query.message?.message_id
@@ -92,14 +101,8 @@ export class SettingsController implements ISettingsHandler {
       this.wizards.clear(formatWizardKey(this.deps.chatId, threadId))
     }
     const ctx: IActionContext = {
-      api: this.deps.api,
-      service: this.deps.service,
-      catalog: this.catalog,
-      chatId: this.deps.chatId,
-      threadId,
-      messageId,
-      callbackQueryId: query.id,
-      resolveThread: this.deps.resolveThread,
+      api: this.deps.api, service: this.deps.service, favorites: this.favorites, catalog: this.catalog,
+      chatId: this.deps.chatId, threadId, messageId, callbackQueryId: query.id, resolveThread: this.deps.resolveThread,
     }
     try {
       if (await handleModelAction(ctx, action)) return true

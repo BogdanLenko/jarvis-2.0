@@ -1,14 +1,18 @@
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { describe, expect, test } from 'bun:test'
 import type { IOpenCodeModelRef } from '@/opencode/client'
-import type {
-  ICredentialSummary,
-  ICustomModelInput,
-  ICustomProviderInput,
-  IIntegrationSummary,
-  IModelFilter,
-  IModelSummary,
-  IOpenCodeProviderService,
-  IProviderSummary,
+import {
+  FavoriteModelsStore,
+  type ICredentialSummary,
+  type ICustomModelInput,
+  type ICustomProviderInput,
+  type IIntegrationSummary,
+  type IModelFilter,
+  type IModelSummary,
+  type IOpenCodeProviderService,
+  type IProviderSummary,
 } from '@/opencode/providers'
 import type { ITelegramInlineKeyboardMarkup, ITelegramMessage } from '@/telegram/api/types'
 import { SettingsController, type TSettingsApi } from '@/telegram/settings'
@@ -36,7 +40,7 @@ function makeThread(threadId: number | null = 101): IThread {
   }
 }
 
-function createHarness(options: { canEditCustomConfig?: boolean; wizardTtlMs?: number } = {}) {
+function createHarness(options: { canEditCustomConfig?: boolean; wizardTtlMs?: number; favorites?: FavoriteModelsStore } = {}) {
   const sent: ISentRecord[] = []
   const alerts: Array<{ text?: string; showAlert?: boolean }> = []
   const deletedMessageIds: number[] = []
@@ -129,6 +133,7 @@ function createHarness(options: { canEditCustomConfig?: boolean; wizardTtlMs?: n
     api,
     chatId: 77,
     service,
+    ...(options.favorites ? { favorites: options.favorites } : {}),
     resolveThread: async (threadId) => makeThread(threadId),
     wizardTtlMs: options.wizardTtlMs,
     now: () => nowMs,
@@ -249,5 +254,36 @@ describe('SettingsController', () => {
 
     expect(await h.controller.handleCallback({ id: 'cb-stale', from: { id: 77, is_bot: false }, message: { message_id: 1, message_thread_id: 101, chat: { id: 77, type: 'private' } }, data: 'cfg:99999' })).toBe(true)
     expect(h.alerts.at(-1)?.showAlert).toBe(true)
+  })
+
+  test('supports /model favorites quick-switcher, persistence, /model_settings, and add-to-list button', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'jarvis-fav-'))
+    try {
+      const storePath = join(dir, 'favorite-models.json')
+      const h = createHarness({ favorites: new FavoriteModelsStore(storePath) })
+      const thread = makeThread(303)
+
+      expect(await h.controller.handleMessage(thread, { message_id: 1, chat: { id: 77, type: 'private' }, text: '/model' })).toBe(true)
+      expect(h.sent.at(-1)?.text).toContain('Список избранных пока пуст')
+
+      expect(await h.controller.handleMessage(thread, { message_id: 2, chat: { id: 77, type: 'private' }, text: '/model_settings' })).toBe(true)
+      const settingsHome = h.sent.at(-1)!
+      await h.controller.handleCallback({ id: 'cb-p', from: { id: 77, is_bot: false }, message: { message_id: settingsHome.messageId!, message_thread_id: 303, chat: { id: 77, type: 'private' } }, data: findButton(settingsHome, 'OpenRouter') })
+      await h.controller.handleCallback({ id: 'cb-m', from: { id: 77, is_bot: false }, message: { message_id: settingsHome.messageId!, message_thread_id: 303, chat: { id: 77, type: 'private' } }, data: findButton(h.sent.at(-1), 'Claude Sonnet 4') })
+      await h.controller.handleCallback({ id: 'cb-fav', from: { id: 77, is_bot: false }, message: { message_id: settingsHome.messageId!, message_thread_id: 303, chat: { id: 77, type: 'private' } }, data: findButton(h.sent.at(-1), 'Добавить в список') })
+      expect(h.alerts.at(-1)?.text).toContain('Добавлено')
+
+      const h2 = createHarness({ favorites: new FavoriteModelsStore(storePath) })
+      await h2.controller.handleMessage(thread, { message_id: 3, chat: { id: 77, type: 'private' }, text: '/model' })
+      const favPanel = h2.sent.at(-1)!
+      await h2.controller.handleCallback({ id: 'cb-use', from: { id: 77, is_bot: false }, message: { message_id: favPanel.messageId!, message_thread_id: 303, chat: { id: 77, type: 'private' } }, data: findButton(favPanel, 'Claude Sonnet 4') })
+      expect(h2.topicSwitches).toEqual([{ providerID: 'openrouter', id: 'anthropic/claude-sonnet-4' }])
+
+      await h2.controller.handleCallback({ id: 'cb-mng', from: { id: 77, is_bot: false }, message: { message_id: favPanel.messageId!, message_thread_id: 303, chat: { id: 77, type: 'private' } }, data: findButton(h2.sent.at(-1), 'Убрать из списка') })
+      await h2.controller.handleCallback({ id: 'cb-rm', from: { id: 77, is_bot: false }, message: { message_id: favPanel.messageId!, message_thread_id: 303, chat: { id: 77, type: 'private' } }, data: findButton(h2.sent.at(-1), 'Claude Sonnet 4') })
+      expect(h2.sent.at(-1)?.text).toContain('Список избранных пока пуст')
+    } finally {
+      await rm(dir, { recursive: true, force: true })
+    }
   })
 })

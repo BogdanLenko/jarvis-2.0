@@ -35,7 +35,8 @@ interface ITopicAgent {
 
 export const BOT_COMMANDS: ITelegramBotCommand[] = [
   { command: 'start', description: 'Создать системные темы Inbox и Daemon' },
-  { command: 'models', description: 'Выбор и поиск моделей OpenCode' },
+  { command: 'model', description: 'Быстрое переключение избранных моделей' },
+  { command: 'model_settings', description: 'Настройки моделей, поиск и кастомные слаги' },
   { command: 'providers', description: 'Провайдеры, API-ключи и кастомные модели' },
   { command: 'tasks', description: 'Активные напоминания и крон-задачи' },
   { command: 'cancel', description: 'Отменить текущую настройку' },
@@ -95,7 +96,7 @@ export class BotController {
     if (message.text.trim() === '/start') {
       await this.router.ensureSystemTopics()
       const readyText = this.agent
-        ? 'Темы Inbox и Daemon готовы. Пишите в любую тему или используйте /models, /providers и /tasks.'
+        ? 'Темы Inbox и Daemon готовы. Пишите в любую тему или используйте /model, /model_settings, /providers и /tasks.'
         : 'Темы Inbox и Daemon готовы. Мост к OpenCode появится на этапе 2.'
       await this.delivery.send(threadId, readyText)
       return

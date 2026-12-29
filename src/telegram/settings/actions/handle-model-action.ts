@@ -1,12 +1,14 @@
-import type { IOpenCodeProviderService } from '@/opencode/providers'
+import type { IFavoriteModelsStore, IOpenCodeProviderService } from '@/opencode/providers'
 import type { CallbackCatalog } from '@/telegram/settings/CallbackCatalog'
 import type { TSettingsAction, TSettingsApi } from '@/telegram/settings/settings-types'
-import { answerCallbackSafe, editPanel, renderModelDetail, renderModelList, renderModelsHome } from '@/telegram/settings/views'
+import { answerCallbackSafe, editPanel, renderFavoritesPanel, renderModelDetail, renderModelList, renderModelsHome } from '@/telegram/settings/views'
+import { modelAddedPanel } from '@/telegram/settings/wizard/wizard-prompts'
 import type { IThread } from '@/threads/thread-types'
 
 export interface IActionContext {
   api: TSettingsApi
   service: IOpenCodeProviderService
+  favorites: IFavoriteModelsStore
   catalog: CallbackCatalog
   chatId: number
   threadId: number | null
@@ -16,7 +18,37 @@ export interface IActionContext {
 }
 
 export async function handleModelAction(ctx: IActionContext, action: TSettingsAction): Promise<boolean> {
-  const { api, service, catalog, chatId, threadId, messageId, callbackQueryId } = ctx
+  const { api, service, favorites, catalog, chatId, threadId, messageId, callbackQueryId } = ctx
+  if (action.type === 'favorites_home') {
+    const [items, defaultModel] = await Promise.all([favorites.list(), service.getDefaultModel()])
+    await editPanel(api, chatId, messageId, renderFavoritesPanel(catalog, items, defaultModel, action.page, Boolean(action.manage)))
+    await answerCallbackSafe(api, callbackQueryId)
+    return true
+  }
+  if (action.type === 'model_quick_use') {
+    const thread = await ctx.resolveThread(threadId)
+    await service.selectModelForThread(thread, { providerID: action.providerId, id: action.modelId })
+    const [items, defaultModel] = await Promise.all([favorites.list(), service.getDefaultModel()])
+    await editPanel(api, chatId, messageId, renderFavoritesPanel(catalog, items, defaultModel, action.page, false, `${action.providerId}/${action.modelId}`))
+    await answerCallbackSafe(api, callbackQueryId, `Включена модель ${action.name}`, false)
+    return true
+  }
+  if (action.type === 'model_fav_toggle') {
+    const res = await favorites.toggle({ providerId: action.providerId, modelId: action.modelId, name: action.name })
+    const panel = action.returnTo === 'added'
+      ? modelAddedPanel(catalog, action.providerId, action.modelId, action.name, res.added)
+      : renderModelDetail(catalog, action.providerId, action.modelId, action.name, service.canEditCustomConfig(), res.added)
+    await editPanel(api, chatId, messageId, panel)
+    await answerCallbackSafe(api, callbackQueryId, res.added ? 'Добавлено в /model' : 'Убрано из /model', false)
+    return true
+  }
+  if (action.type === 'model_fav_remove') {
+    await favorites.remove(action.providerId, action.modelId)
+    const [items, defaultModel] = await Promise.all([favorites.list(), service.getDefaultModel()])
+    await editPanel(api, chatId, messageId, renderFavoritesPanel(catalog, items, defaultModel, action.page, items.length > 0))
+    await answerCallbackSafe(api, callbackQueryId, 'Убрано из списка', false)
+    return true
+  }
   if (action.type === 'models_home') {
     const [providers, defaultModel] = await Promise.all([service.listProviders(), service.getDefaultModel()])
     await editPanel(api, chatId, messageId, renderModelsHome(catalog, providers, defaultModel, action.page))
@@ -53,7 +85,8 @@ export async function handleModelAction(ctx: IActionContext, action: TSettingsAc
     return true
   }
   if (action.type === 'model_view') {
-    const panel = renderModelDetail(catalog, action.providerId, action.modelId, action.name, service.canEditCustomConfig())
+    const isFav = await favorites.has(action.providerId, action.modelId)
+    const panel = renderModelDetail(catalog, action.providerId, action.modelId, action.name, service.canEditCustomConfig(), isFav)
     await editPanel(api, chatId, messageId, panel)
     await answerCallbackSafe(api, callbackQueryId)
     return true

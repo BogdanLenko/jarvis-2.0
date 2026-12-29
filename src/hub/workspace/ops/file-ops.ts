@@ -1,5 +1,5 @@
-import { cp, mkdir, rename, stat } from 'node:fs/promises'
-import { basename, dirname, posix, sep } from 'node:path'
+import { cp, mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
+import { basename, dirname, join, posix, sep } from 'node:path'
 import { resolveSafePath, sanitizeFileName, sanitizeSlug } from '@/hub/workspace/safe-path'
 
 async function pathExists(target: string): Promise<boolean> {
@@ -69,4 +69,26 @@ export async function copyProjectPath(
   await mkdir(dirname(destAbs), { recursive: true, mode: 0o700 })
   await cp(srcAbs, destAbs, { recursive: true, force: false, errorOnExist: true })
   return destRel
+}
+
+export async function renameProject(projectsDir: string, slug: string, nextName: string): Promise<{ slug: string; name: string }> {
+  const trimmed = nextName.trim()
+  if (!trimmed) throw new Error('Project name is required')
+  const safeSlug = sanitizeSlug(slug)
+  const dir = await resolveSafePath(projectsDir, safeSlug)
+  if (!(await stat(dir)).isDirectory()) throw new Error('Project not found')
+  const metaPath = join(dir, 'project.json')
+  const existing = await readFile(metaPath, 'utf8').then((raw) => JSON.parse(raw) as Record<string, unknown>).catch(() => ({}))
+  await writeFile(metaPath, JSON.stringify({ ...existing, name: trimmed }, null, 2), 'utf8')
+  return { slug: safeSlug, name: trimmed }
+}
+
+export async function deleteProject(projectsDir: string, slug: string): Promise<void> {
+  const trimmed = slug.trim()
+  if (!trimmed || trimmed === '.' || trimmed === '/') throw new Error('Invalid project slug')
+  const safeSlug = sanitizeSlug(trimmed)
+  const dir = await resolveSafePath(projectsDir, safeSlug)
+  if (dir === projectsDir) throw new Error('Cannot delete projects root')
+  if (!(await stat(dir)).isDirectory()) throw new Error('Project not found')
+  await rm(dir, { recursive: true, force: true })
 }

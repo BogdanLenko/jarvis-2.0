@@ -26,6 +26,7 @@ export const DE_DICT: Record<TTranslationKey, string> = {
   'lab.barHint': 'Balken überfahren für genauen Wert', 'lab.row': 'Zeile', 'lab.unsaved': 'ungespeichert',
   'lab.preview': 'Vorschau', 'lab.editor': 'Editor', 'lab.copy': 'Kopieren', 'lab.cut': 'Ausschneiden',
   'lab.pasteHere': 'Hier einfügen', 'lab.rename': 'Umbenennen',
+  'lab.confirmDelete': 'Erneut klicken zum Löschen', 'lab.projectActions': 'Projektaktionen',
   'el.grid': 'Raster', 'el.frame': 'Rahmen & Stützen', 'el.strings': 'Aufhängeseile',
   'el.knot': 'Y-Knoten', 'el.bob': 'Pendelkugel', 'el.shadow': 'Bodenschatten',
   'el.trail': 'Bahnspur', 'el.vectors': 'Vektoren (v, a)',

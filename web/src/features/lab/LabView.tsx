@@ -6,7 +6,7 @@ import { LabDocumentPane } from '@/features/lab/LabDocumentPane'
 import { LabSceneTabPane } from '@/features/lab/LabSceneTabPane'
 import { exportCanvasMp4, exportCanvasPng, type IVideoExportOptions } from '@/features/lab/scene'
 import { ProjectSidebar } from '@/features/lab/sidebar'
-import { runProjectFileAction } from '@/features/lab/sidebar/menu'
+import { runProjectAction, runProjectFileAction } from '@/features/lab/sidebar/menu'
 import { apiClient, cn } from '@/lib'
 import { useWorkspaceStore, type IHubFileNode, type IHubProject, type ILabTab } from '@/store'
 
@@ -18,10 +18,7 @@ export const LabView: FC<ILabViewProps> = ({ isVisible = true }) => {
   const [isLoadingTree, setIsLoadingTree] = useState(false); const [isExporting, setIsExporting] = useState(false)
   const [mobilePane, setMobilePane] = useState<TMobileLabPane>('canvas')
   const canvasRefs = useRef(new Map<string, React.RefObject<HTMLCanvasElement | null>>())
-  const registerSceneCanvas = useCallback((tabId: string, ref: React.RefObject<HTMLCanvasElement | null> | null) => {
-    if (ref) canvasRefs.current.set(tabId, ref); else canvasRefs.current.delete(tabId)
-  }, [])
-
+  const registerSceneCanvas = useCallback((tabId: string, ref: React.RefObject<HTMLCanvasElement | null> | null) => { if (ref) canvasRefs.current.set(tabId, ref); else canvasRefs.current.delete(tabId) }, [])
   const activeProject = useWorkspaceStore((state) => state.activeProject)
   const openTabs = useWorkspaceStore((state) => state.openTabs)
   const activeLabTabId = useWorkspaceStore((state) => state.activeLabTabId)
@@ -36,7 +33,6 @@ export const LabView: FC<ILabViewProps> = ({ isVisible = true }) => {
   const pushToast = useWorkspaceStore((state) => state.pushToast)
   const projectsRev = useWorkspaceStore((state) => state.syncRev.projects)
   const filesRev = useWorkspaceStore((state) => state.syncRev.files)
-
   const activeTab = openTabs.find((item) => item.id === activeLabTabId) ?? null
 
   const loadProjects = useCallback(async () => {
@@ -65,15 +61,12 @@ export const LabView: FC<ILabViewProps> = ({ isVisible = true }) => {
 
   const handleOpenNode = (node: IHubFileNode): void => {
     if (node.kind === 'folder') return
-    openLabTab({ id: `${node.project ?? 'global'}:${node.path}`, title: node.name, kind: node.kind, ext: node.ext, scope: node.scope, project: node.project, path: node.path })
-    setMobilePane('canvas')
+    openLabTab({ id: `${node.project ?? 'global'}:${node.path}`, title: node.name, kind: node.kind, ext: node.ext, scope: node.scope, project: node.project, path: node.path }); setMobilePane('canvas')
   }
-
   const handleSendTelegram = async (scope: 'project' | 'global', path: string, project?: string): Promise<void> => {
     try { await apiClient.post('/api/files/send-telegram', { scope, project, path }); pushToast({ tone: 'success', message: 'Отправлено в Telegram' }) }
     catch (err: unknown) { pushToast({ tone: 'error', message: err instanceof Error ? err.message : 'Бот не подключён' }) }
   }
-
   const handleExport = async (kind: 'png' | 'mp4', options?: IVideoExportOptions): Promise<void> => {
     const canvas = activeTab ? (canvasRefs.current.get(activeTab.id)?.current ?? null) : null
     if (!canvas || !activeProject) return
@@ -81,12 +74,10 @@ export const LabView: FC<ILabViewProps> = ({ isVisible = true }) => {
     try {
       const base = activeTab?.title.replace(/\.scene$/, '') || 'scene'
       const result = kind === 'png' ? await exportCanvasPng(canvas, activeProject, base) : await exportCanvasMp4(canvas, activeProject, base, options)
-      await loadTree(activeProject)
-      pushToast({ tone: 'success', message: `Сохранено: ${result.path}`, actionLabel: 'В Telegram', onAction: () => { void handleSendTelegram('project', result.path, activeProject) } })
+      await loadTree(activeProject); pushToast({ tone: 'success', message: `Сохранено: ${result.path}`, actionLabel: 'В Telegram', onAction: () => { void handleSendTelegram('project', result.path, activeProject) } })
     } catch (err: unknown) { pushToast({ tone: 'error', message: err instanceof Error ? err.message : 'Ошибка экспорта' }) }
     finally { setIsExporting(false) }
   }
-
   const execFileAction = async (action: 'move' | 'copy' | 'rename' | 'delete', payload: { fromPath: string; toFolder?: string; newName?: string; scope?: 'project' | 'global' }): Promise<void> => {
     if (!activeProject) return
     try {
@@ -95,7 +86,16 @@ export const LabView: FC<ILabViewProps> = ({ isVisible = true }) => {
       await loadTree(activeProject); pushToast({ tone: action === 'delete' ? 'info' : 'success', message: msg })
     } catch (err: unknown) { pushToast({ tone: 'error', message: err instanceof Error ? err.message : 'Ошибка операции' }) }
   }
-
+  const execProjectAction = async (action: 'rename' | 'delete', slug: string, newName?: string): Promise<void> => {
+    try {
+      const msg = await runProjectAction(action, slug, newName)
+      if (action === 'delete') {
+        for (const item of useWorkspaceStore.getState().openTabs) if (item.project === slug) closeLabTab(item.id)
+        if (activeProject === slug) { const next = projects.find((p) => p.slug !== slug)?.slug ?? null; setActiveProject(next); if (!next) setTree([]) }
+      }
+      await loadProjects(); pushToast({ tone: action === 'delete' ? 'info' : 'success', message: msg })
+    } catch (err: unknown) { pushToast({ tone: 'error', message: err instanceof Error ? err.message : 'Ошибка операции' }) }
+  }
   const openSceneTabs = openTabs.filter((item) => item.kind === 'scene')
 
   return (
@@ -107,6 +107,8 @@ export const LabView: FC<ILabViewProps> = ({ isVisible = true }) => {
             projects={projects} activeProject={activeProject} tree={tree} activePath={activeTab?.path ?? null} isLoading={isLoadingTree}
             onSelectProject={(slug) => setActiveProject(slug)}
             onCreateProject={async (name) => { const res = await apiClient.post<{ project: IHubProject }>('/api/projects', { name }); await loadProjects(); setActiveProject(res.project.slug) }}
+            onRenameProject={(slug, newName) => execProjectAction('rename', slug, newName)}
+            onDeleteProject={(slug) => execProjectAction('delete', slug)}
             onOpenNode={handleOpenNode}
             onCreateFolder={async (folderName) => { if (!activeProject) return; await apiClient.post('/api/files/mkdir', { project: activeProject, path: folderName }); await loadTree(activeProject) }}
             onUploadFile={async (file) => { if (!activeProject) return; const form = new FormData(); form.append('project', activeProject); form.append('file', file); await apiClient.post('/api/files/upload', form); await loadTree(activeProject); pushToast({ tone: 'success', message: `Загружено: ${file.name}` }) }}

@@ -48,3 +48,13 @@ export async function runProjectFileAction(
   await apiClient.delete('/api/files', { scope: payload.scope ?? 'project', project, path: payload.fromPath })
   return `Удалено: ${payload.fromPath}`
 }
+
+export async function runProjectAction(action: 'rename' | 'delete', slug: string, newName?: string): Promise<string> {
+  if (action === 'rename') {
+    const trimmed = (newName ?? '').trim()
+    await apiClient.patch('/api/projects', { slug, name: trimmed })
+    return `Переименовано: ${trimmed}`
+  }
+  await apiClient.delete('/api/projects', { slug })
+  return `Проект удалён`
+}

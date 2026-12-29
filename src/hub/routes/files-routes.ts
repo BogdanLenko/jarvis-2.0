@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { basename } from 'node:path'
 import type { IHubDependencies, TFileScope } from '@/hub/hub-types'
 import { guessMimeType, ProjectsService, sanitizeFileName } from '@/hub/workspace'
-import { copyProjectPath, moveProjectPath } from '@/hub/workspace/ops'
+import { copyProjectPath, deleteProject, moveProjectPath, renameProject } from '@/hub/workspace/ops'
 
 const MAX_UPLOAD_BYTES = 50 * 1024 * 1024
 const IMAGE_EXTS = new Set(['.png', '.jpg', '.jpeg', '.webp'])
@@ -32,6 +32,17 @@ export async function handleFilesRoute(
     const body = (await request.json()) as { name?: string; description?: string; accent?: string }
     if (!body.name?.trim()) return json({ error: 'Project name is required' }, 400)
     return json({ project: await projects.createProject(body.name, body.description, body.accent) }, 201)
+  }
+  if (pathname === '/api/projects' && method === 'PATCH') {
+    const body = (await request.json()) as { slug?: string; name?: string }
+    if (!body.slug?.trim() || !body.name?.trim()) return json({ error: 'Missing slug or name' }, 400)
+    return json({ ok: true, project: await renameProject(projects.projectsDir, body.slug, body.name) })
+  }
+  if (pathname === '/api/projects' && method === 'DELETE') {
+    const body = (await request.json()) as { slug?: string }
+    if (!body.slug?.trim()) return json({ error: 'Missing slug' }, 400)
+    await deleteProject(projects.projectsDir, body.slug)
+    return json({ ok: true })
   }
   if (pathname === '/api/files/tree' && method === 'GET') {
     const slug = url.searchParams.get('project')

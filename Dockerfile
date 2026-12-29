@@ -8,6 +8,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     xz-utils \
     sqlite3 \
     ffmpeg \
+    chromium \
     librsvg2-bin \
     poppler-utils \
     zip \

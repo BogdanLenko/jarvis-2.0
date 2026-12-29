@@ -1,6 +1,7 @@
 export { OpenCodeProviderService } from '@/opencode/providers/OpenCodeProviderService'
 export type { IOpenCodeProviderServiceDeps } from '@/opencode/providers/OpenCodeProviderService'
 export {
+  FavoriteModelsStore,
   removeCustomModel,
   setDefaultModelInConfig,
   upsertCustomModel,
@@ -8,6 +9,8 @@ export {
   validateModelId,
   validateProviderBaseUrl,
   validateProviderId,
+  type IFavoriteModel,
+  type IFavoriteModelsStore,
 } from '@/opencode/providers/config'
 export type {
   ICredentialSummary,

@@ -1,4 +1,4 @@
-import type { IOpenCodeProviderService } from '@/opencode/providers'
+import type { IFavoriteModelsStore, IOpenCodeProviderService } from '@/opencode/providers'
 import type { ITelegramApi, ITelegramInlineKeyboardMarkup } from '@/telegram/api/types'
 import type { ICallbackQuery, IMessage } from '@/telegram/auth/update-types'
 import type { IThread } from '@/threads/thread-types'
@@ -30,6 +30,10 @@ export type TWizardState =
   | { kind: 'custom_provider_model'; providerId: string; baseUrl: string; apiKey?: string; expiresAt: number }
 
 export type TSettingsAction =
+  | { type: 'favorites_home'; page: number; manage?: boolean }
+  | { type: 'model_quick_use'; providerId: string; modelId: string; name: string; page: number }
+  | { type: 'model_fav_toggle'; providerId: string; modelId: string; name: string; returnTo?: 'detail' | 'added' }
+  | { type: 'model_fav_remove'; providerId: string; modelId: string; page: number }
   | { type: 'models_home'; page: number }
   | { type: 'models_provider'; providerId: string; page: number }
   | { type: 'models_search'; query: string; page: number }
@@ -53,6 +57,7 @@ export interface ISettingsControllerDeps {
   api: TSettingsApi
   chatId: number
   service: IOpenCodeProviderService
+  favorites?: IFavoriteModelsStore
   resolveThread: (threadId: number | null) => Promise<IThread>
   wizardTtlMs?: number
   now?: () => number

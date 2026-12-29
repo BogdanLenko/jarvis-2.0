@@ -15,6 +15,7 @@ export function modelAddedPanel(
   providerId: string,
   modelId: string,
   displayName: string,
+  isFavorite = false,
 ): IRenderedPanel {
   return {
     text: `✅ Модель \`${providerId}/${modelId}\` (${displayName}) добавлена и загружена в OpenCode.`,
@@ -22,6 +23,7 @@ export function modelAddedPanel(
       inline_keyboard: [
         [{ text: '💬 Включить для этого топика', callback_data: catalog.register({ type: 'model_use_topic', providerId, modelId }) }],
         [{ text: '⭐ Сделать по умолчанию', callback_data: catalog.register({ type: 'model_set_default', providerId, modelId }) }],
+        [{ text: isFavorite ? '✅ В списке (/model) · Убрать' : '📌 Добавить в список (/model)', callback_data: catalog.register({ type: 'model_fav_toggle', providerId, modelId, name: displayName, returnTo: 'added' }) }],
         [{ text: '🤖 Модели провайдера', callback_data: catalog.register({ type: 'models_provider', providerId, page: 0 }) }],
       ],
     },

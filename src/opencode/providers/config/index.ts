@@ -4,6 +4,11 @@ export {
   validateProviderId,
 } from '@/opencode/providers/config/config-validation'
 export {
+  FavoriteModelsStore,
+  type IFavoriteModel,
+  type IFavoriteModelsStore,
+} from '@/opencode/providers/config/favorite-models-store'
+export {
   removeCustomModel,
   setDefaultModelInConfig,
   upsertCustomModel,

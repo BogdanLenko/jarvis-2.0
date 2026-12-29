@@ -1,3 +1,4 @@
+import { join } from 'node:path'
 import { loadConfig } from '@/config/load-config'
 import { assertIsolatedStorage } from '@/config/isolation'
 import type { TEnvironment } from '@/config/config-types'
@@ -5,7 +6,7 @@ import { syncJarvisSkills } from '@/opencode/sync-skills'
 import { createHubServer, loadHubConfig, type IHubServerHandle } from '@/hub'
 import { buildHubContextSnapshot } from '@/hub/sync'
 import { createOpenCodeClient, type IOpenCodeBridge } from '@/opencode/client'
-import { OpenCodeProviderService, type IOpenCodeProviderService } from '@/opencode/providers'
+import { FavoriteModelsStore, OpenCodeProviderService, type IOpenCodeProviderService } from '@/opencode/providers'
 import { OpenCodeBridge } from '@/opencode/runner'
 import { DEFAULT_SYSTEM_INSTRUCTIONS, TopicAgentRunner } from '@/opencode/runtime'
 import { openStorage } from '@/storage/open-storage'
@@ -101,7 +102,7 @@ export async function runBot(options: IRunBotOptions = {}): Promise<void> {
       onDefaultModelChanged: (model) => { defaultBridge?.setDefaultModel(model) },
       switchThreadModel: defaultBridge ? (thread, model) => defaultBridge.switchThreadModel(thread, model) : undefined,
     })
-    const settings = new SettingsController({ api, chatId: config.allowedUserId, service: providerService, resolveThread: (threadId) => router.resolve(threadId) })
+    const settings = new SettingsController({ api, chatId: config.allowedUserId, service: providerService, favorites: new FavoriteModelsStore(join(config.workspacesDir, 'hub', 'favorite-models.json')), resolveThread: (threadId) => router.resolve(threadId) })
     media = new MediaGroupBuffer({ api, voice: config.voice, getCapabilities: (thread) => providerService.getThreadInputCapabilities(thread), onError })
     runner = new TopicAgentRunner({ bridge, registry: new DraftRegistry(), draftApi: api, delivery, onError, getRecentHubTargets: (sinceTs) => hubServer?.getRecentTargets(sinceTs) ?? [] })
     taskWorker = new TaskWorker({

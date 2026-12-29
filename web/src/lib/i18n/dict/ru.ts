@@ -26,6 +26,7 @@ export const RU_DICT: Record<TTranslationKey, string> = {
   'lab.barHint': 'Наведите на столбец для точного значения', 'lab.row': 'Строка', 'lab.unsaved': 'не сохранено',
   'lab.preview': 'Просмотр', 'lab.editor': 'Редактор', 'lab.copy': 'Копировать', 'lab.cut': 'Вырезать',
   'lab.pasteHere': 'Вставить сюда', 'lab.rename': 'Переименовать',
+  'lab.confirmDelete': 'Нажмите ещё раз для удаления', 'lab.projectActions': 'Действия с проектом',
   'el.grid': 'Сетка', 'el.frame': 'Рама и стойки', 'el.strings': 'Нити подвеса',
   'el.knot': 'Узел подвеса', 'el.bob': 'Шарик (груз)', 'el.shadow': 'Тень на полу',
   'el.trail': 'Траектория', 'el.vectors': 'Векторы (v, a)',

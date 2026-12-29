@@ -105,6 +105,18 @@ export const invariants = [
 - Fake deterministic `sin`/`cos` "noise".
 - Ignoring `review.json` / `.reviews/*.review.json` feedback submitted from the Verification & Model tab: fix every commented block, re-run `bun run verify-scene`, and reply in Telegram.
 
+## Headless Scene Capture (Agent Snapshot & Video Export)
+
+When the user asks in Telegram for a screenshot (PNG) or video (MP4) of any 3D/2D scene or circuit, render it yourself instead of telling them to open the Hub:
+- **3D/2D scene (`*.scene`):**
+  ```bash
+  bun run --cwd /app capture-scene <absSceneDir> --mode png --out <projectDir>/output/<name>.png --mirror <topicWorkspace>/exports/<name>.png [--at 2.5 --theme light|dark --cam x,y,z --target x,y,z --param k=v]
+  bun run --cwd /app capture-scene <absSceneDir> --mode mp4 --out <projectDir>/output/<name>.mp4 --mirror <topicWorkspace>/exports/<name>.mp4 [--at 0 --duration 5 --fps 30 --width 1280 --height 720 --theme light|dark --cam x,y,z --target x,y,z --param k=v]
+  ```
+  - Send PNG inline: `![Caption](exports/<name>.png)`
+  - Send MP4 as document/video: `[Видео](tg-file:exports/<name>.mp4)`
+- **Electrical circuit (`*.circuit`):** render SVG via `bun run --cwd /app render-circuit <absCircuitPath> <out.svg>`, convert to PNG with `rsvg-convert -w 1600 -f png <out.svg> -o <topicWorkspace>/exports/<name>.png`, and attach inline.
+
 ## Live Hub Sync & UI Commands
 
 The Hub watches `<workspacesDir>/hub/` in real time via SSE (`/api/events`). Any file you create or update on disk refreshes the user's open browser/Mini App immediately with no reload.

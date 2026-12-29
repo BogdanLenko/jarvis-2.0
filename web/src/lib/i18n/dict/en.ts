@@ -24,6 +24,7 @@ export const EN_DICT = {
   'lab.barHint': 'Hover a bar for its exact value', 'lab.row': 'Row', 'lab.unsaved': 'unsaved',
   'lab.preview': 'Preview', 'lab.editor': 'Editor', 'lab.copy': 'Copy', 'lab.cut': 'Cut',
   'lab.pasteHere': 'Paste here', 'lab.rename': 'Rename',
+  'lab.confirmDelete': 'Click again to delete', 'lab.projectActions': 'Project actions',
   'el.grid': 'Grid', 'el.frame': 'Frame & pillars', 'el.strings': 'Suspension strings',
   'el.knot': 'Y-knot', 'el.bob': 'Pendulum bob', 'el.shadow': 'Floor shadow',
   'el.trail': 'Trajectory trail', 'el.vectors': 'Vectors (v, a)',

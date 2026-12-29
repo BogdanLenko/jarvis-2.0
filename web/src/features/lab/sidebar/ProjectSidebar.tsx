@@ -9,6 +9,7 @@ import type { IHubFileNode, IHubProject } from '@/store'
 export interface IProjectSidebarProps {
   projects: IHubProject[]; activeProject: string | null; tree: IHubFileNode[]; activePath: string | null; isLoading: boolean
   onSelectProject: (slug: string) => void; onCreateProject: (name: string) => Promise<void>
+  onRenameProject: (slug: string, newName: string) => Promise<void>; onDeleteProject: (slug: string) => Promise<void>
   onOpenNode: (node: IHubFileNode) => void; onCreateFolder: (folderName: string) => Promise<void>
   onUploadFile: (file: File) => Promise<void>; onCollapse: () => void
   onMoveNode: (fromPath: string, toFolder: string) => Promise<void>
@@ -21,7 +22,7 @@ export interface IProjectSidebarProps {
 
 export const ProjectSidebar: FC<IProjectSidebarProps> = (props) => {
   const { t } = useT()
-  const { projects, activeProject, tree, activePath, isLoading, onSelectProject, onCreateProject, onOpenNode, onCreateFolder, onUploadFile, onCollapse, onMoveNode, onCopyNode, onRenameNode, onSendTelegramNode, onDeleteNode, className } = props
+  const { projects, activeProject, tree, activePath, isLoading, onSelectProject, onCreateProject, onRenameProject, onDeleteProject, onOpenNode, onCreateFolder, onUploadFile, onCollapse, onMoveNode, onCopyNode, onRenameNode, onSendTelegramNode, onDeleteNode, className } = props
   const [showProjects, setShowProjects] = useState(!activeProject)
   const [isAddingFolder, setIsAddingFolder] = useState(false)
   const [folderName, setFolderName] = useState('')
@@ -64,7 +65,7 @@ export const ProjectSidebar: FC<IProjectSidebarProps> = (props) => {
     <aside className={cn('anim-panel-in flex w-64 shrink-0 flex-col overflow-hidden rounded-2xl border border-hairline bg-surface shadow-soft', className)}>
       {showProjects || !activeProject ? (
         <div className="flex-1 overflow-y-auto">
-          <ProjectList projects={projects} activeSlug={activeProject} onSelect={(slug) => { onSelectProject(slug); setShowProjects(false) }} onCreate={async (name) => { await onCreateProject(name); setShowProjects(false) }} />
+          <ProjectList projects={projects} activeSlug={activeProject} onSelect={(slug) => { onSelectProject(slug); setShowProjects(false) }} onCreate={async (name) => { await onCreateProject(name); setShowProjects(false) }} onRename={onRenameProject} onDelete={onDeleteProject} />
         </div>
       ) : (
         <>
