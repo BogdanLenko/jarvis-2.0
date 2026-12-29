@@ -16,7 +16,7 @@ function pickOrbitalPair(bodies: IDomainBody[]): { r: TVec3; v: TVec3; m: number
     if (idx >= 0) { center = bodies[idx]!; orbiter = bodies[1 - idx]! }
   }
   if (typeof orbiter.vx !== 'number' || typeof orbiter.vy !== 'number' || typeof orbiter.vz !== 'number') return null
-  const r: TVec3 = [orbiter.x - (center?.x ?? 0), orbiter.y - (center?.y ?? 0), orbiter.z - (center?.z ?? 0)]
+  const r: TVec3 = [orbiter.x - (center?.x ?? 0), orbiter.y - (center?.y ?? 0), (orbiter.z ?? 0) - (center?.z ?? 0)]
   const v: TVec3 = [orbiter.vx - (center?.vx ?? 0), orbiter.vy - (center?.vy ?? 0), orbiter.vz - (center?.vz ?? 0)]
   return { r, v, m: typeof orbiter.mass === 'number' && orbiter.mass > 0 ? orbiter.mass : 1 }
 }

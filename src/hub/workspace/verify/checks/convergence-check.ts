@@ -1,6 +1,6 @@
 import type { IVerifiedCheck } from '../verify-types'
 
-interface IBodyState { x: number; y: number; z: number; vx?: number; vy?: number; vz?: number }
+interface IBodyState { x: number; y: number; z?: number; vx?: number; vy?: number; vz?: number }
 interface IObsLike { bodies: IBodyState[] }
 
 function runAtStep(
@@ -16,7 +16,7 @@ function runAtStep(
   for (let i = 0; i < steps; i++) state = step(state, params, h)
   const vec: number[] = []
   for (const b of observe(state, params).bodies) {
-    vec.push(b.x, b.y, b.z, b.vx ?? 0, b.vy ?? 0, b.vz ?? 0)
+    vec.push(b.x, b.y, b.z ?? 0, b.vx ?? 0, b.vy ?? 0, b.vz ?? 0)
   }
   return vec
 }

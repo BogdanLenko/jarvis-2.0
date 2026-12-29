@@ -59,7 +59,8 @@ export interface ISceneManifest {
   id: string
   title: string
   description: string
-  engine: 'blackburn' | 'custom'
+  engine: 'blackburn' | 'custom' | 'hybrid2d'
+  view2d?: { xRange: [number, number]; yRange: [number, number] }
   params: ISceneParamSpec[]
   toggles: ISceneToggleSpec[]
   camera: { position: [number, number, number]; target: [number, number, number] }
@@ -79,7 +80,7 @@ export interface IModelLogicDoc {
 export interface ISceneBundle {
   manifest: ISceneManifest; physicsCode: string; sceneCode: string
   state: Record<string, number | boolean | string>; logic?: IModelLogicDoc
-  compiledJs?: string; sha256?: string; verification?: IVerificationReport
+  passport?: unknown; compiledJs?: string; sha256?: string; verification?: IVerificationReport
 }
 export type TBoardNodeType = 'note' | 'formula' | 'file' | 'project'
 

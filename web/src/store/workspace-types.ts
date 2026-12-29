@@ -72,7 +72,8 @@ export interface ISceneManifest {
   id: string
   title: string
   description: string
-  engine: 'blackburn' | 'custom'
+  engine: 'blackburn' | 'custom' | 'hybrid2d'
+  view2d?: { xRange: [number, number]; yRange: [number, number] }
   params: ISceneParamSpec[]
   toggles: ISceneToggleSpec[]
   camera: { position: [number, number, number]; target: [number, number, number] }

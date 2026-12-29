@@ -1,6 +1,6 @@
 import type { IVerifiedCheck } from '../verify-types'
 
-interface IBodyLike { id?: string; x: number; y: number; z: number; vx?: number; vy?: number; vz?: number }
+interface IBodyLike { id?: string; x: number; y: number; z?: number; vx?: number; vy?: number; vz?: number }
 interface IObsLike { bodies: IBodyLike[]; metrics: Record<string, number> }
 type TInitFn = (p: Record<string, number>) => unknown
 type TStepFn = (s: unknown, p: Record<string, number>, dt: number) => unknown
@@ -12,7 +12,7 @@ const normVec = (v: number[]): number => Math.sqrt(v.reduce((acc, x) => acc + x 
 const diffNorm = (a: number[], b: number[]): number => Math.sqrt(a.reduce((acc, x, i) => acc + (x - (b[i] ?? 0)) ** 2, 0))
 const obsVec = (obs: IObsLike): number[] => {
   const keys = Object.keys(obs.metrics).sort()
-  return [...obs.bodies.flatMap((b) => [b.x, b.y, b.z, b.vx ?? 0, b.vy ?? 0, b.vz ?? 0]), ...keys.map((k) => obs.metrics[k] ?? 0)]
+  return [...obs.bodies.flatMap((b) => [b.x, b.y, b.z ?? 0, b.vx ?? 0, b.vy ?? 0, b.vz ?? 0]), ...keys.map((k) => obs.metrics[k] ?? 0)]
 }
 function zeroDissipative(params: Record<string, number>, forcing?: string[]): Record<string, number> {
   const out: Record<string, number> = { ...params, damping: 0, gamma: 0, drag: 0, noise: 0 }
@@ -55,10 +55,11 @@ export function checkKinematicSync(
     const cur = observe(state, params)
     for (let bi = 0; bi < Math.min(prev.bodies.length, cur.bodies.length); bi++) {
       const a = prev.bodies[bi]!; const b = cur.bodies[bi]!
-      if (typeof a.vx !== 'number' || typeof b.vx !== 'number' || typeof a.vy !== 'number' || typeof b.vy !== 'number' || typeof a.vz !== 'number' || typeof b.vz !== 'number') continue
-      const drx = (b.x - a.x) / dt; const dry = (b.y - a.y) / dt; const drz = (b.z - a.z) / dt
-      const mvx = 0.5 * (a.vx + b.vx); const mvy = 0.5 * (a.vy + b.vy); const mvz = 0.5 * (a.vz + b.vz)
-      const denom = Math.max(0.5, Math.hypot(a.vx, a.vy, a.vz), Math.hypot(b.vx, b.vy, b.vz))
+      if (typeof a.vx !== 'number' || typeof b.vx !== 'number' || typeof a.vy !== 'number' || typeof b.vy !== 'number') continue
+      const drx = (b.x - a.x) / dt; const dry = (b.y - a.y) / dt; const drz = ((b.z ?? 0) - (a.z ?? 0)) / dt
+      const avz = a.vz ?? 0; const bvz = b.vz ?? 0
+      const mvx = 0.5 * (a.vx + b.vx); const mvy = 0.5 * (a.vy + b.vy); const mvz = 0.5 * (avz + bvz)
+      const denom = Math.max(0.5, Math.hypot(a.vx, a.vy, avz), Math.hypot(b.vx, b.vy, bvz))
       errs.push(Math.hypot(drx - mvx, dry - mvy, drz - mvz) / denom)
     }
     prev = cur
@@ -112,8 +113,8 @@ export function checkSpatialInvariance(
         maxErr = Math.max(maxErr, Math.abs(eb - er) / Math.max(1, Math.abs(eb)))
         const b0 = ob.bodies[0]; const r0 = orot.bodies[0]
         if (b0 && r0) {
-          const [rx, ryz] = rotVec2(b0.x, plane[1] === 'z' ? b0.z : b0.y, cos, sin)
-          maxErr = Math.max(maxErr, Math.hypot(rx - r0.x, ryz - (plane[1] === 'z' ? r0.z : r0.y)) / Math.max(1, Math.hypot(b0.x, b0.y, b0.z)))
+          const [rx, ryz] = rotVec2(b0.x, plane[1] === 'z' ? (b0.z ?? 0) : b0.y, cos, sin)
+          maxErr = Math.max(maxErr, Math.hypot(rx - r0.x, ryz - (plane[1] === 'z' ? (r0.z ?? 0) : r0.y)) / Math.max(1, Math.hypot(b0.x, b0.y, b0.z ?? 0)))
         }
       }
       out.push({ id: 'spatial-rotation', group: 'auto', label: 'Rotational invariance (SO(2))', expected: '< 1e-4', actual: maxErr.toExponential(2), severity: maxErr < 1e-4 ? 'pass' : 'fail' })
@@ -138,7 +139,7 @@ export function checkSpatialInvariance(
         const ekb = ob.metrics.ek ?? ob.metrics.E_k; const ekt = ot.metrics.ek ?? ot.metrics.E_k
         if (typeof ekb === 'number' && typeof ekt === 'number') maxErr = Math.max(maxErr, Math.abs(ekb - ekt) / Math.max(1, Math.abs(ekb)))
         const b0 = ob.bodies[0]; const t0 = ot.bodies[0]; const bi0 = ob0.bodies[0]; const ti0 = ot0.bodies[0]
-        if (b0 && t0 && bi0 && ti0) maxErr = Math.max(maxErr, Math.hypot((b0.x - bi0.x) - (t0.x - ti0.x), (b0.y - bi0.y) - (t0.y - ti0.y), (b0.z - bi0.z) - (t0.z - ti0.z)))
+        if (b0 && t0 && bi0 && ti0) maxErr = Math.max(maxErr, Math.hypot((b0.x - bi0.x) - (t0.x - ti0.x), (b0.y - bi0.y) - (t0.y - ti0.y), ((b0.z ?? 0) - (bi0.z ?? 0)) - ((t0.z ?? 0) - (ti0.z ?? 0))))
       }
       out.push({ id: 'spatial-translation', group: 'auto', label: 'Translational invariance', expected: '< 1e-4', actual: maxErr.toExponential(2), severity: maxErr < 1e-4 ? 'pass' : 'fail' })
     }

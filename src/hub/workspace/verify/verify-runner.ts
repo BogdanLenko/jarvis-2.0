@@ -26,7 +26,8 @@ export function transpilePhysicsCode(code: string): { compiledJs: string; sha256
 }
 
 export async function verifySceneBundle(absSceneDir: string): Promise<IVerificationReport> {
-  const physicsPath = join(absSceneDir, 'physics.ts')
+  const physics2dPath = join(absSceneDir, 'physics2d.ts')
+  const physicsPath = existsSync(physics2dPath) ? physics2dPath : join(absSceneDir, 'physics.ts')
   const manifestPath = join(absSceneDir, 'manifest.json')
   const proc = Bun.spawn(['bun', WORKER_PATH, '--json', physicsPath, manifestPath], {
     stdout: 'pipe',

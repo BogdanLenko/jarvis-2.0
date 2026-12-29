@@ -1,6 +1,6 @@
 import type { IVerifiedCheck, TCheckSeverity } from '../verify-types'
 
-interface IBodyLike { x: number; y: number; z: number; vx?: number; vy?: number; vz?: number; mass?: number }
+interface IBodyLike { x: number; y: number; z?: number; vx?: number; vy?: number; vz?: number; mass?: number }
 interface IObsLike { bodies: IBodyLike[]; metrics: Record<string, number> }
 export interface IPeriodInfo { periodSec: number | null; isPeriodic: boolean; beatPeriodSec: number | null }
 export interface IPhysicsCheckOptions {
@@ -40,7 +40,7 @@ export function estimateCharPeriod(init: TInitFn, step: TStepFn, observe: TObsFn
   const xs: number[] = []; const ys: number[] = []; const zs: number[] = []
   for (let i = 0; i < 4000; i++) {
     const b = observe(state, cons).bodies[0]; if (!b) break
-    xs.push(b.x); ys.push(b.y); zs.push(b.z)
+    xs.push(b.x); ys.push(b.y); zs.push(b.z ?? 0)
     state = step(state, cons, dt)
   }
   const periods = [axisPeriod(xs, dt), axisPeriod(ys, dt), axisPeriod(zs, dt)].filter((p): p is number => p !== null)

@@ -6,6 +6,7 @@ import { DEFAULT_SYSTEM_INSTRUCTIONS } from '@/opencode/runtime/instructions'
 import { syncJarvisSkills } from '@/opencode/sync-skills'
 
 const EXPECTED_SKILLS = [
+  'jarvis-2d-physics',
   'jarvis-lab',
   'jarvis-math-physics',
   'jarvis-media-tools',
@@ -20,7 +21,7 @@ const EXPECTED_SKILLS = [
 ]
 
 describe('Jarvis OpenCode skills and instructions router', () => {
-  test('syncJarvisSkills copies all 11 repo skills with valid YAML frontmatter', async () => {
+  test('syncJarvisSkills copies all 12 repo skills with valid YAML frontmatter', async () => {
     const repoRoot = resolve(import.meta.dir, '../..')
     const workspacesDir = mkdtempSync(join(tmpdir(), 'jarvis-skills-'))
     try {
@@ -58,7 +59,7 @@ describe('Jarvis OpenCode skills and instructions router', () => {
     }
   })
 
-  test('DEFAULT_SYSTEM_INSTRUCTIONS routes all 11 skills and keeps compact syntax cheat-sheet', () => {
+  test('DEFAULT_SYSTEM_INSTRUCTIONS routes all 12 skills and keeps compact syntax cheat-sheet', () => {
     for (const skillName of EXPECTED_SKILLS) {
       expect(DEFAULT_SYSTEM_INSTRUCTIONS).toContain(skillName)
     }

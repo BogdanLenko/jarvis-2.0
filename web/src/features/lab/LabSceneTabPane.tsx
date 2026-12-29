@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type FC } from 'react'
 import type { IModelLogicDoc } from '@/features/lab/logic'
 import { SceneCanvas } from '@/features/lab/scene'
 import { CustomSceneCanvas, type IVerificationReport } from '@/features/lab/scene/custom'
+import { Hybrid2dCanvas } from '@/features/lab/scene/hybrid2d'
 import { apiClient } from '@/lib'
 import { useWorkspaceStore, type ILabTab, type ISceneManifest, type ISceneTelemetry } from '@/store'
 
@@ -120,6 +121,9 @@ export const LabSceneTabPane: FC<ILabSceneTabPaneProps> = ({
   if (error) return <div className="flex h-full items-center justify-center p-6 text-sm text-coral">{error}</div>
   if (!manifest) return null
 
+  if (manifest.engine === 'hybrid2d') {
+    return <Hybrid2dCanvas tab={tab} isActive={isActive} manifest={manifest} compiledJs={compiledJs} verification={verification} canvasRef={canvasRef} onExportPng={onExportPng} isExporting={isExporting} />
+  }
   if (manifest.engine === 'custom') {
     return <CustomSceneCanvas tab={tab} isActive={isActive} manifest={manifest} compiledJs={compiledJs} verification={verification} canvasRef={canvasRef} onExportPng={onExportPng} isExporting={isExporting} />
   }

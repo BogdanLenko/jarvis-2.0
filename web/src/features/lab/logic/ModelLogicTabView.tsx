@@ -49,7 +49,7 @@ export const ModelLogicTabView: FC<{ tab: ILabTab }> = ({ tab }) => {
       if (cancelled) return
       if (targetKind === 'scene') {
         const bundle = modelRes as ISceneRes; setSceneData(bundle)
-        if (bundle.manifest.engine !== 'custom') setChecks(runBlackburnSelfCheck(readBlackburnParams(bundle.manifest, useWorkspaceStore.getState().sceneParams, bundle.state)))
+        if (bundle.manifest.engine !== 'custom' && bundle.manifest.engine !== 'hybrid2d') setChecks(runBlackburnSelfCheck(readBlackburnParams(bundle.manifest, useWorkspaceStore.getState().sceneParams, bundle.state)))
       } else { try { setPlotSpec(JSON.parse((modelRes as { content: string }).content) as IPlotSpec) } catch { setPlotSpec({ title: tab.title }) } }
       const hydrated: Record<string, string> = {}; for (const item of reviewRes.review?.comments ?? []) hydrated[item.blockId] = item.text
       setComments(hydrated)
@@ -60,7 +60,7 @@ export const ModelLogicTabView: FC<{ tab: ILabTab }> = ({ tab }) => {
 
   const doc = useMemo<IModelLogicDoc | null>(() => {
     if (targetKind === 'scene' && sceneData) {
-      if (sceneData.manifest.engine === 'custom' && sceneData.verification) return mapReportToDoc(sceneData.verification, sceneData.manifest.title)
+      if ((sceneData.manifest.engine === 'custom' || sceneData.manifest.engine === 'hybrid2d') && sceneData.verification) return mapReportToDoc(sceneData.verification, sceneData.manifest.title)
       return buildBlackburnLogicDoc(readBlackburnParams(sceneData.manifest, sceneParams, sceneData.state), checks, (maxAngleDeg * Math.PI) / 180)
     }
     if (targetKind === 'plot' && plotSpec) {
@@ -81,7 +81,7 @@ export const ModelLogicTabView: FC<{ tab: ILabTab }> = ({ tab }) => {
   const onCommentChange = (blockId: string, nextValue: string): void => { setComments((prev) => ({ ...prev, [blockId]: nextValue })) }
   const onRunCheck = async (): Promise<void> => {
     if (!sceneData) return
-    if (sceneData.manifest.engine === 'custom' && tab.project) {
+    if ((sceneData.manifest.engine === 'custom' || sceneData.manifest.engine === 'hybrid2d') && tab.project) {
       const res = await apiClient.post<{ verification: IVerificationReport }>('/api/lab/verify', { project: tab.project, path: tab.path })
       setSceneData((prev) => (prev ? { ...prev, verification: res.verification } : prev)); return
     }

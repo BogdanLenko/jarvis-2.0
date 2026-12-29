@@ -7,6 +7,8 @@ description: Create, edit, verify, and organize projects, custom 3D physics simu
 
 All workspace projects live under `<workspacesDir>/hub/projects/<slug>/` (`project.json`, `<name>.scene/`, `<name>.plot`, `data/*.csv`, `notes/*.md`, `sources/*.pdf`, `output/*.png|*.mp4`).
 
+> **2D university problem-sheet diagrams (pulleys, ropes that go slack, wedges, blocks, collisions, dry friction):** use `engine: "hybrid2d"` with `scene-passport.json` + `physics2d.ts` and follow the mandatory 4-step **Image → ScenePassport → Confirm → Verified Code** workflow in skill **`jarvis-2d-physics`**. Use `engine: "custom"` (`physics.ts`) below for 3D apparatus and fields.
+
 ## Mandatory 5-Step Verification Pipeline (NEVER SKIP)
 
 **Never rely on your own head.** A simulation is NOT done until it passes deterministic sandbox tests and its report is provably bound to the exact code executed at runtime.

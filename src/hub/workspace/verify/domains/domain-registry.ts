@@ -1,3 +1,4 @@
+import { isHybrid2dDomain, runHybrid2dPhysicsChecks } from '../hybrid2d'
 import type { IVerifiedCheck } from '../verify-types'
 import { runEmChecks, runQuantumChecks } from './em-quantum-checks'
 import { runOrbitalChecks, runRigidBodyChecks } from './orbital-rigid-checks'
@@ -8,12 +9,16 @@ export const PhysicsDomainEnum = {
   Em: 'em',
   RigidBody: 'rigid_body',
   Quantum: 'quantum',
+  Rigid2d: 'rigid_2d',
+  Particles2d: 'particles_2d',
+  Pulley2d: 'pulley_2d',
+  Hybrid2d: 'hybrid_2d',
 } as const
 
 export type TPhysicsDomain = (typeof PhysicsDomainEnum)[keyof typeof PhysicsDomainEnum]
 
 export interface IDomainBody {
-  id: string; x: number; y: number; z: number
+  id: string; x: number; y: number; z?: number
   vx?: number; vy?: number; vz?: number; mass?: number
 }
 
@@ -33,6 +38,12 @@ export interface IDomainCheckContext {
 
 export function runDomainProfileChecks(domain: string | undefined, ctx: IDomainCheckContext): IVerifiedCheck[] {
   if (!domain || domain === PhysicsDomainEnum.Mechanics) return []
+  if (isHybrid2dDomain(domain)) {
+    return runHybrid2dPhysicsChecks({
+      init: ctx.init, step: ctx.step, observe: ctx.observe,
+      params: ctx.params, substeps: ctx.substeps,
+    })
+  }
   switch (domain) {
     case PhysicsDomainEnum.Orbital:
       return runOrbitalChecks(ctx)

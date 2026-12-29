@@ -10,11 +10,12 @@ import {
   checkTimeReversibility, mutateValue, runMutationBindingCheck, type IFormulaSpec,
 } from './core'
 import { runDomainProfileChecks } from './domains'
+import { isHybrid2dDomain, measureSmoothSubintervalOrder, validateScenePassport, type IHybrid2dObs } from './hybrid2d'
 import type { IVerificationReport, IVerifiedCheck, TCheckSeverity } from './verify-types'
 
-interface IBody { id: string; x: number; y: number; z: number; vx?: number; vy?: number; vz?: number; mass?: number; trail?: boolean }
+interface IBody { id: string; x: number; y: number; z?: number; vx?: number; vy?: number; vz?: number; mass?: number; trail?: boolean }
 interface ILink { from: [number, number, number]; to: [number, number, number]; rigidLength?: number }
-interface IObs { bodies: IBody[]; links?: ILink[]; metrics: Record<string, number>; regime?: { level: 'ok' | 'warn' | 'danger'; note: string } }
+interface IObs extends IHybrid2dObs { bodies: IBody[]; links?: ILink[]; regime?: { level: 'ok' | 'warn' | 'danger'; note: string } }
 interface IParamSpec { id: string; min: number; max: number; step: number; value: number; unit?: string }
 interface IInvariantSpec { id?: string; label: string; expected?: string; run: (ctx: { init: (p: Record<string, number>) => unknown; step: (s: unknown, p: Record<string, number>, dt: number) => unknown; observe: (s: unknown, p: Record<string, number>) => IObs; params: Record<string, number> }) => { passed: boolean; actual: string; expected?: string; severity?: TCheckSeverity } }
 interface IModelMeta {
@@ -22,7 +23,7 @@ interface IModelMeta {
   forcingParams?: string[]; symmetries?: string[]; units?: Record<string, string>; dimensionalRelations?: string[]
   disclaimer?: string; assumptions?: string[]; constants?: string[]
 }
-interface IModelModule { meta?: IModelMeta; init?: (p: Record<string, number>) => unknown; step?: (s: unknown, p: Record<string, number>, dt: number) => unknown; observe?: (s: unknown, p: Record<string, number>) => IObs; formulas?: IFormulaSpec[]; invariants?: IInvariantSpec[]; [key: string]: unknown }
+interface IModelModule { meta?: IModelMeta; init?: (p: Record<string, number>) => unknown; step?: (s: unknown, p: Record<string, number>, dt: number) => unknown; smoothStep?: (s: unknown, p: Record<string, number>, dt: number) => unknown; observe?: (s: unknown, p: Record<string, number>) => IObs; formulas?: IFormulaSpec[]; invariants?: IInvariantSpec[]; [key: string]: unknown }
 
 function sha256Hex(text: string): string { const h = new Bun.CryptoHasher('sha256'); h.update(text); return h.digest('hex') }
 function failReport(sha256: string, sourcePath: string, error: string, checks: IVerifiedCheck[], domain?: string): IVerificationReport {
@@ -34,7 +35,7 @@ async function runVerification(physicsPath: string, manifestPath: string): Promi
   const policyCheck = checkStaticSandboxPolicy(code)
   if (policyCheck.severity === 'fail') return failReport(sha256, physicsPath, policyCheck.actual, [policyCheck])
 
-  const manifest = JSON.parse(await readFile(manifestPath, 'utf8').catch(() => '{}')) as { params?: IParamSpec[] }
+  const manifest = JSON.parse(await readFile(manifestPath, 'utf8').catch(() => '{}')) as { engine?: string; params?: IParamSpec[] }
   const paramSpecs = manifest.params ?? []; const params: Record<string, number> = {}
   for (const item of paramSpecs) params[item.id] = item.value
   const fnNames = extractFormulaFnNames(code)
@@ -66,9 +67,10 @@ async function runVerification(physicsPath: string, manifestPath: string): Promi
       if (i % 5 !== 0) continue
       const obs = observe(state, params); lastRegime = obs.regime ?? lastRegime; let ekSum = 0; let canSumEk = false
       for (const b of obs.bodies) {
-        if (!Number.isFinite(b.x) || !Number.isFinite(b.y) || !Number.isFinite(b.z)) isFiniteOk = false
-        if (b.trail) { hasTrailCheck = true; const f32 = new Float32Array([b.x, b.y, b.z]); maxTrailRatio = Math.max(maxTrailRatio, Math.hypot(f32[0]! - b.x, f32[1]! - b.y, f32[2]! - b.z) / relativeFloat32TrailTolerance(b.x, b.y, b.z)) }
-        if (typeof b.mass === 'number' && typeof b.vx === 'number' && typeof b.vy === 'number' && typeof b.vz === 'number') { canSumEk = true; ekSum += 0.5 * b.mass * (b.vx * b.vx + b.vy * b.vy + b.vz * b.vz) }
+        const bz = b.z ?? 0; const bvz = b.vz ?? 0
+        if (!Number.isFinite(b.x) || !Number.isFinite(b.y) || !Number.isFinite(bz)) isFiniteOk = false
+        if (b.trail) { hasTrailCheck = true; const f32 = new Float32Array([b.x, b.y, bz]); maxTrailRatio = Math.max(maxTrailRatio, Math.hypot(f32[0]! - b.x, f32[1]! - b.y, f32[2]! - bz) / relativeFloat32TrailTolerance(b.x, b.y, bz)) }
+        if (typeof b.mass === 'number' && typeof b.vx === 'number' && typeof b.vy === 'number') { canSumEk = true; ekSum += 0.5 * b.mass * (b.vx * b.vx + b.vy * b.vy + bvz * bvz) }
       }
       const ekMetric = obs.metrics.ek ?? obs.metrics.E_k; if (canSumEk && typeof ekMetric === 'number' && Number.isFinite(ekMetric)) { hasEkCheck = true; maxEkDiff = Math.max(maxEkDiff, Math.abs(ekMetric - ekSum)) }
       for (const mVal of Object.values(obs.metrics)) if (!Number.isFinite(mVal)) isFiniteOk = false
@@ -81,10 +83,20 @@ async function runVerification(physicsPath: string, manifestPath: string): Promi
   const binding = runMutationBindingCheck(mod, Array.isArray(mod.formulas) ? mod.formulas : [], init, step, observe, params, substeps, hitCounts, origMap, (t) => { mutateTarget = t })
   checks.push(binding.check)
   checks.push({ id: 'finite', group: 'auto', label: 'Numerical stability (No NaN/Inf)', expected: '0 NaN/Inf', actual: isFiniteOk ? 'all finite' : 'NaN/Inf detected', severity: isFiniteOk ? 'pass' : 'fail' })
+  const isHybrid2d = isHybrid2dDomain(meta?.domain) || manifest.engine === 'hybrid2d'
   const periodInfo = estimateCharPeriod(init, step, observe, params)
   const integratorName = meta?.integrator ?? `Custom (${substeps} substeps)`
   checks.push(...runAdaptiveEnergyAndPotentialChecks(init, step, observe, params, substeps, periodInfo, { conservative: meta?.conservative, forcingParams: meta?.forcingParams, paramSpecs }))
-  checks.push(measureIntegratorOrder(init, step, observe, params, integratorName, periodInfo.periodSec ?? 2.0, meta?.nonSmooth ?? false))
+  checks.push(isHybrid2d
+    ? measureSmoothSubintervalOrder(init, step, observe, params, integratorName, mod.smoothStep)
+    : measureIntegratorOrder(init, step, observe, params, integratorName, periodInfo.periodSec ?? 2.0, meta?.nonSmooth ?? false))
+  if (isHybrid2d) {
+    const rawPassport = await readFile(resolve(physicsPath, '..', 'scene-passport.json'), 'utf8').catch(() => null)
+    if (rawPassport) {
+      try { checks.push(validateScenePassport(JSON.parse(rawPassport))) }
+      catch { checks.push({ id: 'hybrid2d-passport', group: 'domain', label: 'ScenePassport schema & assumptions', expected: 'valid JSON', actual: 'invalid JSON', severity: 'fail' }) }
+    }
+  }
   const revCheck = checkTimeReversibility(init, step, observe, params, substeps, periodInfo.periodSec, { conservative: meta?.conservative, nonSmooth: meta?.nonSmooth, forcingParams: meta?.forcingParams })
   if (revCheck) checks.push(revCheck)
   const kinCheck = checkKinematicSync(init, step, observe, params, substeps)
@@ -97,7 +109,7 @@ async function runVerification(physicsPath: string, manifestPath: string): Promi
   if (hasTrailCheck) checks.push({ id: 'trail', group: 'auto', label: 'Trail ↔ body sync (relative Float32)', expected: 'err/tol ≤ 1.0', actual: `${maxTrailRatio.toFixed(3)}× tol`, severity: maxTrailRatio <= 1.0 ? 'pass' : 'fail' })
 
   // Layer 2: Pluggable domain profile
-  checks.push(...runDomainProfileChecks(meta?.domain, { init, step, observe, params, substeps, conservative: meta?.conservative }))
+  checks.push(...runDomainProfileChecks(meta?.domain ?? (isHybrid2d ? 'hybrid_2d' : undefined), { init, step, observe, params, substeps, conservative: meta?.conservative }))
 
   // Layer 3: Scene-specific golden/edge invariants
   const invariants = Array.isArray(mod.invariants) ? mod.invariants : []
@@ -117,9 +129,12 @@ async function runVerification(physicsPath: string, manifestPath: string): Promi
 }
 
 if (import.meta.main) {
+  const { existsSync } = await import('node:fs')
   const args = process.argv.slice(2); const isJson = args[0] === '--json'; const target = isJson ? args[1] : args[0]
   if (!target) { console.error('Usage: bun run verify-scene <sceneDirOrPhysicsTs> [manifest.json]'); process.exit(1) }
-  const physicsPath = target.endsWith('.ts') || target.endsWith('.js') ? resolve(target) : resolve(target, 'physics.ts')
+  const physicsPath = target.endsWith('.ts') || target.endsWith('.js')
+    ? resolve(target)
+    : (existsSync(resolve(target, 'physics2d.ts')) ? resolve(target, 'physics2d.ts') : resolve(target, 'physics.ts'))
   const manifestPath = isJson ? resolve(args[2] ?? resolve(physicsPath, '..', 'manifest.json')) : resolve(physicsPath, '..', 'manifest.json')
   const report = await runVerification(physicsPath, manifestPath)
   if (isJson) console.log(JSON.stringify(report))

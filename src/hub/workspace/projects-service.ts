@@ -135,13 +135,14 @@ export class ProjectsService {
   async readSceneBundle(project: string, relPath: string): Promise<ISceneBundle> {
     const sceneDir = await this.resolveScopedFile('project', relPath, project)
     const manifest = JSON.parse(await readFile(join(sceneDir, 'manifest.json'), 'utf8')) as ISceneManifest
-    const physicsCode = await readFile(join(sceneDir, 'physics.ts'), 'utf8').catch(() => '')
+    const physicsCode = await readFile(join(sceneDir, 'physics2d.ts'), 'utf8').catch(() => readFile(join(sceneDir, 'physics.ts'), 'utf8').catch(() => ''))
     const sceneCode = await readFile(join(sceneDir, 'scene.ts'), 'utf8').catch(() => '')
     const state = await readFile(join(sceneDir, 'state.json'), 'utf8').then((raw) => JSON.parse(raw) as Record<string, number | boolean | string>).catch(() => ({}))
     const logic = await readFile(join(sceneDir, 'logic.json'), 'utf8').then((raw) => JSON.parse(raw) as IModelLogicDoc).catch(() => undefined)
-    if (manifest.engine === 'custom' && physicsCode) {
-      return { manifest, physicsCode, sceneCode, state, ...transpilePhysicsCode(physicsCode), verification: await verifySceneBundle(sceneDir), ...(logic ? { logic } : {}) }
+    const passport = await readFile(join(sceneDir, 'scene-passport.json'), 'utf8').then((raw) => JSON.parse(raw) as unknown).catch(() => undefined)
+    if ((manifest.engine === 'custom' || manifest.engine === 'hybrid2d') && physicsCode) {
+      return { manifest, physicsCode, sceneCode, state, ...transpilePhysicsCode(physicsCode), verification: await verifySceneBundle(sceneDir), ...(logic ? { logic } : {}), ...(passport !== undefined ? { passport } : {}) }
     }
-    return { manifest, physicsCode, sceneCode, state, ...(logic ? { logic } : {}) }
+    return { manifest, physicsCode, sceneCode, state, ...(logic ? { logic } : {}), ...(passport !== undefined ? { passport } : {}) }
   }
 }

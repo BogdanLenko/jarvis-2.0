@@ -1,6 +1,6 @@
 import type { IVerifiedCheck, IVerifiedStep } from '../verify-types'
 
-export interface IBindingBody { x: number; y: number; z: number; vx?: number; vy?: number; vz?: number }
+export interface IBindingBody { x: number; y: number; z?: number; vx?: number; vy?: number; vz?: number }
 export interface IBindingObs { bodies: IBindingBody[]; metrics: Record<string, number> }
 export interface IFormulaSpec { title: string; description: string; formula: string; fnName: string }
 
@@ -37,7 +37,7 @@ export function sampleTrajectory(
     if (i % 4 !== 0) continue
     const obs = observe(state, params)
     frames.push([
-      ...obs.bodies.flatMap((b) => [b.x, b.y, b.z, b.vx ?? 0, b.vy ?? 0, b.vz ?? 0]),
+      ...obs.bodies.flatMap((b) => [b.x, b.y, b.z ?? 0, b.vx ?? 0, b.vy ?? 0, b.vz ?? 0]),
       ...Object.values(obs.metrics),
     ])
   }
