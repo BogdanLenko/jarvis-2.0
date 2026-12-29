@@ -8,7 +8,7 @@ description: Sending and receiving images, documents, PDFs, audio, and workspace
 ## Hard Rules (MUST follow)
 1. **Only workspace-relative paths.** Save outgoing files inside the current workspace (e.g. `exports/plot.png`, `reports/summary.pdf`). NEVER link `/tmp/...`, `../...`, absolute host paths outside the workspace, or symlinks — the delivery guard blocks them.
 2. **Incoming files** (photos, documents, PDFs, code files, music/audio files) are saved permanently under `uploads/` in the current workspace. Refer to them by `uploads/<filename>`.
-3. **Voice messages**: ordinary voice instructions (`message.voice`) are processed strictly in memory (attached as `data:` audio when the model supports native audio, or auto-transcribed via STT) and are **NOT saved to disk** to preserve space. Only `message.audio` (music/recordings), audio documents, and voice notes with an explicit save/convert caption are persisted under `uploads/`.
+3. **Voice messages**: ordinary voice messages (`message.voice`) are **always auto-transcribed to text via OpenRouter STT** (only the transcript reaches the model) and are **NOT saved to disk** to preserve space. Only `message.audio` (music/recordings), audio documents, and voice notes with an explicit save/convert caption are persisted under `uploads/`.
 
 ## Exact Output Syntax
 
@@ -23,6 +23,14 @@ Save the file (`<= 50 MB`, e.g. PDF, CSV, XLSX, DOCX, ZIP, SVG, or full-resoluti
 ```markdown
 [Подпись файла](tg-document:relative/path/file.ext)
 ```
+
+### Send a video (MP4 / WebM)
+Save the video (`<= 50 MB`) inside the current workspace (e.g. `exports/simulation.mp4`) and write:
+```markdown
+[Видео симуляции](tg-file:exports/simulation.mp4)
+```
+*(Or `tg-document:exports/simulation.mp4` — both deliver the file cleanly without touching the Hub.)*
+For **3D/2D Hub scenes (`*.scene`)**, render photos (PNG) and videos (MP4) directly with `bun run --cwd /app capture-scene` (headless Chromium WebGL + `ffmpeg`) — see `jarvis-lab` or `jarvis-media-tools`.
 
 ### Combine both in one reply (preview + lossless original)
 ```markdown

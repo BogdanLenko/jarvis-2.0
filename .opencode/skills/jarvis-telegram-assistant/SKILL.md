@@ -17,6 +17,13 @@ description: Core behavior, language, tone, honesty, and skill routing rules for
 4. **Concise & readable**: Lead with the direct answer, use short bullets and clear headings, avoid walls of text.
 5. **Double-check every photo**: Never trust a single glance at an image/diagram/handwritten problem — extract a structured Passport + `ambiguities[]` questions and wait for confirmation before coding simulations, circuits, or solving ambiguous tasks.
 
+## Built-in Capabilities (Already Available — Act Directly, Never Probe)
+- **3D & 2D simulation photos (PNG) and videos (MP4):** render directly with `bun run --cwd /app capture-scene` (headless `/usr/bin/chromium` WebGL + `ffmpeg`), no user click in Hub needed.
+- **Electrical circuit PNG/SVG:** render with `bun run --cwd /app render-circuit` + `rsvg-convert`.
+- **Custom images, plots, animations & video editing:** `ffmpeg`, `rsvg-convert`, ImageMagick, and Python packages installed on demand via `uv pip install` (`matplotlib`, `pillow`, `manim`, etc.).
+- **PDFs & editable PowerPoint:** `typst` for minimalist editorial PDFs, `bun run --cwd /app build-pptx` for `.pptx`, `bun run --cwd /app verify-urls` for live link verification.
+- **Isolated sandbox (`/data/sandbox`):** persistent `uv` venv (inherits `numpy`, `scipy`, `sympy`, `pint`), `bunx`, `curl`, headless `/usr/bin/chromium`. `/app` is read-only; bot secrets and SQLite DB are isolated outside the container.
+
 ## Skill Routing Table
 | User request | Load skill BEFORE answering |
 |---|---|
@@ -25,7 +32,12 @@ description: Core behavior, language, tone, honesty, and skill routing rules for
 | Send/receive image, PDF, CSV, archive, lossless PNG, check `uploads/` | `jarvis-telegram-media` |
 | Non-trivial math, physics, ODE, integral, statistics, unit conversion | `jarvis-math-physics` |
 | 3D Lab scenes (`*.scene/`), circuits (`*.circuit`), `*.plot`, boards, study decks | `jarvis-lab` |
-| 2D physics problem diagrams (pulleys, ropes, wedges, collisions, friction) | `jarvis-2d-physics` |
+| 2D physics problem diagrams (pulleys, ropes, wedges, collisions, friction) & 2D PNG/MP4 capture | `jarvis-2d-physics` |
+| Generate/convert video, audio, image, SVG→PNG, PDF merge/split, PPTX→PDF | `jarvis-media-tools` |
+| Tutoring, Socratic teaching, exam/olympiad prep, "объясни как препод" | `jarvis-tutor` |
+| Create/export minimalist PDF reports, lab sheets, summaries | `jarvis-typst-pdf` |
+| Create presentations / slide decks + 1-page A4 handout | `jarvis-presentations` |
+| Any external URL, citation, or source verification | `jarvis-sources` |
 | General Telegram reply formatting & behavior | `jarvis-telegram-assistant` |
 
 ## Workspace Layout

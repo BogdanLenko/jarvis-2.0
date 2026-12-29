@@ -35,6 +35,17 @@ description: Fast one-command recipes for everyday file and media conversions us
 - **Video → smooth GIF:**
   `ffmpeg -y -i in.mp4 -vf "fps=12,scale=640:-1:flags=lanczos" exports/out.gif`
 
+## Generating Scene Photos & Videos (ALREADY INSTALLED — ACT DIRECTLY)
+- **3D/2D Hub scene (`*.scene`) → PNG snapshot or MP4 video:**
+  ```bash
+  bun run --cwd /app capture-scene <absSceneDir> --mode png --out <projectDir>/output/<name>.png --mirror exports/<name>.png [--at 2.5 --theme light|dark --cam x,y,z --target x,y,z --param k=v]
+  bun run --cwd /app capture-scene <absSceneDir> --mode mp4 --out <projectDir>/output/<name>.mp4 --mirror exports/<name>.mp4 [--at 0 --duration 5 --fps 30 --width 1280 --height 720 --theme light|dark --cam x,y,z --target x,y,z --param k=v]
+  ```
+- **PNG frame sequence → Telegram MP4:**
+  `ffmpeg -y -framerate 30 -i frames/%04d.png -c:v libx264 -preset veryfast -crf 21 -pix_fmt yuv420p -movflags +faststart -an exports/out.mp4`
+- **Custom Python graphics/animations:** install extra libs in the persistent sandbox venv via `uv pip install matplotlib pillow` (or one-off `uv run --with <pkg> python ...`), render frames/PNGs, and encode with `ffmpeg`.
+- **Deliver in Telegram:** PNG inline via `![Caption](exports/<name>.png)`, MP4 via `[Видео](tg-file:exports/<name>.mp4)`.
+
 ## Images & SVG (`magick`, `rsvg-convert`)
 - **SVG → crisp high-res PNG:**
   `rsvg-convert -w 2400 -f png in.svg -o exports/out.png`

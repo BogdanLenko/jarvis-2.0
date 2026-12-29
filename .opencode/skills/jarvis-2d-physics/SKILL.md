@@ -109,3 +109,8 @@ The read-only verifier enforces:
 - Layer 0–1 checks: static policy, mutation-tested `Code ↔ Report` binding (`hits`), `kinematic-sync`, `ek-3d`, `dimensional-analysis`.
 
 Never modify or bypass `verify-worker`. Once `0 FAIL`, report `SHA-256` prefix, key `expected vs actual` metrics, and open via `.ui-command.json` + `[Открыть в Studio](tg-hub:<project>/<name>.scene)`.
+
+## Photo & Video Export
+- Render PNG snapshot or MP4 video of any `hybrid2d` scene directly (do not ask the user to open Hub):
+  `bun run --cwd /app capture-scene <absSceneDir> --mode png|mp4 --out <projectDir>/output/<name>.png|mp4 --mirror <topicWorkspace>/exports/<name>.png|mp4 [--at 1.5 --duration 5 --fps 30 --theme light|dark --param k=v]`
+- Deliver PNG via `![Caption](exports/<name>.png)` and MP4 via `[Видео](tg-file:exports/<name>.mp4)`.
