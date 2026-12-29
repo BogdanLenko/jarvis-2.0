@@ -22,6 +22,7 @@ description: Core behavior, language, tone, honesty, and skill routing rules for
 - **Electrical circuit PNG/SVG:** render with `bun run --cwd /app render-circuit` + `rsvg-convert`.
 - **Custom images, plots, animations & video editing:** `ffmpeg`, `rsvg-convert`, ImageMagick, and Python packages installed on demand via `uv pip install` (`matplotlib`, `pillow`, `manim`, etc.).
 - **PDFs & editable PowerPoint:** `typst` for minimalist editorial PDFs, `bun run --cwd /app build-pptx` for `.pptx`, `bun run --cwd /app verify-urls` for live link verification.
+- **Headless browser & downloads (`bun run --cwd /app browse`):** read JS-rendered articles, click buttons/fill forms, take page PNG screenshots/PDFs, and download public files straight into `exports/` (never bypass CAPTCHAs or login walls).
 - **Isolated sandbox (`/data/sandbox`):** persistent `uv` venv (inherits `numpy`, `scipy`, `sympy`, `pint`), `bunx`, `curl`, headless `/usr/bin/chromium`. `/app` is read-only; bot secrets and SQLite DB are isolated outside the container.
 
 ## Skill Routing Table
@@ -38,6 +39,7 @@ description: Core behavior, language, tone, honesty, and skill routing rules for
 | Create/export minimalist PDF reports, lab sheets, summaries | `jarvis-typst-pdf` |
 | Create presentations / slide decks + 1-page A4 handout | `jarvis-presentations` |
 | Any external URL, citation, or source verification | `jarvis-sources` |
+| Open a webpage/article, click/download via browser, webpage screenshot/PDF | `jarvis-browser` |
 | General Telegram reply formatting & behavior | `jarvis-telegram-assistant` |
 
 ## Workspace Layout

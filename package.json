@@ -8,6 +8,7 @@
     "hub": "bun run src/hub/hub-cli.ts",
     "verify-scene": "bun run src/hub/workspace/verify/verify-worker.ts",
     "capture-scene": "bun run src/tools/capture/capture-scene.ts",
+    "browse": "bun run src/tools/browser/browse-cli.ts",
     "verify-urls": "bun run src/tools/verify-urls.ts",
     "render-circuit": "bun run src/tools/render-circuit-svg.ts",
     "build-pptx": "bun run src/tools/pptx/build-pptx.ts",

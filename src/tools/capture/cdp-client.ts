@@ -1,6 +1,7 @@
 import { accessSync, constants } from 'node:fs'
 
 export interface ICdpClient {
+  send<T = Record<string, unknown>>(method: string, params?: Record<string, unknown>, timeoutMs?: number): Promise<T>
   evalJson<T>(expression: string, timeoutMs?: number): Promise<T>
   close(): Promise<void>
 }
@@ -79,27 +80,35 @@ export async function launchHeadlessChromium(url: string, width: number, height:
   let nextId = 1
   const pending = new Map<number, { resolve: (val: unknown) => void; reject: (err: Error) => void; timer: ReturnType<typeof setTimeout> }>()
   ws.addEventListener('message', (event) => {
-    const msg = JSON.parse(String(event.data)) as { id?: number; error?: { message?: string }; result?: { exceptionDetails?: { text?: string; exception?: { description?: string } }; result?: { value?: unknown } } }
+    const msg = JSON.parse(String(event.data)) as { id?: number; error?: { message?: string }; result?: unknown }
     if (typeof msg.id !== 'number') return
     const slot = pending.get(msg.id)
     if (!slot) return
     pending.delete(msg.id)
     clearTimeout(slot.timer)
     if (msg.error?.message) { slot.reject(new Error(msg.error.message)); return }
-    const ex = msg.result?.exceptionDetails
-    if (ex) { slot.reject(new Error(ex.exception?.description || ex.text || 'CDP evaluation error')); return }
-    slot.resolve(msg.result?.result?.value)
+    slot.resolve(msg.result)
   })
 
+  const send = async <T = Record<string, unknown>>(method: string, params?: Record<string, unknown>, timeoutMs = 20_000): Promise<T> => {
+    const id = nextId++
+    const value = await new Promise<unknown>((resolve, reject) => {
+      const timer = setTimeout(() => { pending.delete(id); reject(new Error(`CDP ${method} timeout (${timeoutMs}ms)`)) }, timeoutMs)
+      pending.set(id, { resolve, reject, timer })
+      ws.send(JSON.stringify({ id, method, ...(params ? { params } : {}) }))
+    })
+    return value as T
+  }
+
   return {
+    send,
     evalJson: async <T>(expression: string, timeoutMs = 20_000): Promise<T> => {
-      const id = nextId++
-      const value = await new Promise<unknown>((resolve, reject) => {
-        const timer = setTimeout(() => { pending.delete(id); reject(new Error(`CDP eval timeout (${timeoutMs}ms)`)) }, timeoutMs)
-        pending.set(id, { resolve, reject, timer })
-        ws.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression, awaitPromise: true, returnByValue: true } }))
-      })
-      return value as T
+      const res = await send<{ exceptionDetails?: { text?: string; exception?: { description?: string } }; result?: { value?: unknown } }>(
+        'Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }, timeoutMs,
+      )
+      const ex = res?.exceptionDetails
+      if (ex) throw new Error(ex.exception?.description || ex.text || 'CDP evaluation error')
+      return res?.result?.value as T
     },
     close: async () => {
       for (const slot of pending.values()) { clearTimeout(slot.timer); slot.reject(new Error('CDP closed')) }

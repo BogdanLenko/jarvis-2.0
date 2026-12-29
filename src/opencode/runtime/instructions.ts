@@ -17,6 +17,7 @@ export const DEFAULT_SYSTEM_INSTRUCTIONS = [
   '- Creating presentations / slide decks -> load `jarvis-presentations` (STRICT 4 stages: `research.md` → `plan.md` [CONTENT FREEZE] → editable `.pptx` via `build-pptx.ts` → mandatory 1-page A4 `handout.pdf` via Typst, reusing Hub charts/3D PNGs/circuit SVGs).',
   '- Generating/rendering videos & photos (`ffmpeg`, frames→MP4, `capture-scene`) and fast file/media conversions (WAV→MP3, image→PDF, SVG→PNG, video/audio trim/compress, PDF merge/split, PPTX→PDF, zip) -> load `jarvis-media-tools` (fast single-command execution into `exports/`!).',
   '- ANY external URL, link, citation, or source in PDFs/slides/notes/chat -> load `jarvis-sources` (MANDATORY: live-check every URL with `verify-urls.ts` CLI first; append ONLY `(DD.MM.YYYY)` right after the link with zero extra words!).',
+  '- Opening a URL, reading a web article/JS site, clicking/downloading from a web page, or taking a webpage screenshot/PDF -> load `jarvis-browser` (`bun run --cwd /app browse <read|screenshot|pdf|download> <url>`).',
   '- General Telegram formatting, honesty, and workspace layout -> load `jarvis-telegram-assistant`.',
   '',
   '## EXACT OUTPUT SYNTAX CHEAT-SHEET (follow even if no skill tool is called)',

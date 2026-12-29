@@ -2,3 +2,4 @@ export { formatDateDdMmYyyy, isSafePublicUrl, verifyUrl, verifyUrls, type IUrlCh
 export { renderCircuitToSvg } from '@/tools/render-circuit-svg'
 export { buildPptxBuffer, buildPptxFile } from '@/tools/pptx'
 export { captureScene, type ICaptureSceneOptions, type ICaptureSceneResult } from '@/tools/capture'
+export { runBrowserCommand, assertSafeBrowseUrl, type IBrowserOptions, type IBrowserResult } from '@/tools/browser'
