@@ -1,7 +1,6 @@
 import { useState, type FC } from 'react'
 import { Eraser, Film } from 'lucide-react'
-import { Button, CollapsibleSection, SliderControl, ToggleControl } from '@/components/ui'
-import { MathSymbol } from '@/features/lab/inspector/scene/MathSymbol'
+import { Button, CollapsibleSection, MathSymbol, SliderControl, ToggleControl } from '@/components/ui'
 import { SceneVideoExportPanel } from '@/features/lab/inspector/scene/SceneVideoExportPanel'
 import type { IVideoExportOptions } from '@/features/lab/scene/scene-export'
 import { useT } from '@/lib'

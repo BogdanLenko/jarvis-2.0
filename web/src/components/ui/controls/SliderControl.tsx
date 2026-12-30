@@ -1,4 +1,5 @@
 import type { FC, CSSProperties } from 'react'
+import { MathSymbol, formatDisplayUnit } from '@/components/MathSymbol'
 import { cn } from '@/lib'
 
 export interface ISliderControlProps {
@@ -31,6 +32,7 @@ export const SliderControl: FC<ISliderControlProps> = ({
   accent = 'slate',
   onChange,
 }) => {
+  const displayUnit = formatDisplayUnit(unit)
   const decimals = step < 0.01 ? 3 : step < 0.1 ? 2 : step < 1 ? 1 : 0
   const pct = max > min ? Math.max(0, Math.min(100, ((value - min) / (max - min)) * 100)) : 0
   const style = {
@@ -41,10 +43,15 @@ export const SliderControl: FC<ISliderControlProps> = ({
   return (
     <label className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-2 text-sm">
-        <span className="text-ink-secondary truncate">{label}</span>
+        <span className="text-ink-secondary truncate"><MathSymbol text={label} /></span>
         <span className="tabular-mono text-ink shrink-0">
           {value.toFixed(decimals)}
-          {unit ? ` ${unit}` : ''}
+          {displayUnit && (
+            <>
+              {' '}
+              <MathSymbol text={displayUnit} className="text-ink-muted" />
+            </>
+          )}
         </span>
       </div>
       <input

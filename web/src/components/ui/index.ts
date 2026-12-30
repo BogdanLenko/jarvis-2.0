@@ -1,3 +1,4 @@
+export { MathSymbol, formatDisplayUnit, type IMathSymbolProps } from '@/components/MathSymbol'
 export { Button, type IButtonProps } from '@/components/ui/Button'
 export { CollapsibleSection, type ICollapsibleSectionProps } from '@/components/ui/CollapsibleSection'
 export { Modal, type IModalProps } from '@/components/ui/Modal'

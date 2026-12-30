@@ -1,7 +1,6 @@
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 
-const UP_AXIS = new THREE.Vector3(0, 1, 0)
 const SHARED_DIR = new THREE.Vector3()
 
 export function createBeveledBox(w: number, h: number, d: number): THREE.BufferGeometry {
@@ -42,20 +41,6 @@ export function createBeveledCylinder(rTop: number, rBot: number, height: number
   return geo
 }
 
-function buildHeadGeometry(): THREE.BufferGeometry {
-  const pts: THREE.Vector2[] = [
-    new THREE.Vector2(0, 0),
-    new THREE.Vector2(0.042, 0),
-    new THREE.Vector2(0.048, 0.05),
-    new THREE.Vector2(0.044, 0.14),
-    new THREE.Vector2(0.012, 0.88),
-    new THREE.Vector2(0, 1),
-  ]
-  const geo = new THREE.LatheGeometry(pts, 18)
-  geo.computeVertexNormals()
-  return geo
-}
-
 export interface IStudioVector {
   group: THREE.Group
   update: (origin: [number, number, number], dir: [number, number, number], length: number) => void
@@ -66,24 +51,21 @@ export interface IStudioVector {
 
 export function createStudioVector(color: string): IStudioVector {
   const group = new THREE.Group()
-  const mat = new THREE.MeshStandardMaterial({
+  const arrow = new THREE.ArrowHelper(
+    new THREE.Vector3(0, 1, 0),
+    new THREE.Vector3(),
+    0.4,
     color,
-    roughness: 0.4,
-    metalness: 0.18,
-    envMapIntensity: 0.85,
-  })
-
-  const shaftGeo = new THREE.CylinderGeometry(0.017, 0.017, 1, 14)
-  shaftGeo.translate(0, 0.5, 0)
-  const shaft = new THREE.Mesh(shaftGeo, mat)
-
-  const capGeo = new THREE.SphereGeometry(0.017, 12, 8)
-  const cap = new THREE.Mesh(capGeo, mat)
-
-  const headGeo = buildHeadGeometry()
-  const head = new THREE.Mesh(headGeo, mat)
-
-  group.add(shaft, cap, head)
+    0.09,
+    0.044,
+  )
+  const lineMat = arrow.line.material as THREE.LineBasicMaterial
+  const coneMat = arrow.cone.material as THREE.MeshBasicMaterial
+  lineMat.transparent = true
+  lineMat.opacity = 0.82
+  coneMat.transparent = true
+  coneMat.opacity = 0.82
+  group.add(arrow)
 
   return {
     group,
@@ -94,26 +76,20 @@ export function createStudioVector(color: string): IStudioVector {
         return
       }
       group.visible = true
-      group.position.set(origin[0], origin[1], origin[2])
+      arrow.position.set(origin[0], origin[1], origin[2])
       SHARED_DIR.set(dir[0] / mag, dir[1] / mag, dir[2] / mag)
-      group.quaternion.setFromUnitVectors(UP_AXIS, SHARED_DIR)
-      const headLen = Math.min(0.16, Math.max(0.09, length * 0.28))
-      const shaftLen = Math.max(0.02, length - headLen)
-      shaft.scale.set(1, shaftLen, 1)
-      head.position.set(0, shaftLen, 0)
-      head.scale.set(1, headLen, 1)
+      arrow.setDirection(SHARED_DIR)
+      const headLen = Math.min(0.11, Math.max(0.06, length * 0.26))
+      arrow.setLength(length, headLen, headLen * 0.48)
     },
     setColor: (hex) => {
-      mat.color.set(hex)
+      arrow.setColor(hex)
     },
     setVisible: (visible) => {
       group.visible = visible
     },
     dispose: () => {
-      shaftGeo.dispose()
-      capGeo.dispose()
-      headGeo.dispose()
-      mat.dispose()
+      arrow.dispose()
     },
   }
 }

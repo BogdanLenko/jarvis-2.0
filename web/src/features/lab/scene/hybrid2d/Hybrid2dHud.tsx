@@ -1,6 +1,6 @@
 import type { FC } from 'react'
 import { AlertTriangle, BookOpen, ShieldAlert } from 'lucide-react'
-import { MathSymbol } from '@/features/lab/inspector/scene'
+import { MathSymbol } from '@/components/ui'
 import type { TForceKind } from '@/features/lab/scene/hybrid2d/renderer'
 import { cn, useT } from '@/lib'
 

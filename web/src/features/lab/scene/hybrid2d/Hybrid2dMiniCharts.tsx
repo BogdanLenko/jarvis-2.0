@@ -1,6 +1,6 @@
 import { useState, type FC } from 'react'
 import { ChevronDown, ChevronUp } from 'lucide-react'
-import { MathSymbol } from '@/features/lab/inspector/scene'
+import { MathSymbol } from '@/components/ui'
 import type { IHybrid2dHistoryPoint } from '@/features/lab/scene/hybrid2d/renderer'
 
 export interface IHybrid2dMiniChartsProps {
