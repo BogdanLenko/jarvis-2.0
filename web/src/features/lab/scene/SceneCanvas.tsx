@@ -2,9 +2,11 @@ import { useEffect, useLayoutEffect, useRef, useState, type FC } from 'react'
 import { AlertTriangle, BookOpen, ShieldAlert } from 'lucide-react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
+import { MathSymbol } from '@/features/lab/inspector/scene'
 import { runBlackburnSelfCheck, type IModelLogicCheck } from '@/features/lab/logic'
 import { buildBlackburnRig, createInitialBlackburnState, evaluateBlackburnRegime, readScenePalette, sampleBlackburn, stepBlackburnRk4, type IBlackburnParams, type IBlackburnRegime } from '@/features/lab/scene/engine'
 import { ScenePlayerBar } from '@/features/lab/scene/ScenePlayerBar'
+import { createStudioStage, type IStudioStage } from '@/features/lab/scene/studio'
 import { cn, useT } from '@/lib'
 import { useWorkspaceStore, type ILabTab, type ISceneManifest } from '@/store'
 
@@ -35,7 +37,7 @@ export const SceneCanvas: FC<ISceneCanvasProps> = ({ tab, isActive, manifest, ca
   const [checks, setChecks] = useState<IModelLogicCheck[]>([])
   const [regime, setRegime] = useState<IBlackburnRegime>({ level: 'ok', maxAngleDeg: 0, periodShiftPct: 0, messageKey: 'regime.linear' })
   const stateRef = useRef(createInitialBlackburnState()); const lastSigRef = useRef<string | null>(null); const peakAngleRef = useRef(0)
-  const rigRef = useRef<ReturnType<typeof buildBlackburnRig> | null>(null); const sceneRef = useRef<THREE.Scene | null>(null)
+  const rigRef = useRef<ReturnType<typeof buildBlackburnRig> | null>(null); const stageRef = useRef<IStudioStage | null>(null)
   const isActiveRef = useRef(isActive); const manifestRef = useRef(manifest); manifestRef.current = manifest
   const prevResetRef = useRef(resetTick); const prevClearRef = useRef(clearTrailTick); const prevManifestIdRef = useRef<string | null>(null)
   const syncSizeRef = useRef<(() => void) | null>(null)
@@ -62,26 +64,20 @@ export const SceneCanvas: FC<ISceneCanvasProps> = ({ tab, isActive, manifest, ca
   }, [clearTrailTick])
 
   useEffect(() => {
-    const palette = readScenePalette(); if (sceneRef.current) sceneRef.current.background = new THREE.Color(palette.bg)
-    rigRef.current?.applyPalette(palette)
+    const isDark = theme === 'dark'
+    stageRef.current?.applyTheme(isDark)
+    rigRef.current?.applyPalette(readScenePalette(isDark))
   }, [theme])
 
   useEffect(() => {
     const container = containerRef.current; const canvas = canvasRef.current
     if (!container || !canvas) return
-    const palette = readScenePalette(); const scene = new THREE.Scene(); scene.background = new THREE.Color(palette.bg); sceneRef.current = scene
-    const m = manifestRef.current
+    const isDark = useWorkspaceStore.getState().theme === 'dark'; const palette = readScenePalette(isDark); const m = manifestRef.current
     const camera = new THREE.PerspectiveCamera(42, container.clientWidth / Math.max(1, container.clientHeight), 0.1, 100); camera.position.set(...m.camera.position)
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true }); renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); renderer.setSize(container.clientWidth, container.clientHeight, false)
+    const stage = createStudioStage(canvas, camera, container.clientWidth, container.clientHeight, isDark); stageRef.current = stage
     const controls = new OrbitControls(camera, canvas); controls.enableDamping = true; controls.target.set(...m.camera.target); controls.update()
-    scene.add(new THREE.AmbientLight('#FFFFFF', 0.72)); const keyLight = new THREE.DirectionalLight('#FFFFFF', 0.9); keyLight.position.set(5, 8, 6); scene.add(keyLight)
-    const grid = new THREE.GridHelper(10, 20, palette.gridMajor, palette.gridMinor); scene.add(grid)
-    const rig = buildBlackburnRig(palette); rigRef.current = rig; scene.add(rig.group)
-    const syncSize = (): void => {
-      const w = container.clientWidth; const h = container.clientHeight
-      if (w < 2 || h < 2) return
-      camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h, false)
-    }
+    const rig = buildBlackburnRig(palette); rigRef.current = rig; stage.scene.add(rig.group)
+    const syncSize = (): void => { stage.resize(container.clientWidth, container.clientHeight) }
     syncSizeRef.current = syncSize; const resizeObserver = new ResizeObserver(syncSize); resizeObserver.observe(container)
 
     let rafId = 0; let lastTime = performance.now(); let lastTelemetryPush = 0
@@ -97,7 +93,7 @@ export const SceneCanvas: FC<ISceneCanvasProps> = ({ tab, isActive, manifest, ca
       lastSigRef.current ??= sig
       if (store.scenePlaying) { for (let step = 0; step < 3; step++) stateRef.current = stepBlackburnRk4(stateRef.current, params, dt / 3) }
       peakAngleRef.current = Math.max(peakAngleRef.current * 0.9995, Math.abs(stateRef.current.theta), Math.abs(stateRef.current.phi))
-      const sample = sampleBlackburn(stateRef.current, params); grid.visible = store.sceneElements.grid
+      const sample = sampleBlackburn(stateRef.current, params); stage.setGridVisible(store.sceneElements.grid)
       rig.applyVisibility(store.sceneElements, store.sceneToggles.showTrajectory ?? true, store.sceneToggles.showVectors ?? true)
       rig.update(sample, stateRef.current.t, store.keepFullTrail, store.trailSeconds, params.ratio < 1)
       if (now - lastTelemetryPush > 100) {
@@ -105,10 +101,10 @@ export const SceneCanvas: FC<ISceneCanvasProps> = ({ tab, isActive, manifest, ca
         setRegime((prev) => (prev.level !== nextRegime.level || Math.abs(prev.maxAngleDeg - nextRegime.maxAngleDeg) > 0.2 ? nextRegime : prev))
         store.setSceneTelemetry({ t: stateRef.current.t, x: sample.x, z: sample.z, vx: sample.vx, vy: sample.vy, vz: sample.vz, ek: sample.ek, ep: sample.ep, lx: sample.lx, lz: sample.lz, maxAngleDeg: nextRegime.maxAngleDeg })
       }
-      controls.update(); renderer.render(scene, camera)
+      controls.update(); stage.render()
     }
     rafId = requestAnimationFrame(renderLoop)
-    return () => { cancelAnimationFrame(rafId); resizeObserver.disconnect(); syncSizeRef.current = null; controls.dispose(); renderer.dispose(); rigRef.current = null; sceneRef.current = null }
+    return () => { cancelAnimationFrame(rafId); resizeObserver.disconnect(); syncSizeRef.current = null; controls.dispose(); rig.dispose(); stage.dispose(); rigRef.current = null; stageRef.current = null }
   }, [manifest.id, canvasRef, camKey])
 
   const failedCount = checks.filter((check) => !check.passed).length
@@ -130,7 +126,7 @@ export const SceneCanvas: FC<ISceneCanvasProps> = ({ tab, isActive, manifest, ca
         </button>
         {regime.level !== 'ok' && (
           <div className={cn('inline-flex h-9 items-center gap-2 rounded-full border px-3 text-xs font-medium shadow-soft backdrop-blur', regime.level === 'danger' ? 'border-coral/40 bg-coral-soft text-coral' : 'border-amber/40 bg-amber-soft text-amber')}>
-            <AlertTriangle size={14} aria-hidden="true" /><span className="tabular-mono">θmax {regime.maxAngleDeg.toFixed(1)}°</span><span>· {t(regime.messageKey)}</span>
+            <AlertTriangle size={14} aria-hidden="true" /><span className="tabular-mono"><MathSymbol text="θ_max" /> {regime.maxAngleDeg.toFixed(1)}°</span><span>· {t(regime.messageKey)}</span>
           </div>
         )}
       </div>

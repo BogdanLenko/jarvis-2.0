@@ -1,6 +1,7 @@
 import { useState, type FC } from 'react'
 import { Eraser, Film } from 'lucide-react'
 import { Button, CollapsibleSection, SliderControl, ToggleControl } from '@/components/ui'
+import { MathSymbol } from '@/features/lab/inspector/scene/MathSymbol'
 import { SceneVideoExportPanel } from '@/features/lab/inspector/scene/SceneVideoExportPanel'
 import type { IVideoExportOptions } from '@/features/lab/scene/scene-export'
 import { useT } from '@/lib'
@@ -55,10 +56,10 @@ export const SceneInspectorContent: FC<ISceneInspectorContentProps> = ({
     { label: 'E', value: `${(telemetry.ek + telemetry.ep).toFixed(2)} J` },
     { label: 'x(t)', value: `${telemetry.x.toFixed(3)} m` },
     { label: 'z(t)', value: `${telemetry.z.toFixed(3)} m` },
-    { label: 'vₓ', value: `${telemetry.vx.toFixed(2)} m/s` },
+    { label: 'v_x', value: `${telemetry.vx.toFixed(2)} m/s` },
     { label: 'v_y', value: `${telemetry.vy.toFixed(2)} m/s` },
     { label: 'v_z', value: `${telemetry.vz.toFixed(2)} m/s` },
-    { label: 'θₘₐₓ', value: `${telemetry.maxAngleDeg.toFixed(1)}°` },
+    { label: 'θ_max', value: `${telemetry.maxAngleDeg.toFixed(1)}°` },
     { label: 'E_k', value: `${telemetry.ek.toFixed(2)} J` },
     { label: 'E_p', value: `${telemetry.ep.toFixed(2)} J` },
     { label: 'L_x', value: `${telemetry.lx.toFixed(2)} m` },
@@ -79,7 +80,7 @@ export const SceneInspectorContent: FC<ISceneInspectorContentProps> = ({
         <div className="grid grid-cols-2 gap-2">
           {vars.map((item) => (
             <div key={item.label} className="flex items-center justify-between rounded-xl bg-surface-2 px-3 py-2 text-xs">
-              <span className="tabular-mono text-ink-muted">{item.label}</span>
+              <span className="tabular-mono text-ink-muted"><MathSymbol text={item.label} /></span>
               <span className="tabular-mono text-ink">{item.value}</span>
             </div>
           ))}

@@ -4,8 +4,8 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { buildCustomSceneRig } from '@/features/lab/scene/custom/custom-scene-builder'
 import { createCustomPhysicsWorker, type ICustomObservation, type ICustomWorkerMeta, type IVerificationReport, type TCustomWorkerOutput } from '@/features/lab/scene/custom/custom-scene-runtime'
-import { readScenePalette } from '@/features/lab/scene/engine'
 import { ScenePlayerBar } from '@/features/lab/scene/ScenePlayerBar'
+import { createStudioStage, type IStudioStage } from '@/features/lab/scene/studio'
 import { cn, useT } from '@/lib'
 import { useWorkspaceStore, type ILabTab, type ISceneManifest } from '@/store'
 
@@ -36,7 +36,7 @@ export const CustomSceneCanvas: FC<ICustomSceneCanvasProps> = ({
   const [runtimeError, setRuntimeError] = useState<string | null>(null)
   const [regime, setRegime] = useState<{ level: 'ok' | 'warn' | 'danger'; note: string } | null>(verification?.regime ?? null)
   const rigRef = useRef<ReturnType<typeof buildCustomSceneRig> | null>(null)
-  const sceneRef = useRef<THREE.Scene | null>(null); const workerRef = useRef<Worker | null>(null)
+  const stageRef = useRef<IStudioStage | null>(null); const workerRef = useRef<Worker | null>(null)
   const isActiveRef = useRef(isActive); const manifestRef = useRef(manifest); manifestRef.current = manifest
   const prevResetRef = useRef(resetTick); const prevClearRef = useRef(clearTrailTick); const syncSizeRef = useRef<(() => void) | null>(null)
   const camKey = `${manifest.camera.position.join(',')}|${manifest.camera.target.join(',')}`
@@ -47,7 +47,11 @@ export const CustomSceneCanvas: FC<ICustomSceneCanvasProps> = ({
     const isClearBump = clearTrailTick !== prevClearRef.current; prevClearRef.current = clearTrailTick
     if (isClearBump && isActiveRef.current) rigRef.current?.clearTrails()
   }, [clearTrailTick])
-  useEffect(() => { if (sceneRef.current) sceneRef.current.background = new THREE.Color(readScenePalette().bg) }, [theme])
+  useEffect(() => {
+    const isDark = theme === 'dark'
+    stageRef.current?.applyTheme(isDark)
+    rigRef.current?.applyTheme(isDark)
+  }, [theme])
   useEffect(() => {
     if (!isActive) return
     useWorkspaceStore.getState().setSceneRuntimeError(runtimeError)
@@ -62,19 +66,12 @@ export const CustomSceneCanvas: FC<ICustomSceneCanvasProps> = ({
   useEffect(() => {
     const container = containerRef.current; const canvas = canvasRef.current
     if (!container || !canvas || !compiledJs) return
-    const palette = readScenePalette(); const scene = new THREE.Scene(); scene.background = new THREE.Color(palette.bg); sceneRef.current = scene
-    const m = manifestRef.current
+    const isDark = useWorkspaceStore.getState().theme === 'dark'; const m = manifestRef.current
     const camera = new THREE.PerspectiveCamera(42, container.clientWidth / Math.max(1, container.clientHeight), 0.1, 100); camera.position.set(...m.camera.position)
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true }); renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); renderer.setSize(container.clientWidth, container.clientHeight, false)
+    const stage = createStudioStage(canvas, camera, container.clientWidth, container.clientHeight, isDark); stageRef.current = stage
     const controls = new OrbitControls(camera, canvas); controls.enableDamping = true; controls.target.set(...m.camera.target); controls.update()
-    scene.add(new THREE.AmbientLight('#FFFFFF', 0.72)); const keyLight = new THREE.DirectionalLight('#FFFFFF', 0.9); keyLight.position.set(5, 8, 6); scene.add(keyLight)
-    const grid = new THREE.GridHelper(10, 20, palette.gridMajor, palette.gridMinor); scene.add(grid)
-    const rig = buildCustomSceneRig(); rigRef.current = rig; scene.add(rig.group)
-    const syncSize = (): void => {
-      const w = container.clientWidth; const h = container.clientHeight
-      if (w < 2 || h < 2) return
-      camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h, false)
-    }
+    const rig = buildCustomSceneRig(); rigRef.current = rig; stage.scene.add(rig.group)
+    const syncSize = (): void => { stage.resize(container.clientWidth, container.clientHeight) }
     syncSizeRef.current = syncSize; const resizeObserver = new ResizeObserver(syncSize); resizeObserver.observe(container)
 
     const { worker, dispose } = createCustomPhysicsWorker(compiledJs)
@@ -111,12 +108,12 @@ export const CustomSceneCanvas: FC<ICustomSceneCanvasProps> = ({
         if (sig !== lastSig) { lastSig = sig; rig.clearTrails(); isStepping = true; worker.postMessage({ type: 'reset', params }) }
         else { isStepping = true; worker.postMessage({ type: 'step', params, dt: dt * Math.max(0.1, params.speed ?? 1), playing: store.scenePlaying }) }
       }
-      grid.visible = store.sceneElements.grid
+      stage.setGridVisible(store.sceneElements.grid)
       if (lastObs) { rig.applyVisibility(store.sceneElements, store.sceneToggles.showTrajectory ?? true, store.sceneToggles.showVectors ?? true); rig.update(lastObs, simT, store.keepFullTrail, store.trailSeconds) }
-      controls.update(); renderer.render(scene, camera)
+      controls.update(); stage.render()
     }
     rafId = requestAnimationFrame(loop)
-    return () => { cancelAnimationFrame(rafId); resizeObserver.disconnect(); syncSizeRef.current = null; dispose(); controls.dispose(); rig.dispose(); renderer.dispose(); workerRef.current = null; rigRef.current = null; sceneRef.current = null }
+    return () => { cancelAnimationFrame(rafId); resizeObserver.disconnect(); syncSizeRef.current = null; dispose(); controls.dispose(); rig.dispose(); stage.dispose(); workerRef.current = null; rigRef.current = null; stageRef.current = null }
   }, [compiledJs, camKey, canvasRef])
 
   const status = runtimeError ? 'fail' : verification?.status ?? 'warn'

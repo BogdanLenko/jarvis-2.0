@@ -1,5 +1,6 @@
 import { useState, type FC } from 'react'
 import { ChevronDown, ChevronUp } from 'lucide-react'
+import { MathSymbol } from '@/features/lab/inspector/scene'
 import type { IHybrid2dHistoryPoint } from '@/features/lab/scene/hybrid2d/renderer'
 
 export interface IHybrid2dMiniChartsProps {
@@ -30,7 +31,7 @@ const SparkCard: FC<ISparkProps> = ({ label, value, unit, series, secondary, str
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-1 rounded-xl border border-hairline bg-surface px-3 py-2">
       <div className="flex items-center justify-between gap-2 text-xs">
-        <span className="font-medium text-ink-muted">{label}</span>
+        <span className="font-medium text-ink-muted"><MathSymbol text={label} /></span>
         <span className="tabular-mono text-ink">{value} <span className="text-ink-muted">{unit}</span></span>
       </div>
       <svg viewBox="0 0 160 44" className="h-11 w-full overflow-visible" aria-hidden="true">
@@ -66,7 +67,7 @@ export const Hybrid2dMiniCharts: FC<IHybrid2dMiniChartsProps> = ({ history }) =>
         <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
           <SparkCard label="v(t)" value={(last?.speed ?? 0).toFixed(2)} unit="m/s" series={speeds} strokeClass="stroke-slate" />
           <SparkCard label="T(t)" value={(last?.tension ?? 0).toFixed(2)} unit="N" series={tensions} strokeClass="stroke-amber" />
-          <SparkCard label="E_k+E_p" value={((last?.ek ?? 0) + (last?.ep ?? 0)).toFixed(2)} unit="J" series={totals} secondary={eks} strokeClass="stroke-sage" secondaryClass="stroke-teal" />
+          <SparkCard label="E_k + E_p" value={((last?.ek ?? 0) + (last?.ep ?? 0)).toFixed(2)} unit="J" series={totals} secondary={eks} strokeClass="stroke-sage" secondaryClass="stroke-teal" />
         </div>
       )}
     </div>

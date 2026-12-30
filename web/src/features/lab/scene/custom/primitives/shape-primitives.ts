@@ -1,20 +1,9 @@
 import * as THREE from 'three'
 import { parseQuaternion, type ICustomShape } from '@/features/lab/scene/custom/custom-scene-runtime'
+import { createBeveledBox, createBeveledCylinder, isDarkTheme, resolveStudioColor } from '@/features/lab/scene/studio'
 
-const TOKEN_MAP: Record<string, string> = {
-  slate: '--slate', sage: '--sage', coral: '--coral',
-  amber: '--amber', plum: '--plum', teal: '--teal',
-  ink: '--ink', muted: '--ink-muted', surface: '--surface',
-}
-
-export function resolveAccentColor(token?: string): string {
-  const styles = getComputedStyle(document.documentElement)
-  if (token && TOKEN_MAP[token]) {
-    const val = styles.getPropertyValue(TOKEN_MAP[token]!).trim()
-    if (val) return val
-  }
-  if (token && token.startsWith('#')) return token
-  return styles.getPropertyValue('--slate').trim() || '#4D7CA8'
+export function resolveAccentColor(token?: string, isDark = isDarkTheme()): string {
+  return resolveStudioColor(token, isDark)
 }
 
 function buildGeometryKey(shape: ICustomShape): string {
@@ -29,18 +18,18 @@ function buildGeometryKey(shape: ICustomShape): string {
 function buildGeometry(shape: ICustomShape): THREE.BufferGeometry {
   if (shape.kind === 'box') {
     const [w, h, d] = shape.size ?? [0.5, 0.5, 0.5]
-    return new THREE.BoxGeometry(w, h, d)
+    return createBeveledBox(w, h, d)
   }
   if (shape.kind === 'cylinder') {
     const rTop = shape.radiusTop ?? shape.radius ?? 0.2
     const rBot = shape.radiusBottom ?? shape.radius ?? 0.2
-    return new THREE.CylinderGeometry(rTop, rBot, shape.height ?? 1, 24)
+    return createBeveledCylinder(rTop, rBot, shape.height ?? 1)
   }
   if (shape.kind === 'cone') {
-    return new THREE.ConeGeometry(shape.radius ?? 0.25, shape.height ?? 0.8, 24)
+    return new THREE.ConeGeometry(shape.radius ?? 0.25, shape.height ?? 0.8, 28)
   }
   if (shape.kind === 'torus') {
-    return new THREE.TorusGeometry(shape.radius ?? 0.5, shape.tube ?? 0.08, 16, 40)
+    return new THREE.TorusGeometry(shape.radius ?? 0.5, shape.tube ?? 0.08, 18, 48)
   }
   const [w, h] = shape.size ?? [4, 4]
   return new THREE.PlaneGeometry(w, h)
@@ -50,17 +39,31 @@ interface IShapeEntry {
   mesh: THREE.Mesh
   material: THREE.MeshStandardMaterial
   geoKey: string
+  spec: ICustomShape
 }
 
 export interface IShapesLayer {
   group: THREE.Group
   update: (shapes: ICustomShape[]) => void
+  applyTheme: (isDark: boolean) => void
   dispose: () => void
+}
+
+function applyEmissive(mat: THREE.MeshStandardMaterial, shape: ICustomShape, isDark: boolean): void {
+  if (!shape.emissive) {
+    mat.emissive.set('#000000')
+    mat.emissiveIntensity = 0
+    return
+  }
+  const hex = typeof shape.emissive === 'string' ? resolveStudioColor(shape.emissive, isDark) : resolveStudioColor(shape.color, isDark)
+  mat.emissive.set(hex)
+  mat.emissiveIntensity = shape.emissiveIntensity ?? (isDark ? 1.15 : 0.14)
 }
 
 export function createShapesLayer(): IShapesLayer {
   const group = new THREE.Group()
   const entries = new Map<string, IShapeEntry>()
+  let dark = isDarkTheme()
 
   return {
     group,
@@ -74,16 +77,17 @@ export function createShapesLayer(): IShapesLayer {
         if (!entry) {
           const opacity = shape.opacity ?? 1
           const material = new THREE.MeshStandardMaterial({
-            color: resolveAccentColor(shape.color),
-            roughness: shape.roughness ?? 0.45,
-            metalness: shape.metalness ?? 0.25,
+            color: resolveStudioColor(shape.color, dark),
+            roughness: shape.roughness ?? 0.48,
+            metalness: shape.metalness ?? 0.35,
+            envMapIntensity: 0.9,
             transparent: opacity < 0.99,
             opacity,
             wireframe: Boolean(shape.wireframe),
             side: shape.kind === 'plane' ? THREE.DoubleSide : THREE.FrontSide,
           })
           const mesh = new THREE.Mesh(buildGeometry(shape), material)
-          entry = { mesh, material, geoKey }
+          entry = { mesh, material, geoKey, spec: shape }
           entries.set(shape.id, entry)
           group.add(mesh)
         } else if (entry.geoKey !== geoKey) {
@@ -91,6 +95,7 @@ export function createShapesLayer(): IShapesLayer {
           entry.mesh.geometry = buildGeometry(shape)
           entry.geoKey = geoKey
         }
+        entry.spec = shape
         entry.mesh.visible = true
         const [px, py, pz] = shape.pos ?? [0, 0, 0]
         const [rx, ry, rz] = shape.rot ?? [0, 0, 0]
@@ -99,13 +104,23 @@ export function createShapesLayer(): IShapesLayer {
         if (q) entry.mesh.quaternion.set(q[0], q[1], q[2], q[3])
         else entry.mesh.rotation.set(rx, ry, rz, shape.rotOrder ?? 'XYZ')
         const opacity = shape.opacity ?? 1
-        entry.material.color.set(resolveAccentColor(shape.color))
+        entry.material.color.set(resolveStudioColor(shape.color, dark))
+        entry.material.roughness = shape.roughness ?? 0.48
+        entry.material.metalness = shape.metalness ?? 0.35
         entry.material.transparent = opacity < 0.99
         entry.material.opacity = opacity
         entry.material.wireframe = Boolean(shape.wireframe)
+        applyEmissive(entry.material, shape, dark)
       }
       for (const [id, entry] of entries) {
         if (!seen.has(id)) entry.mesh.visible = false
+      }
+    },
+    applyTheme: (isDark) => {
+      dark = isDark
+      for (const entry of entries.values()) {
+        entry.material.color.set(resolveStudioColor(entry.spec.color, dark))
+        applyEmissive(entry.material, entry.spec, dark)
       }
     },
     dispose: () => {

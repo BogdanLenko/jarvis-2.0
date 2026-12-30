@@ -1,5 +1,6 @@
 import type { FC } from 'react'
 import { AlertTriangle, BookOpen, ShieldAlert } from 'lucide-react'
+import { MathSymbol } from '@/features/lab/inspector/scene'
 import type { TForceKind } from '@/features/lab/scene/hybrid2d/renderer'
 import { cn, useT } from '@/lib'
 
@@ -18,7 +19,7 @@ const FORCE_CHIPS: Array<{ kind: TForceKind; label: string }> = [
   { kind: 'gravity', label: 'mg' },
   { kind: 'normal', label: 'N' },
   { kind: 'tension', label: 'T' },
-  { kind: 'friction', label: 'Ffr' },
+  { kind: 'friction', label: 'F_fr' },
 ]
 
 export const Hybrid2dHud: FC<IHybrid2dHudProps> = ({
@@ -50,7 +51,7 @@ export const Hybrid2dHud: FC<IHybrid2dHudProps> = ({
                 visibleForces[ch.kind] ? 'bg-surface-2 text-ink' : 'text-ink-muted opacity-60',
               )}
             >
-              {ch.label}
+              <MathSymbol text={ch.label} />
             </button>
           ))}
         </div>

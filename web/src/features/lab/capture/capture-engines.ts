@@ -7,6 +7,7 @@ import {
   type IBlackburnParams,
 } from '@/features/lab/scene/engine'
 import { computeAutoView2d, drawHybrid2dFrame, type IHybrid2dObservation } from '@/features/lab/scene/hybrid2d/renderer'
+import { createStudioStage } from '@/features/lab/scene/studio'
 import type { TSceneElementId } from '@/store'
 
 const ALL_ELEMENTS: Record<TSceneElementId, boolean> = {
@@ -46,13 +47,14 @@ async function importPhysicsModule<TObs>(compiledJs: string): Promise<{ mod: IPh
 }
 
 function setupThree(canvas: HTMLCanvasElement, bundle: ICaptureBundle) {
-  const palette = readScenePalette(); const scene = new THREE.Scene(); scene.background = new THREE.Color(palette.bg)
+  const isDark = bundle.theme === 'dark'
+  document.documentElement.dataset.theme = isDark ? 'dark' : 'light'
+  const palette = readScenePalette(isDark)
   const camera = new THREE.PerspectiveCamera(42, bundle.width / Math.max(1, bundle.height), 0.1, 100)
-  camera.position.set(...(bundle.camera?.position ?? bundle.manifest.camera.position)); camera.lookAt(...(bundle.camera?.target ?? bundle.manifest.camera.target))
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true }); renderer.setPixelRatio(1); renderer.setSize(bundle.width, bundle.height, false)
-  scene.add(new THREE.AmbientLight('#FFFFFF', 0.72)); const keyLight = new THREE.DirectionalLight('#FFFFFF', 0.9); keyLight.position.set(5, 8, 6); scene.add(keyLight)
-  scene.add(new THREE.GridHelper(10, 20, palette.gridMajor, palette.gridMinor))
-  return { palette, scene, camera, renderer }
+  camera.position.set(...(bundle.camera?.position ?? bundle.manifest.camera.position))
+  camera.lookAt(...(bundle.camera?.target ?? bundle.manifest.camera.target))
+  const stage = createStudioStage(canvas, camera, bundle.width, bundle.height, isDark)
+  return { palette, stage, camera }
 }
 
 function warmupSteps(atSec: number, stepFn: (dt: number) => void): number {
@@ -95,8 +97,8 @@ export async function bootCaptureDriver(canvas: HTMLCanvasElement, bundle: ICapt
     if (!bundle.compiledJs) throw new Error('Missing compiled physics.ts')
     const { mod, revoke } = await importPhysicsModule<ICustomObservation>(bundle.compiledJs)
     const substeps = Math.max(1, Math.min(8, mod.meta?.substeps ?? 3))
-    const { scene, camera, renderer } = setupThree(canvas, bundle)
-    const rig = buildCustomSceneRig(); rig.applyVisibility(ALL_ELEMENTS, true, true); scene.add(rig.group)
+    const { stage } = setupThree(canvas, bundle)
+    const rig = buildCustomSceneRig(); rig.applyVisibility(ALL_ELEMENTS, true, true); stage.scene.add(rig.group)
     let state = mod.init!(params)
     const stepOnce = (dt: number): void => { const h = dt / substeps; for (let i = 0; i < substeps; i++) state = mod.step!(state, params, h) }
     let simT = warmupSteps(bundle.atSec, stepOnce)
@@ -105,26 +107,26 @@ export async function bootCaptureDriver(canvas: HTMLCanvasElement, bundle: ICapt
       driver: {
         advance: (dt: number) => {
           if (dt > 0) { stepOnce(dt); simT += dt }
-          rig.update(mod.observe!(state, params), simT, true, 60); renderer.render(scene, camera)
+          rig.update(mod.observe!(state, params), simT, true, 60); stage.render()
           return canvas.toDataURL('image/png')
         },
         info: () => ({ width: bundle.width, height: bundle.height, simT }),
       },
-      dispose: () => { rig.dispose(); renderer.dispose(); revoke() },
+      dispose: () => { rig.dispose(); stage.dispose(); revoke() },
     }
   }
 
   const bp: IBlackburnParams = { ratio: params.ratio ?? 1.5, speed: params.speed ?? 1, damping: params.damping ?? 0.005, gravity: params.gravity ?? 9.81, noise: params.noise ?? 0, mass: params.mass ?? 1.2, phase: params.phase ?? 45 }
-  const { palette, scene, camera, renderer } = setupThree(canvas, bundle)
-  const rig = buildBlackburnRig(palette); rig.applyVisibility(ALL_ELEMENTS, true, true); scene.add(rig.group)
+  const { palette, stage } = setupThree(canvas, bundle)
+  const rig = buildBlackburnRig(palette); rig.applyVisibility(ALL_ELEMENTS, true, true); stage.scene.add(rig.group)
   let state = createInitialBlackburnState(bp)
   const stepOnce = (dt: number): void => { for (let i = 0; i < 3; i++) state = stepBlackburnRk4(state, bp, dt / 3) }
   warmupSteps(bundle.atSec, stepOnce)
   return {
     driver: {
-      advance: (dt: number) => { if (dt > 0) stepOnce(dt); rig.update(sampleBlackburn(state, bp), state.t, true, 60, bp.ratio < 1); renderer.render(scene, camera); return canvas.toDataURL('image/png') },
+      advance: (dt: number) => { if (dt > 0) stepOnce(dt); rig.update(sampleBlackburn(state, bp), state.t, true, 60, bp.ratio < 1); stage.render(); return canvas.toDataURL('image/png') },
       info: () => ({ width: bundle.width, height: bundle.height, simT: state.t }),
     },
-    dispose: () => { renderer.dispose() },
+    dispose: () => { rig.dispose(); stage.dispose() },
   }
 }

@@ -37,6 +37,7 @@ export interface ICustomBody {
   id: string; x: number; y: number; z: number
   vx?: number; vy?: number; vz?: number; mass?: number; radius?: number; color?: string; trail?: boolean
   rot?: [number, number, number]; rotOrder?: TEulerOrder; quat?: TQuaternionInput; quaternion?: TQuaternionInput
+  emissive?: string | boolean; emissiveIntensity?: number
 }
 export interface ICustomLink {
   id?: string; from: [number, number, number]; to: [number, number, number]
@@ -50,6 +51,7 @@ export interface ICustomShape {
   size?: [number, number, number]; radius?: number; radiusTop?: number; radiusBottom?: number
   height?: number; tube?: number; from?: [number, number, number]; to?: [number, number, number]
   coils?: number; color?: string; opacity?: number; wireframe?: boolean; metalness?: number; roughness?: number
+  emissive?: string | boolean; emissiveIntensity?: number
 }
 export interface ICustomSurface {
   id: string; gridX: number; gridZ: number; xRange: [number, number]; zRange: [number, number]

@@ -36,6 +36,20 @@
   font-variant-numeric: tabular-nums;
 }
 
+.math-sub {
+  font-size: 0.74em;
+  line-height: 0;
+  vertical-align: -0.22em;
+  margin-left: 0.04em;
+}
+
+.math-sup {
+  font-size: 0.74em;
+  line-height: 0;
+  vertical-align: 0.42em;
+  margin-left: 0.04em;
+}
+
 .shadow-soft {
   box-shadow: var(--shadow-soft);
 }
