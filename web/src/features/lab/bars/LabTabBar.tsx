@@ -1,5 +1,6 @@
 import type { FC } from 'react'
 import { Activity, BookOpen, Box, FileText, X, Zap } from 'lucide-react'
+import { TruncatedText } from '@/components/ui'
 import { cn } from '@/lib'
 import type { ILabTab } from '@/store'
 
@@ -32,7 +33,7 @@ export const LabTabBar: FC<ILabTabBarProps> = ({ tabs, activeId, onSelect, onClo
               className="flex items-center gap-2 max-w-xs"
             >
               <Icon size={16} aria-hidden="true" className={cn(tab.kind === 'scene' ? 'text-slate' : tab.kind === 'plot' ? 'text-teal' : tab.kind === 'circuit' ? 'text-amber' : tab.kind === 'logic' ? 'text-plum' : 'text-ink-muted')} />
-              <span className="truncate">{tab.title}</span>
+              <TruncatedText>{tab.title}</TruncatedText>
             </button>
             <button
               type="button"

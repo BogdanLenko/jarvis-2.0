@@ -55,33 +55,34 @@ RUN useradd -m -u 10001 -s /bin/bash jarvis \
 FROM oven/bun:1-debian AS deps-backend
 WORKDIR /app
 COPY package.json bun.lock ./
-RUN bun install --frozen-lockfile
+RUN bun install --frozen-lockfile && chmod -R a+rX /app/node_modules
 
 FROM deps-backend AS build-backend
 COPY tsconfig.json ./
 COPY src ./src
-RUN bun run build
+RUN bun run build && chmod -R a+rX /app/dist
 
 FROM oven/bun:1-debian AS build-web
 WORKDIR /app
-COPY web/package.json web/bun.lock* ./web/
-RUN bun install --cwd web --frozen-lockfile || bun install --cwd web
-COPY web ./web
-RUN bun run --cwd web build
+COPY web/package.json web/bun.lock ./web/
+RUN bun install --cwd web --frozen-lockfile
+COPY web/index.html web/tsconfig.json web/vite.config.ts ./web/
+COPY web/src ./web/src
+RUN bun run --cwd web build && chmod -R a+rX /app/web/dist
 
 FROM base AS runtime
 WORKDIR /app
 
-# Copy layers owned by root:root (read-only for non-root jarvis) for maximum cache reuse and sandbox protection
+# Copy layers ordered least-changing -> most-changing with permissions already set (no giant overlayfs chmod copy-up)
 COPY --from=deps-backend /app/node_modules ./node_modules
 COPY package.json tsconfig.json ./
 COPY migrations ./migrations
 COPY docker/entrypoint.sh ./docker/entrypoint.sh
+RUN chmod 755 /app/docker/entrypoint.sh
 COPY .opencode ./.opencode
 COPY --from=build-backend /app/dist ./dist
-COPY --from=build-web /app/web/dist ./web/dist
 COPY src ./src
-RUN chmod -R a+rX /app && chmod +x /app/docker/entrypoint.sh
+COPY --from=build-web /app/web/dist ./web/dist
 
 USER jarvis
 ENV NODE_ENV=production

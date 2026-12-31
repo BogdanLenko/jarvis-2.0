@@ -19,12 +19,22 @@ export interface IStudioStage {
 function buildStudioGrid(major: string, minor: string): THREE.GridHelper {
   const grid = new THREE.GridHelper(16, 32, major, minor)
   const mats = Array.isArray(grid.material) ? grid.material : [grid.material]
-  for (const mat of mats) {
-    mat.transparent = true
-    mat.opacity = 0.42
-    mat.depthWrite = false
-  }
+  for (const mat of mats) { mat.transparent = true; mat.opacity = 0.42; mat.depthWrite = false }
   return grid
+}
+
+function buildStudioBackdropTexture(centerHex: string, edgeHex: string): THREE.CanvasTexture {
+  const size = 512; const canvas = document.createElement('canvas')
+  canvas.width = size; canvas.height = size
+  const ctx = canvas.getContext('2d')
+  if (ctx) {
+    const grad = ctx.createRadialGradient(size * 0.5, size * 0.46, size * 0.04, size * 0.5, size * 0.5, size * 0.68)
+    grad.addColorStop(0, centerHex); grad.addColorStop(1, edgeHex)
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, size, size)
+  }
+  const tex = new THREE.CanvasTexture(canvas)
+  tex.colorSpace = THREE.SRGBColorSpace
+  return tex
 }
 
 export interface IStudioStageOptions { headlessCapture?: boolean }
@@ -35,50 +45,39 @@ export function createStudioStage(canvas: HTMLCanvasElement, camera: THREE.Persp
   let dark = initialIsDark
   const palette = readStudioPalette(dark)
 
+  let bgTexture = buildStudioBackdropTexture(palette.bgCenter, palette.bgEdge)
   const scene = new THREE.Scene()
-  scene.background = new THREE.Color(palette.bg)
-  scene.fog = new THREE.Fog(palette.bg, 14, 34)
+  scene.background = bgTexture
+  scene.fog = new THREE.Fog(palette.bgEdge, 14, 34)
 
-  const renderer = new THREE.WebGLRenderer({
-    canvas,
-    antialias: true,
-    preserveDrawingBuffer: true,
-  })
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true })
   renderer.setPixelRatio(isHeadless ? 1 : Math.min(window.devicePixelRatio || 1, 2))
   renderer.setSize(safeW, safeH, false)
   renderer.outputColorSpace = THREE.SRGBColorSpace
   renderer.toneMapping = THREE.ACESFilmicToneMapping
-  renderer.toneMappingExposure = dark ? 1.12 : 1.04
+  renderer.toneMappingExposure = dark ? 1.02 : 1.04
 
   const pmrem = new THREE.PMREMGenerator(renderer)
   const roomEnv = new RoomEnvironment()
   const envTarget = pmrem.fromScene(roomEnv, 0.04)
-  roomEnv.dispose()
-  pmrem.dispose()
+  roomEnv.dispose(); pmrem.dispose()
   scene.environment = envTarget.texture
-  scene.environmentIntensity = dark ? 0.65 : 0.72
+  scene.environmentIntensity = dark ? 0.56 : 0.72
 
   const hemiLight = new THREE.HemisphereLight('#F7FAFF', dark ? '#1A1F29' : '#E6E3DC', dark ? 0.58 : 0.85)
-  const keyLight = new THREE.DirectionalLight('#FFF7EB', dark ? 1.25 : 1.15)
+  const keyLight = new THREE.DirectionalLight('#FFF7EB', dark ? 1.04 : 1.15)
   keyLight.position.set(5, 9, 6)
-  const rimLight = new THREE.DirectionalLight('#C8DDFF', dark ? 0.85 : 0.55)
+  const rimLight = new THREE.DirectionalLight('#C8DDFF', dark ? 0.72 : 0.55)
   rimLight.position.set(-6, 5, -7)
   scene.add(hemiLight, keyLight, rimLight)
 
   let grid = buildStudioGrid(palette.gridMajor, palette.gridMinor)
   scene.add(grid)
 
-  const rt = isHeadless ? null : new THREE.WebGLRenderTarget(safeW, safeH, {
-    type: THREE.HalfFloatType,
-    samples: 4,
-  })
+  const rt = isHeadless ? null : new THREE.WebGLRenderTarget(safeW, safeH, { type: THREE.HalfFloatType, samples: 4 })
   const composer = rt ? new EffectComposer(renderer, rt) : null
-  const bloomPass = composer ? new UnrealBloomPass(new THREE.Vector2(safeW, safeH), 0.32, 0.42, 0.92) : null
-  if (composer && bloomPass) {
-    composer.addPass(new RenderPass(scene, camera))
-    composer.addPass(bloomPass)
-    composer.addPass(new OutputPass())
-  }
+  const bloomPass = composer ? new UnrealBloomPass(new THREE.Vector2(safeW, safeH), 0.14, 0.30, 1.08) : null
+  if (composer && bloomPass) { composer.addPass(new RenderPass(scene, camera)); composer.addPass(bloomPass); composer.addPass(new OutputPass()) }
 
   const rebuildGrid = (isDark: boolean): void => {
     const isVisible = grid.visible
@@ -101,14 +100,16 @@ export function createStudioStage(canvas: HTMLCanvasElement, camera: THREE.Persp
     applyTheme: (isDark) => {
       dark = isDark
       const next = readStudioPalette(dark)
-      scene.background = new THREE.Color(next.bg)
-      scene.fog = new THREE.Fog(next.bg, 14, 34)
-      renderer.toneMappingExposure = dark ? 1.12 : 1.04
-      scene.environmentIntensity = dark ? 0.65 : 0.72
+      bgTexture.dispose()
+      bgTexture = buildStudioBackdropTexture(next.bgCenter, next.bgEdge)
+      scene.background = bgTexture
+      scene.fog = new THREE.Fog(next.bgEdge, 14, 34)
+      renderer.toneMappingExposure = dark ? 1.02 : 1.04
+      scene.environmentIntensity = dark ? 0.56 : 0.72
       hemiLight.groundColor.set(dark ? '#1A1F29' : '#E6E3DC')
       hemiLight.intensity = dark ? 0.58 : 0.85
-      keyLight.intensity = dark ? 1.25 : 1.15
-      rimLight.intensity = dark ? 0.85 : 0.55
+      keyLight.intensity = dark ? 1.04 : 1.15
+      rimLight.intensity = dark ? 0.72 : 0.55
       rebuildGrid(dark)
     },
     resize: (nextW, nextH) => {
@@ -127,6 +128,7 @@ export function createStudioStage(canvas: HTMLCanvasElement, camera: THREE.Persp
       grid.geometry.dispose()
       const mats = Array.isArray(grid.material) ? grid.material : [grid.material]
       for (const mat of mats) mat.dispose()
+      bgTexture.dispose()
       composer?.dispose()
       rt?.dispose()
       envTarget.dispose()

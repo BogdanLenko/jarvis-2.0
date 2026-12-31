@@ -1,5 +1,6 @@
 :root {
   --bg: #F4F4F1;
+  --viewport-center: #F9F9F6;
   --surface: #FFFFFF;
   --surface-2: #EEEEEA;
   --ink: #191B1F;
@@ -29,7 +30,8 @@
 }
 
 html[data-theme="dark"] {
-  --bg: #101216;
+  --bg: #13161C;
+  --viewport-center: #1B202A;
   --surface: #181B21;
   --surface-2: #21252E;
   --ink: #F0F2F5;

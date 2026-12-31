@@ -3,6 +3,7 @@ import {
   Activity, Box, ChevronDown, ChevronRight, FileCode2, FileSpreadsheet,
   FileText, Folder, Image as ImageIcon, Film, MoreHorizontal, Zap,
 } from 'lucide-react'
+import { TruncatedText } from '@/components/ui'
 import { canDropInto, DRAG_PATH_MIME, type IFileClipboard } from '@/features/lab/sidebar/menu'
 import { cn } from '@/lib'
 import type { IHubFileNode } from '@/store'
@@ -115,7 +116,7 @@ export const FileTreeItem: FC<IFileTreeItemProps> = (props) => {
         ) : (
           <button type="button" onClick={(event) => { event.stopPropagation(); if (isFolder) setIsExpanded((prev) => !prev); else onOpen(node) }} className="flex h-full min-w-0 flex-1 items-center gap-2 text-left">
             <Icon size={16} aria-hidden="true" className={cn('shrink-0', node.kind === 'scene' && 'text-slate', node.kind === 'plot' && 'text-teal', (node.kind === 'folder' || node.kind === 'circuit') && 'text-amber', node.kind === 'file' && 'text-ink-muted')} />
-            <span className="truncate">{node.name}</span>
+            <TruncatedText>{node.name}</TruncatedText>
           </button>
         )}
         {!isRenaming && (

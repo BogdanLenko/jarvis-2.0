@@ -1,5 +1,6 @@
 import type { FC, CSSProperties } from 'react'
 import { MathSymbol, formatDisplayUnit } from '@/components/MathSymbol'
+import { TruncatedText } from '@/components/ui/feedback/TruncatedText'
 import { cn } from '@/lib'
 
 export interface ISliderControlProps {
@@ -15,11 +16,8 @@ export interface ISliderControlProps {
 
 const ACCENT_MAP: Record<string, string> = {
   slate: 'var(--slate)',
-  sage: 'var(--sage)',
-  coral: 'var(--coral)',
-  amber: 'var(--amber)',
-  plum: 'var(--plum)',
   teal: 'var(--teal)',
+  cyan: 'var(--teal)',
 }
 
 export const SliderControl: FC<ISliderControlProps> = ({
@@ -43,7 +41,7 @@ export const SliderControl: FC<ISliderControlProps> = ({
   return (
     <label className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-2 text-sm">
-        <span className="text-ink-secondary truncate"><MathSymbol text={label} /></span>
+        <TruncatedText className="text-ink-secondary"><MathSymbol text={label} /></TruncatedText>
         <span className="tabular-mono text-ink shrink-0">
           {value.toFixed(decimals)}
           {displayUnit && (

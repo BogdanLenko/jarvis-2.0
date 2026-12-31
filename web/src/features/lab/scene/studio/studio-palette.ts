@@ -1,5 +1,7 @@
 export interface IStudioPalette {
   bg: string
+  bgCenter: string
+  bgEdge: string
   gridMajor: string
   gridMinor: string
   frame: string
@@ -17,6 +19,8 @@ export interface IStudioPalette {
 
 const LIGHT_PALETTE: IStudioPalette = {
   bg: '#F4F4F1',
+  bgCenter: '#FAFAF7',
+  bgEdge: '#ECECE6',
   gridMajor: '#CFCFC7',
   gridMinor: '#E2E2DA',
   frame: '#9BA3AE',
@@ -33,9 +37,11 @@ const LIGHT_PALETTE: IStudioPalette = {
 }
 
 const DARK_PALETTE: IStudioPalette = {
-  bg: '#101216',
-  gridMajor: '#2A313E',
-  gridMinor: '#1B202A',
+  bg: '#21252C',
+  bgCenter: '#282D37',
+  bgEdge: '#21252C',
+  gridMajor: '#303846',
+  gridMinor: '#242A36',
   frame: '#7D8796',
   stringColor: '#9AA3B2',
   bob: '#5B93CF',

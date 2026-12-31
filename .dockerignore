@@ -17,3 +17,10 @@ workspaces-test
 *.log
 tmp
 .DS_Store
+tests
+docs
+promo
+.agents
+skills-lock.json
+*.md
+.opencode-test*

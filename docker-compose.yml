@@ -39,7 +39,7 @@ services:
 
   jarvis:
     image: jarvis-2:latest
-    build: .
+    pull_policy: never
     command: ["bot"]
     depends_on:
       opencode:

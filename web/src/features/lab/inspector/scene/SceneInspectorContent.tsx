@@ -1,11 +1,13 @@
 import { useState, type FC } from 'react'
 import { Eraser, Film } from 'lucide-react'
-import { Button, CollapsibleSection, MathSymbol, SliderControl, ToggleControl, formatDisplayUnit } from '@/components/ui'
+import { Button, CollapsibleSection, MathSymbol, SliderControl, ToggleControl, TruncatedText, formatDisplayUnit } from '@/components/ui'
 import { buildTelemetryRows } from '@/features/lab/inspector/scene/scene-telemetry'
 import { SceneVideoExportPanel } from '@/features/lab/inspector/scene/SceneVideoExportPanel'
 import type { IVideoExportOptions } from '@/features/lab/scene/scene-export'
 import { useT } from '@/lib'
 import { SCENE_ELEMENT_ITEMS, useWorkspaceStore } from '@/store'
+
+const TIME_PARAM_RE = /^(speed|time.?speed|time.?scale|rate|dt|fps)$/i
 
 const EL_KEY_MAP = {
   grid: 'el.grid', frame: 'el.frame', strings: 'el.strings', knot: 'el.knot',
@@ -59,7 +61,7 @@ export const SceneInspectorContent: FC<ISceneInspectorContentProps> = ({
     <div className="flex flex-col">
       <CollapsibleSection title={t('lab.parameters')} defaultOpen badge={String(manifest.params.length)}>
         {manifest.params.map((spec) => (
-          <SliderControl key={spec.id} label={spec.label} value={params[spec.id] ?? spec.value} min={spec.min} max={spec.max} step={spec.step} unit={spec.unit} accent={spec.accent} onChange={(value) => setSceneParam(spec.id, value)} />
+          <SliderControl key={spec.id} label={spec.label} value={params[spec.id] ?? spec.value} min={spec.min} max={spec.max} step={spec.step} unit={spec.unit} accent={TIME_PARAM_RE.test(spec.id) || spec.accent === 'teal' ? 'teal' : 'slate'} onChange={(value) => setSceneParam(spec.id, value)} />
         ))}
       </CollapsibleSection>
 
@@ -69,7 +71,7 @@ export const SceneInspectorContent: FC<ISceneInspectorContentProps> = ({
             const unit = formatDisplayUnit(item.unit)
             return (
               <div key={item.id} className="flex items-center justify-between gap-1.5 rounded-xl bg-surface-2 px-3 py-2 text-xs">
-                <span className="truncate tabular-mono text-ink-muted"><MathSymbol text={item.label} /></span>
+                <TruncatedText className="tabular-mono text-ink-muted"><MathSymbol text={item.label} /></TruncatedText>
                 <span className="shrink-0 tabular-mono text-ink">
                   {item.value}
                   {unit && <span className="ml-1 text-ink-muted"><MathSymbol text={unit} /></span>}

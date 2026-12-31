@@ -55,18 +55,18 @@ export const CircuitInspectorContent: FC = () => {
           )}
           {selected.kind === 'voltage_source' && (
             <>
-              <SliderControl label="V" value={selected.voltage ?? 9} min={1} max={24} step={0.5} unit="V" accent="coral" onChange={(v) => updateComponent(selected.id, { voltage: v })} />
-              <SliderControl label="Freq" value={selected.freqHz ?? 0} min={0} max={50} step={1} unit="Hz" accent="slate" onChange={(v) => updateComponent(selected.id, { freqHz: v })} />
+              <SliderControl label="V" value={selected.voltage ?? 9} min={1} max={24} step={0.5} unit="V" accent="slate" onChange={(v) => updateComponent(selected.id, { voltage: v })} />
+              <SliderControl label="Freq" value={selected.freqHz ?? 0} min={0} max={50} step={1} unit="Hz" accent="teal" onChange={(v) => updateComponent(selected.id, { freqHz: v })} />
             </>
           )}
           {(selected.kind === 'resistor' || selected.kind === 'lamp' || selected.kind === 'buzzer') && (
-            <SliderControl label="R" value={selected.resistance ?? 100} min={5} max={1000} step={5} unit="Ω" accent="amber" onChange={(v) => updateComponent(selected.id, { resistance: v })} />
+            <SliderControl label="R" value={selected.resistance ?? 100} min={5} max={1000} step={5} unit="Ω" accent="slate" onChange={(v) => updateComponent(selected.id, { resistance: v })} />
           )}
           {selected.kind === 'capacitor' && (
-            <SliderControl label="C" value={(selected.capacitance ?? 0.001) * 1000} min={0.1} max={10} step={0.1} unit="mF" accent="teal" onChange={(v) => updateComponent(selected.id, { capacitance: v / 1000 })} />
+            <SliderControl label="C" value={(selected.capacitance ?? 0.001) * 1000} min={0.1} max={10} step={0.1} unit="mF" accent="slate" onChange={(v) => updateComponent(selected.id, { capacitance: v / 1000 })} />
           )}
           {selected.kind === 'inductor' && (
-            <SliderControl label="L" value={(selected.inductance ?? 0.1) * 1000} min={10} max={500} step={10} unit="mH" accent="plum" onChange={(v) => updateComponent(selected.id, { inductance: v / 1000 })} />
+            <SliderControl label="L" value={(selected.inductance ?? 0.1) * 1000} min={10} max={500} step={10} unit="mH" accent="slate" onChange={(v) => updateComponent(selected.id, { inductance: v / 1000 })} />
           )}
           {selected.kind !== 'ground' && (
             <Button size="sm" variant="danger" onClick={() => removeComponent(selected.id)} className="w-full">

@@ -1,6 +1,6 @@
 import type { FC } from 'react'
 import { CheckSquare, Layers, Trash2, Trophy } from 'lucide-react'
-import { Badge } from '@/components/ui'
+import { Badge, TruncatedText } from '@/components/ui'
 import type { IStudyDeckItem } from '@/features/study/types'
 import { useT } from '@/lib'
 
@@ -32,7 +32,7 @@ export const StudyDeckCard: FC<IStudyDeckCardProps> = ({
       <button type="button" onClick={onOpen} className="flex flex-col gap-3 text-left">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <h3 className="truncate text-base font-semibold text-ink">{deck.name}</h3>
+            <h3 className="text-base font-semibold text-ink"><TruncatedText>{deck.name}</TruncatedText></h3>
             {deck.description && <p className="mt-1 line-clamp-2 text-xs text-ink-muted">{deck.description}</p>}
           </div>
           {dueCount > 0 && <Badge tone="amber">{dueCount} {t('study.dueNow')}</Badge>}

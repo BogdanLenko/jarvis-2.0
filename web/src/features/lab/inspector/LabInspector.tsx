@@ -1,6 +1,6 @@
 import type { FC } from 'react'
 import { PanelRightClose } from 'lucide-react'
-import { CollapsibleSection } from '@/components/ui'
+import { CollapsibleSection, TruncatedText } from '@/components/ui'
 import { CircuitInspectorContent } from '@/features/lab/inspector/CircuitInspectorContent'
 import { PlotInspectorContent } from '@/features/lab/inspector/PlotInspectorContent'
 import { SceneInspectorContent } from '@/features/lab/inspector/scene'
@@ -51,11 +51,11 @@ export const LabInspector: FC<ILabInspectorProps> = ({
             <div className="flex flex-col gap-2 text-sm">
               <div className="flex justify-between gap-2">
                 <span className="text-ink-muted">{t('lab.propName')}</span>
-                <span className="truncate text-ink">{activeTab.title}</span>
+                <TruncatedText className="text-ink">{activeTab.title}</TruncatedText>
               </div>
               <div className="flex justify-between gap-2">
                 <span className="text-ink-muted">{t('lab.propPath')}</span>
-                <span className="truncate tabular-mono text-xs text-ink-secondary">{activeTab.path}</span>
+                <TruncatedText className="tabular-mono text-xs text-ink-secondary">{activeTab.path}</TruncatedText>
               </div>
               <div className="flex justify-between gap-2">
                 <span className="text-ink-muted">{t('lab.propFormat')}</span>

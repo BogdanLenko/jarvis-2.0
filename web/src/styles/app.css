@@ -178,6 +178,8 @@
 @keyframes viewIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes panelIn { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: translateX(0); } }
 @keyframes panelRightIn { from { opacity: 0; transform: translateX(6px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes truncateRevealIn { from { opacity: 0; transform: scale(0.95) translateY(1px); } to { opacity: 1; transform: scale(1.01) translateY(-1px); } }
+@keyframes truncateRevealOut { from { opacity: 1; transform: scale(1.01) translateY(-1px); } to { opacity: 0; transform: scale(0.96) translateY(1px); } }
 
 .anim-fade-in { animation: fadeIn 120ms var(--ease-editorial) both; }
 .anim-fade-out { animation: fadeOut 110ms var(--ease-editorial) both; }
@@ -188,6 +190,26 @@
 .anim-panel-in { animation: panelIn 130ms var(--ease-editorial) both; }
 .anim-panel-right-in { animation: panelRightIn 130ms var(--ease-editorial) both; }
 
+.truncate-reveal-pill {
+  position: fixed;
+  z-index: 80;
+  pointer-events: none;
+  max-width: min(440px, calc(100vw - 24px));
+  padding: 4px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--hairline-strong);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: blur(14px) saturate(135%);
+  -webkit-backdrop-filter: blur(14px) saturate(135%);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22), 0 0 0 1px var(--slate-soft);
+  color: var(--ink);
+  white-space: normal;
+  word-break: break-word;
+  line-height: 1.35;
+}
+.truncate-reveal-enter { animation: truncateRevealIn 180ms var(--ease-editorial) both; }
+.truncate-reveal-exit { animation: truncateRevealOut 150ms var(--ease-editorial) both; }
+
 @media (prefers-reduced-motion: reduce) {
   .collapse-body,
   .flip-card,
@@ -195,7 +217,8 @@
     transition: none;
   }
   .anim-fade-in, .anim-fade-out, .anim-modal-in, .anim-modal-out,
-  .anim-pop-in, .anim-view-in, .anim-panel-in, .anim-panel-right-in {
+  .anim-pop-in, .anim-view-in, .anim-panel-in, .anim-panel-right-in,
+  .truncate-reveal-enter, .truncate-reveal-exit {
     animation: none;
   }
 }

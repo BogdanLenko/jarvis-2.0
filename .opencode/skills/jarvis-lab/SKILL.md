@@ -62,7 +62,8 @@ All workspace projects live under `<workspacesDir>/hub/projects/<slug>/` (`proje
    - **REQUIRED `manifest.json` schema (`params[]` AND `metrics[]`):** just like you choose the scene's sliders in `params[]` (with SI `"unit"` and `"resetsTrajectory": true | false`), you **MUST** explicitly choose the 3–8 most physically relevant live variables for *this specific scene* in `metrics[]`:
      ```json
      "params": [
-       { "id": "k", "label": "Spring constant k", "min": 1, "max": 40, "step": 1, "value": 10, "unit": "N/m", "resetsTrajectory": true }
+       { "id": "k", "label": "Spring constant k", "min": 1, "max": 40, "step": 1, "value": 10, "unit": "N/m", "accent": "slate", "resetsTrajectory": true },
+       { "id": "speed", "label": "Time speed", "min": 0.2, "max": 2.5, "step": 0.1, "value": 1.0, "unit": "×", "accent": "teal", "resetsTrajectory": false }
      ],
      "metrics": [
        { "id": "t", "label": "t", "unit": "s", "precision": 2 },
@@ -73,7 +74,7 @@ All workspace projects live under `<workspacesDir>/hub/projects/<slug>/` (`proje
        { "id": "vy", "label": "v_y", "unit": "m/s", "precision": 2 }
      ]
      ```
-     Examples of good scene-specific choices: Newton's Cradle (`t, E, ek, ep, p, theta1, impacts`), Kepler orbit (`t, E, L, r, v, ecc`), Spring (`t, E, ek, ep, y, vy, tension`). Do NOT copy Blackburn pendulum variables (`L_x`, `L_z`, `θ_max`) into unrelated scenes! Every `id` in `manifest.metrics[]` (except `t` and derived `E` when `ek`+`ep` exist) **must** be returned as a finite number from `observe().metrics` — `verify-scene` emits **`WARN`** if `metrics[]` is omitted and **`FAIL`** if any declared `id` is missing from `observe().metrics`.
+     Keep `params[].accent` restrained (no rainbow): `"slate"` (default for physical parameters) and `"teal"` only for time/playback speed. Examples of good scene-specific choices: Newton's Cradle (`t, E, ek, ep, p, theta1, impacts`), Kepler orbit (`t, E, L, r, v, ecc`), Spring (`t, E, ek, ep, y, vy, tension`). Do NOT copy Blackburn pendulum variables (`L_x`, `L_z`, `θ_max`) into unrelated scenes! Every `id` in `manifest.metrics[]` (except `t` and derived `E` when `ek`+`ep` exist) **must** be returned as a finite number from `observe().metrics` — `verify-scene` emits **`WARN`** if `metrics[]` is omitted and **`FAIL`** if any declared `id` is missing from `observe().metrics`.
    - **If exit code != 0 or any check is `FAIL`, fix `physics.ts` and re-run until `0 FAIL`.**
 5. **Report verified numbers to Telegram:** include the exact `SHA-256` prefix, `PASS/WARN/FAIL` counts, key `expected vs actual` metrics, and any applicability warnings (e.g. linear approximation breaking above `15°`).
 

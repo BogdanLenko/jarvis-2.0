@@ -7,13 +7,14 @@ export interface IDraw2dOptions {
 }
 
 interface IPalette {
-  bg: string; surface: string; surface2: string; ink: string; inkSec: string; inkMuted: string
+  bg: string; viewportCenter: string; surface: string; surface2: string; ink: string; inkSec: string; inkMuted: string
   hairline: string; hairlineStrong: string; slate: string; sage: string; coral: string; amber: string; plum: string; teal: string
 }
 
 function readPalette(): IPalette {
   const s = getComputedStyle(document.documentElement); const g = (v: string) => s.getPropertyValue(v).trim()
-  return { bg: g('--bg'), surface: g('--surface'), surface2: g('--surface-2'), ink: g('--ink'), inkSec: g('--ink-secondary'), inkMuted: g('--ink-muted'), hairline: g('--hairline'), hairlineStrong: g('--hairline-strong'), slate: g('--slate'), sage: g('--sage'), coral: g('--coral'), amber: g('--amber'), plum: g('--plum'), teal: g('--teal') }
+  const bg = g('--bg')
+  return { bg, viewportCenter: g('--viewport-center') || bg, surface: g('--surface'), surface2: g('--surface-2'), ink: g('--ink'), inkSec: g('--ink-secondary'), inkMuted: g('--ink-muted'), hairline: g('--hairline'), hairlineStrong: g('--hairline-strong'), slate: g('--slate'), sage: g('--sage'), coral: g('--coral'), amber: g('--amber'), plum: g('--plum'), teal: g('--teal') }
 }
 const accentColor = (p: IPalette, name?: string): string => name === 'sage' ? p.sage : name === 'coral' ? p.coral : name === 'amber' ? p.amber : name === 'plum' ? p.plum : name === 'teal' ? p.teal : p.slate
 const forceColor = (p: IPalette, kind: TForceKind): string => kind === 'gravity' ? p.coral : kind === 'normal' ? p.sage : kind === 'tension' ? p.amber : kind === 'friction' ? p.plum : kind === 'spring' ? p.teal : p.slate
@@ -130,7 +131,9 @@ function drawForce(ctx: CanvasRenderingContext2D, f: IHybrid2dForceVec, toSx: (x
 
 export function drawHybrid2dFrame(ctx: CanvasRenderingContext2D, w: number, h: number, view: IView2d, obs: IHybrid2dObservation, opts: IDraw2dOptions): void {
   const p = readPalette(); const toSx = (x: number) => w * 0.5 + (x - view.cx) * view.scale; const toSy = (y: number) => h * 0.5 - (y - view.cy) * view.scale
-  ctx.fillStyle = p.bg; ctx.fillRect(0, 0, w, h); if (opts.showGrid) drawGrid(ctx, w, h, view, toSx, toSy, p)
+  const grad = ctx.createRadialGradient(w * 0.5, h * 0.46, Math.min(w, h) * 0.04, w * 0.5, h * 0.5, Math.max(w, h) * 0.68)
+  grad.addColorStop(0, p.viewportCenter); grad.addColorStop(1, p.bg)
+  ctx.fillStyle = grad; ctx.fillRect(0, 0, w, h); if (opts.showGrid) drawGrid(ctx, w, h, view, toSx, toSy, p)
   if (opts.showTrail) for (const [id, tr] of opts.trails) { if (tr.length < 2) continue; ctx.strokeStyle = accentColor(p, obs.bodies.find((b) => b.id === id)?.color); ctx.globalAlpha = 0.55; ctx.lineWidth = 1.75; ctx.beginPath(); ctx.moveTo(toSx(tr[0]![0]), toSy(tr[0]![1])); for (let i = 1; i < tr.length; i++) ctx.lineTo(toSx(tr[i]![0]), toSy(tr[i]![1])); ctx.stroke(); ctx.globalAlpha = 1 }
   for (const b of obs.bodies) if (b.shape === 'plane' || b.shape === 'wedge') drawBody(ctx, b, toSx, toSy, view.scale, p)
   for (const c of obs.constraints ?? []) drawConstraint(ctx, c, toSx, toSy, view.scale, p)

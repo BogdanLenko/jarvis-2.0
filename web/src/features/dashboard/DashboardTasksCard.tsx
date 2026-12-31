@@ -1,6 +1,6 @@
 import { useState, type FC } from 'react'
 import { Check, Clock, Trash2 } from 'lucide-react'
-import { Badge, Button } from '@/components/ui'
+import { Badge, Button, TruncatedText } from '@/components/ui'
 import { DashboardTaskForm } from '@/features/dashboard/cards'
 import { cn, useT } from '@/lib'
 
@@ -65,9 +65,9 @@ export const DashboardTasksCard: FC<IDashboardTasksCardProps> = ({
                   <Check size={14} aria-hidden="true" />
                 </button>
                 <div className="min-w-0 flex-1">
-                  <div className={cn('truncate text-sm font-medium text-ink', isDone && 'line-through text-ink-muted')}>
+                  <TruncatedText className={cn('text-sm font-medium text-ink', isDone && 'line-through text-ink-muted')}>
                     {task.title}
-                  </div>
+                  </TruncatedText>
                   <div className="mt-1 flex flex-wrap items-center gap-1">
                     <Badge tone={task.mode === 'agent' ? 'plum' : 'neutral'}>
                       {task.mode === 'agent' ? t('dash.modeAgent') : t('dash.modeReminder')}

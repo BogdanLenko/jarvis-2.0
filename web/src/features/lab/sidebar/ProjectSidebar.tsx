@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FC } from 'react'
 import { ArrowLeft, ClipboardPaste, FolderPlus, PanelLeftClose, Upload } from 'lucide-react'
+import { TruncatedText } from '@/components/ui'
 import { FileTreeItem } from '@/features/lab/sidebar/FileTreeItem'
 import { canDropInto, DRAG_PATH_MIME, FileContextMenu, getParentFolder, type IContextMenuState, type IFileClipboard } from '@/features/lab/sidebar/menu'
 import { ProjectList } from '@/features/lab/sidebar/ProjectList'
@@ -79,7 +80,7 @@ export const ProjectSidebar: FC<IProjectSidebarProps> = (props) => {
               </button>
             </div>
             <div className="flex items-center justify-between gap-1">
-              <span className="truncate text-sm font-semibold text-ink">{currentProject?.name ?? activeProject}</span>
+              <TruncatedText className="text-sm font-semibold text-ink">{currentProject?.name ?? activeProject}</TruncatedText>
               <div className="flex items-center gap-1 shrink-0">
                 {clipboard && (
                   <button type="button" onClick={() => void handlePaste('')} aria-label="Вставить в корень" className="flex h-8 w-8 items-center justify-center rounded-lg text-slate hover:bg-slate-soft">

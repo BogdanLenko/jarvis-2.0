@@ -1,5 +1,6 @@
 import { useState, type FC } from 'react'
 import { FolderPlus, MoreHorizontal, Plus } from 'lucide-react'
+import { TruncatedText } from '@/components/ui'
 import { ProjectContextMenu, type IProjectContextMenuState } from '@/features/lab/sidebar/menu'
 import { cn, useT } from '@/lib'
 import type { IHubProject } from '@/store'
@@ -92,10 +93,10 @@ export const ProjectList: FC<IProjectListProps> = ({ projects, activeSlug, onSel
               ) : (
                 <button type="button" onClick={() => onSelect(project.slug)} className="flex min-w-0 flex-1 flex-col gap-1 px-1 text-left">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="truncate text-sm font-medium">{project.name}</span>
+                    <TruncatedText className="text-sm font-medium">{project.name}</TruncatedText>
                     <span className="shrink-0 text-xs tabular-mono text-ink-muted">{project.fileCount}</span>
                   </div>
-                  {project.description && <span className="truncate text-xs text-ink-muted">{project.description}</span>}
+                  {project.description && <TruncatedText className="text-xs text-ink-muted">{project.description}</TruncatedText>}
                 </button>
               )}
               {!isRenaming && (
