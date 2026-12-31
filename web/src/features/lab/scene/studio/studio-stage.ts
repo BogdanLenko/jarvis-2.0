@@ -16,11 +16,37 @@ export interface IStudioStage {
   dispose: () => void
 }
 
-function buildStudioGrid(major: string, minor: string): THREE.GridHelper {
-  const grid = new THREE.GridHelper(16, 32, major, minor)
-  const mats = Array.isArray(grid.material) ? grid.material : [grid.material]
-  for (const mat of mats) { mat.transparent = true; mat.opacity = 0.42; mat.depthWrite = false }
-  return grid
+const GRID_VERT = 'varying vec3 vPos; void main() { vec4 wp = modelMatrix * vec4(position, 1.0); vPos = wp.xyz; gl_Position = projectionMatrix * viewMatrix * wp; }'
+const GRID_FRAG = `
+uniform vec3 uMajor; uniform vec3 uMinor; uniform float uOpacity; varying vec3 vPos;
+float gridLine(vec2 p, float step) {
+  vec2 c = p / step; vec2 g = abs(fract(c - 0.5) - 0.5) / max(fwidth(c), vec2(1e-4));
+  return 1.0 - clamp(min(g.x, g.y), 0.0, 1.0);
+}
+void main() {
+  float minor = gridLine(vPos.xz, 0.5); float major = gridLine(vPos.xz, 2.0);
+  float fade = 1.0 - smoothstep(3.5, 11.5, length(vPos.xz));
+  float line = max(minor * 0.62, major);
+  float alpha = line * fade * uOpacity;
+  if (alpha < 0.004) discard;
+  gl_FragColor = vec4(mix(uMinor, uMajor, major), alpha);
+}`
+
+function buildStudioGrid(major: string, minor: string, isDark: boolean): { mesh: THREE.Mesh; mat: THREE.ShaderMaterial } {
+  const geo = new THREE.PlaneGeometry(24, 24)
+  const mat = new THREE.ShaderMaterial({
+    vertexShader: GRID_VERT,
+    fragmentShader: GRID_FRAG,
+    uniforms: {
+      uMajor: { value: new THREE.Color(major) },
+      uMinor: { value: new THREE.Color(minor) },
+      uOpacity: { value: isDark ? 0.42 : 0.52 },
+    },
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
+  })
+  const mesh = new THREE.Mesh(geo, mat)
+  mesh.rotation.x = -Math.PI / 2; mesh.position.y = -0.001
+  return { mesh, mat }
 }
 
 function buildStudioBackdropTexture(centerHex: string, edgeHex: string): THREE.CanvasTexture {
@@ -48,7 +74,7 @@ export function createStudioStage(canvas: HTMLCanvasElement, camera: THREE.Persp
   let bgTexture = buildStudioBackdropTexture(palette.bgCenter, palette.bgEdge)
   const scene = new THREE.Scene()
   scene.background = bgTexture
-  scene.fog = new THREE.Fog(palette.bgEdge, 14, 34)
+  scene.fog = new THREE.Fog(palette.bgEdge, 12, 30)
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true })
   renderer.setPixelRatio(isHeadless ? 1 : Math.min(window.devicePixelRatio || 1, 2))
@@ -64,53 +90,42 @@ export function createStudioStage(canvas: HTMLCanvasElement, camera: THREE.Persp
   scene.environment = envTarget.texture
   scene.environmentIntensity = dark ? 0.56 : 0.72
 
-  const hemiLight = new THREE.HemisphereLight('#F7FAFF', dark ? '#1A1F29' : '#E6E3DC', dark ? 0.58 : 0.85)
+  const hemiLight = new THREE.HemisphereLight('#F7FAFF', dark ? '#14161C' : '#E6E3DC', dark ? 0.58 : 0.85)
   const keyLight = new THREE.DirectionalLight('#FFF7EB', dark ? 1.04 : 1.15)
   keyLight.position.set(5, 9, 6)
   const rimLight = new THREE.DirectionalLight('#C8DDFF', dark ? 0.72 : 0.55)
   rimLight.position.set(-6, 5, -7)
   scene.add(hemiLight, keyLight, rimLight)
 
-  let grid = buildStudioGrid(palette.gridMajor, palette.gridMinor)
-  scene.add(grid)
+  const grid = buildStudioGrid(palette.gridMajor, palette.gridMinor, dark)
+  scene.add(grid.mesh)
 
   const rt = isHeadless ? null : new THREE.WebGLRenderTarget(safeW, safeH, { type: THREE.HalfFloatType, samples: 4 })
   const composer = rt ? new EffectComposer(renderer, rt) : null
   const bloomPass = composer ? new UnrealBloomPass(new THREE.Vector2(safeW, safeH), 0.14, 0.30, 1.08) : null
   if (composer && bloomPass) { composer.addPass(new RenderPass(scene, camera)); composer.addPass(bloomPass); composer.addPass(new OutputPass()) }
 
-  const rebuildGrid = (isDark: boolean): void => {
-    const isVisible = grid.visible
-    scene.remove(grid)
-    grid.geometry.dispose()
-    const mats = Array.isArray(grid.material) ? grid.material : [grid.material]
-    for (const mat of mats) mat.dispose()
-    const next = readStudioPalette(isDark)
-    grid = buildStudioGrid(next.gridMajor, next.gridMinor)
-    grid.visible = isVisible
-    scene.add(grid)
+  const updateGridTheme = (isDark: boolean, next: ReturnType<typeof readStudioPalette>): void => {
+    grid.mat.uniforms.uMajor!.value.set(next.gridMajor); grid.mat.uniforms.uMinor!.value.set(next.gridMinor)
+    grid.mat.uniforms.uOpacity!.value = isDark ? 0.42 : 0.52
   }
-
   return {
-    scene,
-    renderer,
-    setGridVisible: (visible) => {
-      grid.visible = visible
-    },
+    scene, renderer,
+    setGridVisible: (visible) => { grid.mesh.visible = visible },
     applyTheme: (isDark) => {
       dark = isDark
       const next = readStudioPalette(dark)
       bgTexture.dispose()
       bgTexture = buildStudioBackdropTexture(next.bgCenter, next.bgEdge)
       scene.background = bgTexture
-      scene.fog = new THREE.Fog(next.bgEdge, 14, 34)
+      scene.fog = new THREE.Fog(next.bgEdge, 12, 30)
       renderer.toneMappingExposure = dark ? 1.02 : 1.04
       scene.environmentIntensity = dark ? 0.56 : 0.72
-      hemiLight.groundColor.set(dark ? '#1A1F29' : '#E6E3DC')
+      hemiLight.groundColor.set(dark ? '#14161C' : '#E6E3DC')
       hemiLight.intensity = dark ? 0.58 : 0.85
       keyLight.intensity = dark ? 1.04 : 1.15
       rimLight.intensity = dark ? 0.72 : 0.55
-      rebuildGrid(dark)
+      updateGridTheme(dark, next)
     },
     resize: (nextW, nextH) => {
       if (nextW < 2 || nextH < 2) return
@@ -125,14 +140,9 @@ export function createStudioStage(canvas: HTMLCanvasElement, camera: THREE.Persp
       else renderer.render(scene, camera)
     },
     dispose: () => {
-      grid.geometry.dispose()
-      const mats = Array.isArray(grid.material) ? grid.material : [grid.material]
-      for (const mat of mats) mat.dispose()
+      grid.mesh.geometry.dispose(); grid.mat.dispose()
       bgTexture.dispose()
-      composer?.dispose()
-      rt?.dispose()
-      envTarget.dispose()
-      renderer.dispose()
+      composer?.dispose(); rt?.dispose(); envTarget.dispose(); renderer.dispose()
     },
   }
 }

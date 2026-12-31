@@ -21,8 +21,8 @@ const LIGHT_PALETTE: IStudioPalette = {
   bg: '#F4F4F1',
   bgCenter: '#FAFAF7',
   bgEdge: '#ECECE6',
-  gridMajor: '#CFCFC7',
-  gridMinor: '#E2E2DA',
+  gridMajor: '#C2C6CE',
+  gridMinor: '#D8DBE0',
   frame: '#9BA3AE',
   stringColor: '#5B6270',
   bob: '#3B6FA8',
@@ -37,11 +37,11 @@ const LIGHT_PALETTE: IStudioPalette = {
 }
 
 const DARK_PALETTE: IStudioPalette = {
-  bg: '#21252C',
-  bgCenter: '#282D37',
-  bgEdge: '#21252C',
-  gridMajor: '#303846',
-  gridMinor: '#242A36',
+  bg: '#181A1F',
+  bgCenter: '#1E2026',
+  bgEdge: '#181A1F',
+  gridMajor: '#384050',
+  gridMinor: '#2B313D',
   frame: '#7D8796',
   stringColor: '#9AA3B2',
   bob: '#5B93CF',

@@ -30,8 +30,8 @@
 }
 
 html[data-theme="dark"] {
-  --bg: #13161C;
-  --viewport-center: #1B202A;
+  --bg: #0D0F14;
+  --viewport-center: #12151B;
   --surface: #181B21;
   --surface-2: #21252E;
   --ink: #F0F2F5;
