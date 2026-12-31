@@ -519,4 +519,72 @@ describe('OpenCodeBridge', () => {
     expect(retryInterrupted).toEqual([])
     expect(retryResult).toEqual({ sessionId: 'sess-long', status: 'succeeded', text: 'Recovered reply' })
   })
+
+  test('retries transient ECONNREFUSED on prompt and wait, fails immediately on non-transient errors', async () => {
+    const store = new MemoryThreadStore()
+    const thread = await store.insert({
+      botId: 55,
+      chatId: 77,
+      messageThreadId: 23,
+      kind: 'dynamic',
+      title: 'Reconnect test',
+      profile: 'dynamic',
+      workspacePath: '/w/55/77/23',
+      opencodeSessionId: 'sess-reconn',
+      shouldRename: false,
+    })
+
+    let promptAttempts = 0
+    let waitAttempts = 0
+    const baseClient = createFakeClient({
+      onWait: async () => {
+        waitAttempts += 1
+        if (waitAttempts === 1) throw new Error('Transport: ECONNREFUSED: Unable to connect. Is the computer able to access the url?')
+      },
+      pages: [
+        {
+          data: [
+            { id: 'msg-idle', type: 'idle', time: { created: 4 }, outcome: 'succeeded' },
+            { id: 'msg-asst', type: 'assistant', time: { created: 3 }, agent: 'build', model: { id: 'm', providerID: 'p' }, content: [{ type: 'text', text: 'Back online' }] },
+            { id: 'msg-user-2', type: 'user', time: { created: 2 }, text: 'hi' },
+          ],
+          next: null,
+        },
+      ],
+    })
+    const origPrompt = baseClient.session.prompt
+    baseClient.session.prompt = async (input) => {
+      promptAttempts += 1
+      if (promptAttempts <= 2) throw new Error('Transport: ECONNREFUSED: Unable to connect. Is the computer able to access the url?')
+      return origPrompt(input)
+    }
+
+    const bridge = new OpenCodeBridge({
+      client: baseClient,
+      store,
+      config: { baseUrl: 'http://127.0.0.1:4097', timeoutMs: 5_000, reconnectMs: 10 },
+      retryBaseDelayMs: 5,
+      systemInstructions: 'Be concise.',
+    })
+    const result = await bridge.runPrompt({ thread: { ...thread }, text: 'hi' })
+    expect(promptAttempts).toBe(3)
+    expect(waitAttempts).toBe(2)
+    expect(result).toEqual({ sessionId: 'sess-reconn', status: 'succeeded', text: 'Back online' })
+
+    let fatalAttempts = 0
+    const fatalClient = createFakeClient()
+    fatalClient.session.prompt = async () => {
+      fatalAttempts += 1
+      throw new Error('HTTP 400: Invalid model schema')
+    }
+    const fatalBridge = new OpenCodeBridge({
+      client: fatalClient,
+      store,
+      config: { baseUrl: 'http://127.0.0.1:4097', timeoutMs: 5_000, reconnectMs: 10 },
+      retryBaseDelayMs: 5,
+      systemInstructions: 'Be concise.',
+    })
+    await expect(fatalBridge.runPrompt({ thread: { ...thread }, text: 'bad' })).rejects.toThrow('HTTP 400')
+    expect(fatalAttempts).toBe(1)
+  })
 })

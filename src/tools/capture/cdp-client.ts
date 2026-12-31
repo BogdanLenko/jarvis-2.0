@@ -65,16 +65,39 @@ export async function launchHeadlessChromium(url: string, width: number, height:
     binary, '--headless=new', '--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage',
     '--disable-gpu-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-webgl',
     '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--hide-scrollbars', '--mute-audio',
+    '--renderer-process-limit=1', '--disable-extensions', '--disable-background-networking',
+    '--js-flags=--max-old-space-size=512',
     '--remote-debugging-port=0', `--window-size=${width},${height}`, url,
   ], { stdout: 'ignore', stderr: 'pipe' })
+  const killHard = (): void => { try { proc.kill('SIGKILL') } catch { /* ignore */ } }
+  const onSignal = (): void => { killHard() }
+  process.once('SIGINT', onSignal)
+  process.once('SIGTERM', onSignal)
+  const cleanupSignals = (): void => {
+    process.removeListener('SIGINT', onSignal)
+    process.removeListener('SIGTERM', onSignal)
+  }
 
-  const port = await waitForDevToolsPort(proc.stderr)
-  const wsUrl = await fetchPageWsUrl(port)
+  let port: number; let wsUrl: string
+  try {
+    port = await waitForDevToolsPort(proc.stderr)
+    wsUrl = await fetchPageWsUrl(port)
+  } catch (err) {
+    cleanupSignals()
+    killHard()
+    await proc.exited.catch(() => 0)
+    throw err
+  }
   const ws = new WebSocket(wsUrl)
   await new Promise<void>((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error('CDP WebSocket connect timeout')), 8_000)
     ws.addEventListener('open', () => { clearTimeout(timer); resolve() }, { once: true })
     ws.addEventListener('error', () => { clearTimeout(timer); reject(new Error('CDP WebSocket error')) }, { once: true })
+  }).catch(async (err) => {
+    cleanupSignals()
+    killHard()
+    await proc.exited.catch(() => 0)
+    throw err
   })
 
   let nextId = 1
@@ -111,11 +134,13 @@ export async function launchHeadlessChromium(url: string, width: number, height:
       return res?.result?.value as T
     },
     close: async () => {
+      cleanupSignals()
       for (const slot of pending.values()) { clearTimeout(slot.timer); slot.reject(new Error('CDP closed')) }
       pending.clear()
       try { ws.close() } catch { /* ignore */ }
-      try { proc.kill() } catch { /* ignore */ }
-      await proc.exited.catch(() => 0)
+      try { proc.kill('SIGTERM') } catch { /* ignore */ }
+      const exited = await Promise.race([proc.exited.then(() => true).catch(() => true), new Promise<boolean>((r) => setTimeout(() => r(false), 300))])
+      if (!exited) { killHard(); await proc.exited.catch(() => 0) }
     },
   }
 }

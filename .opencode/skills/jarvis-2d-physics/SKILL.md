@@ -73,7 +73,7 @@ Use inline confirmation buttons when appropriate (`Подтвердить деф
 
 ### Step 3 — Generate `manifest.json`, `scene-passport.json`, and `physics2d.ts`
 Save inside `<workspacesDir>/hub/projects/<slug>/<name>.scene/`:
-- `manifest.json` with `"engine": "hybrid2d"`, SI `"unit"` on every parameter, and explicit `"resetsTrajectory": true | false`.
+- `manifest.json` with `"engine": "hybrid2d"`, SI `"unit"` and explicit `"resetsTrajectory": true | false` on every parameter, **AND required `"metrics": [...]`** declaring the 3–8 most relevant live 2D variables (e.g. `t, E, ek, ep, T, a, v, x`), matching the exact finite keys emitted by `observe().metrics`. `verify-scene` warns if `metrics[]` is omitted and **FAILs** if any declared `id` is missing from `observe().metrics`. The Hub renders strictly those variables and never fabricates zeros.
 - `scene-passport.json` with **zero unresolved `null`** values on active body masses or rope/rod lengths.
 - `physics2d.ts` (pure TypeScript — zero DOM/FS/network/env imports):
   - **Event-driven hybrid stepper:**
@@ -110,7 +110,8 @@ The read-only verifier enforces:
 
 Never modify or bypass `verify-worker`. Once `0 FAIL`, report `SHA-256` prefix, key `expected vs actual` metrics, and open via `.ui-command.json` + `[Открыть в Studio](tg-hub:<project>/<name>.scene)`.
 
-## Photo & Video Export
-- Render PNG snapshot or MP4 video of any `hybrid2d` scene directly (do not ask the user to open Hub):
+## Photo & Video Export (ONLY On Explicit User Request)
+- **DO NOT run `capture-scene` unprompted** after creating or editing a `hybrid2d` scene. Stop after `verify-scene` + `.ui-command.json` + Studio deep-link.
+- **ONLY** when the user explicitly asks for a photo, screenshot (PNG), preview image, or video (MP4), render it directly:
   `bun run --cwd /app capture-scene <absSceneDir> --mode png|mp4 --out <projectDir>/output/<name>.png|mp4 --mirror <topicWorkspace>/exports/<name>.png|mp4 [--at 1.5 --duration 5 --fps 30 --theme light|dark --param k=v]`
 - Deliver PNG via `![Caption](exports/<name>.png)` and MP4 via `[Видео](tg-file:exports/<name>.mp4)`.

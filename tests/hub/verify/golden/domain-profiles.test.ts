@@ -8,10 +8,10 @@ import { parseQuaternion } from '../../../../web/src/features/lab/scene/custom/c
 let tempRoot = ''
 afterEach(async () => { if (tempRoot) { await rm(tempRoot, { recursive: true, force: true }); tempRoot = '' } })
 
-async function verifyPair(name: string, params: Array<Record<string, unknown>>, code: string) {
+async function verifyPair(name: string, params: Array<Record<string, unknown>>, code: string, metrics: Array<{ id: string }>) {
   tempRoot = await mkdtemp(join(tmpdir(), 'jarvis-dom-'))
   const dir = join(tempRoot, name); await mkdir(dir, { recursive: true })
-  await writeFile(join(dir, 'manifest.json'), JSON.stringify({ id: name, title: name, description: 'd', engine: 'custom', params, toggles: [], camera: { position: [4, 4, 4], target: [0, 0, 0] }, durationSec: 10 }))
+  await writeFile(join(dir, 'manifest.json'), JSON.stringify({ id: name, title: name, description: 'd', engine: 'custom', params, toggles: [], metrics, camera: { position: [4, 4, 4], target: [0, 0, 0] }, durationSec: 10 }))
   await writeFile(join(dir, 'physics.ts'), code)
   return verifySceneBundle(dir)
 }
@@ -94,43 +94,43 @@ export const invariants = [{ label: 'Initial norm = 1', expected: '1.000', run: 
 
 describe('Layer 2 domain profiles: Golden + Mutant pairs', () => {
   it('orbital: passes Kepler golden orbit and catches 1/r^2.15 mutant via LRL', async () => {
-    const passRep = await verifyPair('kepler.scene', ORBITAL_PARAMS, ORBITAL_CODE)
+    const passRep = await verifyPair('kepler.scene', ORBITAL_PARAMS, ORBITAL_CODE, [{ id: 't' }, { id: 'E' }, { id: 'ek' }, { id: 'ep' }])
     expect(passRep.status).toBe('pass')
     expect(passRep.checks.find((c) => c.id === 'orbital-angmom')?.severity).toBe('pass')
     expect(passRep.checks.find((c) => c.id === 'orbital-lrl')?.severity).toBe('pass')
     expect(passRep.checks.find((c) => c.id === 'spatial-rotation')?.severity).toBe('pass')
-    const failRep = await verifyPair('kepler-mut.scene', ORBITAL_PARAMS, ORBITAL_CODE.replace('r * r * r', 'Math.pow(r, 3.15)'))
+    const failRep = await verifyPair('kepler-mut.scene', ORBITAL_PARAMS, ORBITAL_CODE.replace('r * r * r', 'Math.pow(r, 3.15)'), [{ id: 't' }, { id: 'ek' }, { id: 'ep' }])
     expect(failRep.checks.find((c) => c.id === 'orbital-lrl')?.severity).toBe('fail')
   })
 
   it('em: passes cyclotron helix (E=0) and catches parallel force mutant', async () => {
-    const passRep = await verifyPair('em.scene', EM_PARAMS, EM_CODE)
+    const passRep = await verifyPair('em.scene', EM_PARAMS, EM_CODE, [{ id: 't' }, { id: 'ek' }, { id: 'ep' }])
     expect(passRep.status).toBe('pass')
     expect(passRep.checks.find((c) => c.id === 'em-zero-work')?.severity).toBe('pass')
-    const failRep = await verifyPair('em-mut.scene', EM_PARAMS, EM_CODE.replace('ay: 0', 'ay: 0.5'))
+    const failRep = await verifyPair('em-mut.scene', EM_PARAMS, EM_CODE.replace('ay: 0', 'ay: 0.5'), [{ id: 't' }, { id: 'ek' }, { id: 'ep' }])
     expect(failRep.checks.find((c) => c.id === 'em-zero-work')?.severity).toBe('fail')
   })
 
   it('rigid_body: passes torque-free Euler top and catches drifting q & missing 0.5', async () => {
-    const passRep = await verifyPair('top.scene', RIGID_PARAMS, RIGID_CODE)
+    const passRep = await verifyPair('top.scene', RIGID_PARAMS, RIGID_CODE, [{ id: 't' }, { id: 'ek' }, { id: 'Lx' }, { id: 'Ly' }, { id: 'Lz' }, { id: 'qNorm' }])
     expect(passRep.status).toBe('pass')
     expect(passRep.checks.find((c) => c.id === 'rigid-quat-norm')?.severity).toBe('pass')
     expect(passRep.checks.find((c) => c.id === 'rigid-angmom')?.severity).toBe('pass')
     expect(passRep.checks.find((c) => c.id === 'rigid-ek')?.severity).toBe('pass')
     const mut = RIGID_CODE.replace('qw: raw.qw / qn, qx: raw.qx / qn, qy: raw.qy / qn, qz: raw.qz / qn', 'qw: raw.qw * 1.002, qx: raw.qx, qy: raw.qy, qz: raw.qz').replace('const ek = 0.5 * (', 'const ek = (')
-    const failRep = await verifyPair('top-mut.scene', RIGID_PARAMS, mut)
+    const failRep = await verifyPair('top-mut.scene', RIGID_PARAMS, mut, [{ id: 't' }, { id: 'ek' }, { id: 'qNorm' }])
     expect(failRep.checks.find((c) => c.id === 'rigid-quat-norm')?.severity).toBe('fail')
     expect(failRep.checks.find((c) => c.id === 'rigid-ek')?.severity).toBe('fail')
   })
 
   it('quantum: passes unitary Rabi system and catches decay & Heisenberg violation', async () => {
-    const passRep = await verifyPair('q.scene', QUANTUM_PARAMS, QUANTUM_CODE)
+    const passRep = await verifyPair('q.scene', QUANTUM_PARAMS, QUANTUM_CODE, [{ id: 't' }, { id: 'norm' }, { id: 'expectH' }])
     expect(passRep.status).toBe('pass')
     expect(passRep.checks.find((c) => c.id === 'quantum-unitarity')?.severity).toBe('pass')
     expect(passRep.checks.find((c) => c.id === 'quantum-energy')?.severity).toBe('pass')
     expect(passRep.checks.find((c) => c.id === 'quantum-heisenberg')?.severity).toBe('pass')
     const mut = QUANTUM_CODE.replace('re: [s.re[0]! +', 're: [0.995 * (s.re[0]! +').replace('s.re[1]! + (dt / 6) * (k1.dre[1]! + 2 * k2.dre[1]! + 2 * k3.dre[1]! + k4.dre[1]!)]', 's.re[1]! + (dt / 6) * (k1.dre[1]! + 2 * k2.dre[1]! + 2 * k3.dre[1]! + k4.dre[1]!))]').replace('dp: 0.6 * p.hbar', 'dp: 0.2 * p.hbar')
-    const failRep = await verifyPair('q-mut.scene', QUANTUM_PARAMS, mut)
+    const failRep = await verifyPair('q-mut.scene', QUANTUM_PARAMS, mut, [{ id: 't' }, { id: 'norm' }, { id: 'expectH' }])
     expect(failRep.checks.find((c) => c.id === 'quantum-unitarity')?.severity).toBe('fail')
     expect(failRep.checks.find((c) => c.id === 'quantum-heisenberg')?.severity).toBe('fail')
   })

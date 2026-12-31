@@ -35,7 +35,8 @@ description: Fast one-command recipes for everyday file and media conversions us
 - **Video → smooth GIF:**
   `ffmpeg -y -i in.mp4 -vf "fps=12,scale=640:-1:flags=lanczos" exports/out.gif`
 
-## Generating Scene Photos & Videos (ALREADY INSTALLED — ACT DIRECTLY)
+## Generating Scene Photos & Videos (ONLY On Explicit User Request)
+- **NEVER run `capture-scene` unprompted** after creating/editing a scene — only when the user explicitly asks for a photo, screenshot, PNG, preview image, or video/MP4.
 - **3D/2D Hub scene (`*.scene`) → PNG snapshot or MP4 video:**
   ```bash
   bun run --cwd /app capture-scene <absSceneDir> --mode png --out <projectDir>/output/<name>.png --mirror exports/<name>.png [--at 2.5 --theme light|dark --cam x,y,z --target x,y,z --param k=v]

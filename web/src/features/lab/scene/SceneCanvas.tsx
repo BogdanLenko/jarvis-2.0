@@ -99,7 +99,15 @@ export const SceneCanvas: FC<ISceneCanvasProps> = ({ tab, isActive, manifest, ca
       if (now - lastTelemetryPush > 100) {
         lastTelemetryPush = now; const nextRegime = evaluateBlackburnRegime(peakAngleRef.current, 0)
         setRegime((prev) => (prev.level !== nextRegime.level || Math.abs(prev.maxAngleDeg - nextRegime.maxAngleDeg) > 0.2 ? nextRegime : prev))
-        store.setSceneTelemetry({ t: stateRef.current.t, x: sample.x, z: sample.z, vx: sample.vx, vy: sample.vy, vz: sample.vz, ek: sample.ek, ep: sample.ep, lx: sample.lx, lz: sample.lz, maxAngleDeg: nextRegime.maxAngleDeg })
+        store.setSceneTelemetry({
+          t: stateRef.current.t,
+          metrics: {
+            E: sample.ek + sample.ep, x: sample.x, z: sample.z,
+            vx: sample.vx, vy: sample.vy, vz: sample.vz,
+            maxAngleDeg: nextRegime.maxAngleDeg, ek: sample.ek, ep: sample.ep,
+            lx: sample.lx, lz: sample.lz,
+          },
+        })
       }
       controls.update(); stage.render()
     }

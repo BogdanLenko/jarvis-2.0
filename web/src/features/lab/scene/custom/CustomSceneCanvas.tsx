@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type FC } from 'react'
 import { AlertTriangle, BookOpen, ShieldAlert } from 'lucide-react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
+import { extractFiniteMetrics } from '@/features/lab/inspector/scene'
 import { buildCustomSceneRig } from '@/features/lab/scene/custom/custom-scene-builder'
 import { createCustomPhysicsWorker, type ICustomObservation, type ICustomWorkerMeta, type IVerificationReport, type TCustomWorkerOutput } from '@/features/lab/scene/custom/custom-scene-runtime'
 import { ScenePlayerBar } from '@/features/lab/scene/ScenePlayerBar'
@@ -91,8 +92,7 @@ export const CustomSceneCanvas: FC<ICustomSceneCanvasProps> = ({
         const now = performance.now()
         if (isActiveRef.current && now - lastPush > 120) {
           lastPush = now; if (msg.obs.regime) setRegime(msg.obs.regime)
-          const b0 = msg.obs.bodies[0]
-          useWorkspaceStore.getState().setSceneTelemetry({ t: simT, x: b0?.x ?? 0, z: b0?.z ?? 0, vx: b0?.vx ?? 0, vy: b0?.vy ?? 0, vz: b0?.vz ?? 0, ek: msg.obs.metrics.ek ?? msg.obs.metrics.E_k ?? 0, ep: msg.obs.metrics.ep ?? msg.obs.metrics.E_p ?? 0, lx: msg.obs.metrics.lx ?? 0, lz: msg.obs.metrics.lz ?? 0, maxAngleDeg: msg.obs.metrics.maxAngleDeg ?? 0 })
+          useWorkspaceStore.getState().setSceneTelemetry({ t: simT, metrics: extractFiniteMetrics(msg.obs.metrics) })
         }
       } else if (msg.type === 'error') { isStepping = false; setRuntimeError(msg.message) }
     }

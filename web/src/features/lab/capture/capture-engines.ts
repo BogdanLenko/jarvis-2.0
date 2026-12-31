@@ -53,7 +53,7 @@ function setupThree(canvas: HTMLCanvasElement, bundle: ICaptureBundle) {
   const camera = new THREE.PerspectiveCamera(42, bundle.width / Math.max(1, bundle.height), 0.1, 100)
   camera.position.set(...(bundle.camera?.position ?? bundle.manifest.camera.position))
   camera.lookAt(...(bundle.camera?.target ?? bundle.manifest.camera.target))
-  const stage = createStudioStage(canvas, camera, bundle.width, bundle.height, isDark)
+  const stage = createStudioStage(canvas, camera, bundle.width, bundle.height, isDark, { headlessCapture: true })
   return { palette, stage, camera }
 }
 

@@ -1,4 +1,9 @@
-export { createOpenCodeClient } from '@/opencode/client/create-opencode-client'
+export {
+  createOpenCodeClient,
+  isTransientTransportError,
+  withTransientRetry,
+  type ITransientRetryOptions,
+} from '@/opencode/client/create-opencode-client'
 export { validateAttachments } from '@/opencode/client/attachments'
 export type {
   IOpenCodeAttachment,

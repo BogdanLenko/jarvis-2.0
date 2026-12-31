@@ -8,6 +8,7 @@ export {
   type IHubProject,
   type ILabTab,
   type ISceneManifest,
+  type ISceneMetricSpec,
   type ISceneParamSpec,
   type ISceneTelemetry,
   type ISceneToggleSpec,

@@ -68,6 +68,13 @@ export interface ISceneToggleSpec {
   value: boolean
 }
 
+export interface ISceneMetricSpec {
+  id: string
+  label?: string
+  unit?: string
+  precision?: number
+}
+
 export interface ISceneManifest {
   id: string
   title: string
@@ -76,6 +83,7 @@ export interface ISceneManifest {
   view2d?: { xRange: [number, number]; yRange: [number, number] }
   params: ISceneParamSpec[]
   toggles: ISceneToggleSpec[]
+  metrics?: ISceneMetricSpec[]
   camera: { position: [number, number, number]; target: [number, number, number] }
   durationSec: number
 }
@@ -98,5 +106,6 @@ export const DEFAULT_SCENE_ELEMENTS: Record<TSceneElementId, boolean> = {
 }
 
 export interface ISceneTelemetry {
-  t: number; x: number; z: number; vx: number; vy: number; vz: number; ek: number; ep: number; lx: number; lz: number; maxAngleDeg: number
+  t: number
+  metrics: Record<string, number>
 }

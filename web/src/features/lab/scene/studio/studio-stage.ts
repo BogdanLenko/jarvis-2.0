@@ -27,15 +27,11 @@ function buildStudioGrid(major: string, minor: string): THREE.GridHelper {
   return grid
 }
 
-export function createStudioStage(
-  canvas: HTMLCanvasElement,
-  camera: THREE.PerspectiveCamera,
-  width: number,
-  height: number,
-  initialIsDark: boolean,
-): IStudioStage {
+export interface IStudioStageOptions { headlessCapture?: boolean }
+export function createStudioStage(canvas: HTMLCanvasElement, camera: THREE.PerspectiveCamera, width: number, height: number, initialIsDark: boolean, options?: IStudioStageOptions): IStudioStage {
   const safeW = Math.max(2, width)
   const safeH = Math.max(2, height)
+  const isHeadless = Boolean(options?.headlessCapture)
   let dark = initialIsDark
   const palette = readStudioPalette(dark)
 
@@ -48,7 +44,7 @@ export function createStudioStage(
     antialias: true,
     preserveDrawingBuffer: true,
   })
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+  renderer.setPixelRatio(isHeadless ? 1 : Math.min(window.devicePixelRatio || 1, 2))
   renderer.setSize(safeW, safeH, false)
   renderer.outputColorSpace = THREE.SRGBColorSpace
   renderer.toneMapping = THREE.ACESFilmicToneMapping
@@ -72,15 +68,17 @@ export function createStudioStage(
   let grid = buildStudioGrid(palette.gridMajor, palette.gridMinor)
   scene.add(grid)
 
-  const rt = new THREE.WebGLRenderTarget(safeW, safeH, {
+  const rt = isHeadless ? null : new THREE.WebGLRenderTarget(safeW, safeH, {
     type: THREE.HalfFloatType,
     samples: 4,
   })
-  const composer = new EffectComposer(renderer, rt)
-  composer.addPass(new RenderPass(scene, camera))
-  const bloomPass = new UnrealBloomPass(new THREE.Vector2(safeW, safeH), 0.32, 0.42, 0.92)
-  composer.addPass(bloomPass)
-  composer.addPass(new OutputPass())
+  const composer = rt ? new EffectComposer(renderer, rt) : null
+  const bloomPass = composer ? new UnrealBloomPass(new THREE.Vector2(safeW, safeH), 0.32, 0.42, 0.92) : null
+  if (composer && bloomPass) {
+    composer.addPass(new RenderPass(scene, camera))
+    composer.addPass(bloomPass)
+    composer.addPass(new OutputPass())
+  }
 
   const rebuildGrid = (isDark: boolean): void => {
     const isVisible = grid.visible
@@ -118,19 +116,19 @@ export function createStudioStage(
       camera.aspect = nextW / nextH
       camera.updateProjectionMatrix()
       renderer.setSize(nextW, nextH, false)
-      composer.setSize(nextW, nextH)
-      bloomPass.resolution.set(nextW, nextH)
+      composer?.setSize(nextW, nextH)
+      bloomPass?.resolution.set(nextW, nextH)
     },
     render: () => {
-      if (dark) composer.render()
+      if (dark && composer) composer.render()
       else renderer.render(scene, camera)
     },
     dispose: () => {
       grid.geometry.dispose()
       const mats = Array.isArray(grid.material) ? grid.material : [grid.material]
       for (const mat of mats) mat.dispose()
-      composer.dispose()
-      rt.dispose()
+      composer?.dispose()
+      rt?.dispose()
       envTarget.dispose()
       renderer.dispose()
     },

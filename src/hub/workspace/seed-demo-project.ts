@@ -19,11 +19,8 @@ const DEMO_MANIFEST: ISceneManifest = {
     { id: 'noise', label: 'Шум (стохаст.)', min: 0.0, max: 0.4, step: 0.01, value: 0.0, accent: 'plum', resetsTrajectory: false },
     { id: 'mass', label: 'Масса груза', min: 0.2, max: 5.0, step: 0.1, value: 1.2, unit: 'кг', accent: 'sage', resetsTrajectory: false },
   ],
-  toggles: [
-    { id: 'showTrajectory', label: 'Показывать траекторию', value: true },
-    { id: 'showVectors', label: 'Показывать векторы', value: true },
-    { id: 'loop', label: 'Зациклить воспроизведение', value: true },
-  ],
+  toggles: [{ id: 'showTrajectory', label: 'Показывать траекторию', value: true }, { id: 'showVectors', label: 'Показывать векторы', value: true }, { id: 'loop', label: 'Зациклить воспроизведение', value: true }],
+  metrics: [{ id: 't', label: 't', unit: 's', precision: 2 }, { id: 'E', label: 'E', unit: 'J', precision: 2 }, { id: 'x', label: 'x(t)', unit: 'm', precision: 3 }, { id: 'z', label: 'z(t)', unit: 'm', precision: 3 }, { id: 'vx', label: 'v_x', unit: 'm/s', precision: 2 }, { id: 'vy', label: 'v_y', unit: 'm/s', precision: 2 }, { id: 'vz', label: 'v_z', unit: 'm/s', precision: 2 }, { id: 'maxAngleDeg', label: 'θ_max', unit: '°', precision: 1 }, { id: 'ek', label: 'E_k', unit: 'J', precision: 2 }, { id: 'ep', label: 'E_p', unit: 'J', precision: 2 }, { id: 'lx', label: 'L_x', unit: 'm', precision: 2 }, { id: 'lz', label: 'L_z', unit: 'm', precision: 2 }],
   camera: { position: [5.2, 3.6, 5.8], target: [0, 1.35, 0] },
   durationSec: 12,
 }

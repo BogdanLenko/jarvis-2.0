@@ -70,16 +70,17 @@ export async function captureScene(options: ICaptureSceneOptions): Promise<ICapt
   let cdp: Awaited<ReturnType<typeof launchHeadlessChromium>> | null = null
   try {
     cdp = await launchHeadlessChromium(`http://127.0.0.1:${server.port}/?capture=1`, width, height)
-    const deadline = Date.now() + 20_000
+    const deadline = Date.now() + 30_000; let isReady = false
     while (Date.now() < deadline) {
       const st = await cdp.evalJson<{ status?: string; error?: string }>('({ status: window.__jarvisCaptureState?.status, error: window.__jarvisCaptureState?.error })')
-      if (st?.status === 'ready') break
+      if (st?.status === 'ready') { isReady = true; break }
       if (st?.status === 'error') throw new Error(`Scene capture boot failed: ${st.error ?? 'unknown error'}`)
       await new Promise((r) => setTimeout(r, 120))
     }
+    if (!isReady) throw new Error('Scene capture boot timed out after 30s')
     let frames = 1
     if (mode === 'png') {
-      const url = await cdp.evalJson<string>('window.__jarvisCaptureState.driver.advance(0)', 30_000)
+      const url = await cdp.evalJson<string>('window.__jarvisCaptureState.driver.advance(0)', 45_000)
       await writeFile(outPath, decodePngDataUrl(url))
     } else {
       frames = Math.max(1, Math.round(durationSec * fps))
@@ -90,7 +91,7 @@ export async function captureScene(options: ICaptureSceneOptions): Promise<ICapt
       const stderrPromise = new Response(proc.stderr).text()
       const dt = 1 / fps
       for (let i = 0; i < frames; i++) {
-        const url = await cdp.evalJson<string>(`window.__jarvisCaptureState.driver.advance(${i === 0 ? 0 : dt})`, 30_000)
+        const url = await cdp.evalJson<string>(`window.__jarvisCaptureState.driver.advance(${i === 0 ? 0 : dt})`, 45_000)
         proc.stdin.write(decodePngDataUrl(url))
       }
       await proc.stdin.flush()

@@ -1,9 +1,9 @@
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import {
-  checkStaticSandboxPolicy, estimateCharPeriod, extractFormulaFnNames,
+  checkStaticSandboxPolicy, checkTelemetryContract, estimateCharPeriod, extractFormulaFnNames,
   instrumentExportedFunctions, measureIntegratorOrder,
-  relativeFloat32TrailTolerance, runAdaptiveEnergyAndPotentialChecks,
+  relativeFloat32TrailTolerance, runAdaptiveEnergyAndPotentialChecks, type IManifestMetricRef,
 } from './checks'
 import {
   checkDimensionalConsistency, checkKinematicSync, checkSpatialInvariance,
@@ -36,7 +36,7 @@ async function runVerification(physicsPath: string, manifestPath: string): Promi
   const policyCheck = checkStaticSandboxPolicy(code)
   if (policyCheck.severity === 'fail') return failReport(sha256, physicsPath, policyCheck.actual, [policyCheck])
 
-  const manifest = JSON.parse(await readFile(manifestPath, 'utf8').catch(() => '{}')) as { engine?: string; params?: IParamSpec[] }
+  const manifest = JSON.parse(await readFile(manifestPath, 'utf8').catch(() => '{}')) as { engine?: string; params?: IParamSpec[]; metrics?: IManifestMetricRef[] }
   const paramSpecs = manifest.params ?? []; const params: Record<string, number> = {}
   for (const item of paramSpecs) params[item.id] = item.value
   const fnNames = extractFormulaFnNames(code)
@@ -61,7 +61,7 @@ async function runVerification(physicsPath: string, manifestPath: string): Promi
   const checks: IVerifiedCheck[] = [policyCheck]; const warnings: string[] = []
   const substeps = Math.max(1, Math.min(8, meta?.substeps ?? 3))
   const dt = 0.005; let state = init(params); let isFiniteOk = true; let maxEkDiff = 0; let maxLinkDiff = 0; let maxTrailRatio = 0
-  let hasEkCheck = false; let hasLinkCheck = false; let hasTrailCheck = false; let lastRegime: IObs['regime']
+  let hasEkCheck = false; let hasLinkCheck = false; let hasTrailCheck = false; let lastRegime: IObs['regime']; const observedMetricKeys = new Set<string>()
   try {
     for (let i = 0; i < 600; i++) {
       for (let sub = 0; sub < substeps; sub++) state = step(state, params, dt / substeps)
@@ -74,7 +74,7 @@ async function runVerification(physicsPath: string, manifestPath: string): Promi
         if (typeof b.mass === 'number' && typeof b.vx === 'number' && typeof b.vy === 'number') { canSumEk = true; ekSum += 0.5 * b.mass * (b.vx * b.vx + b.vy * b.vy + bvz * bvz) }
       }
       const ekMetric = obs.metrics.ek ?? obs.metrics.E_k; if (canSumEk && typeof ekMetric === 'number' && Number.isFinite(ekMetric)) { hasEkCheck = true; maxEkDiff = Math.max(maxEkDiff, Math.abs(ekMetric - ekSum)) }
-      for (const mVal of Object.values(obs.metrics)) if (!Number.isFinite(mVal)) isFiniteOk = false
+      for (const [mKey, mVal] of Object.entries(obs.metrics)) { if (Number.isFinite(mVal)) observedMetricKeys.add(mKey); else isFiniteOk = false }
       for (const l of obs.links ?? []) if (typeof l.rigidLength === 'number' && l.rigidLength > 0) { hasLinkCheck = true; maxLinkDiff = Math.max(maxLinkDiff, Math.abs(Math.hypot(l.to[0] - l.from[0], l.to[1] - l.from[1], l.to[2] - l.from[2]) - l.rigidLength)) }
     }
   } catch (err: unknown) { return failReport(sha256, physicsPath, `Simulation crash: ${err instanceof Error ? err.message : String(err)}`, checks, meta?.domain) }
@@ -105,6 +105,7 @@ async function runVerification(physicsPath: string, manifestPath: string): Promi
   if (hasEkCheck) checks.push({ id: 'ek-3d', group: 'auto', label: 'Kinetic energy Ek = Σ½m‖v‖² (3D)', expected: '< 1e-6 J', actual: `${maxEkDiff.toExponential(1)} J`, severity: maxEkDiff < 1e-6 ? 'pass' : 'fail' })
   if (hasLinkCheck) checks.push({ id: 'links', group: 'auto', label: 'Rigid link conservation', expected: '< 1e-6 m', actual: `${maxLinkDiff.toExponential(1)} m`, severity: maxLinkDiff < 1e-6 ? 'pass' : 'fail' })
   if (hasTrailCheck) checks.push({ id: 'trail', group: 'auto', label: 'Trail ↔ body sync (relative Float32)', expected: 'err/tol ≤ 1.0', actual: `${maxTrailRatio.toFixed(3)}× tol`, severity: maxTrailRatio <= 1.0 ? 'pass' : 'fail' })
+  checks.push(checkTelemetryContract(manifest.metrics, observedMetricKeys))
 
   checks.push(...runDomainProfileChecks(meta?.domain ?? (isHybrid2d ? 'hybrid_2d' : undefined), { init, step, observe, params, substeps, conservative: meta?.conservative }))
   const invariants = Array.isArray(mod.invariants) ? mod.invariants : []

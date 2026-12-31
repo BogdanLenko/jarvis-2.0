@@ -92,7 +92,7 @@ export const invariants = [{ label: 'Non-negative height', expected: 'y >= 0', r
 
 describe('Real-world physics scenes through universal verifier', () => {
   it('double pendulum (exact 2-DOF RK4 + rigid links + positive-quantity mutation safety)', async () => {
-    const m = { id: 'dp', title: 'DP', description: 'd', engine: 'custom', params: [{ id: 'm1', min: 0.5, max: 3, step: 0.1, value: 1 }, { id: 'm2', min: 0.5, max: 3, step: 0.1, value: 1 }, { id: 'l1', min: 0.5, max: 2, step: 0.1, value: 1.2 }, { id: 'l2', min: 0.5, max: 2, step: 0.1, value: 1.0 }, { id: 'g', min: 1, max: 20, step: 0.1, value: 9.81 }], toggles: [], camera: { position: [0, 2, 6], target: [0, 1, 0] }, durationSec: 10 }
+    const m = { id: 'dp', title: 'DP', description: 'd', engine: 'custom', params: [{ id: 'm1', min: 0.5, max: 3, step: 0.1, value: 1 }, { id: 'm2', min: 0.5, max: 3, step: 0.1, value: 1 }, { id: 'l1', min: 0.5, max: 2, step: 0.1, value: 1.2 }, { id: 'l2', min: 0.5, max: 2, step: 0.1, value: 1.0 }, { id: 'g', min: 1, max: 20, step: 0.1, value: 9.81 }], toggles: [], metrics: [{ id: 't' }, { id: 'E' }, { id: 'ek' }, { id: 'ep' }], camera: { position: [0, 2, 6], target: [0, 1, 0] }, durationSec: 10 }
     const report = await verifyCustom('dp.scene', m, DOUBLE_PENDULUM)
     expect(report.status).toBe('pass')
     expect(report.checks.find((c) => c.id === 'links')?.severity).toBe('pass')
@@ -100,7 +100,7 @@ describe('Real-world physics scenes through universal verifier', () => {
     expect(report.checks.find((c) => c.id === 'binding')?.severity).toBe('pass')
   })
   it('vertical spring under gravity (y_eq = y0 - mg/k != 0)', async () => {
-    const m = { id: 'vs', title: 'VS', description: 'd', engine: 'custom', params: [{ id: 'k', min: 2, max: 30, step: 1, value: 10 }, { id: 'mass', min: 0.2, max: 5, step: 0.1, value: 1.5 }, { id: 'y0', min: 4, max: 10, step: 0.5, value: 6 }, { id: 'g', min: 1, max: 20, step: 0.1, value: 9.81 }], toggles: [], camera: { position: [4, 4, 4], target: [0, 4, 0] }, durationSec: 10 }
+    const m = { id: 'vs', title: 'VS', description: 'd', engine: 'custom', params: [{ id: 'k', min: 2, max: 30, step: 1, value: 10 }, { id: 'mass', min: 0.2, max: 5, step: 0.1, value: 1.5 }, { id: 'y0', min: 4, max: 10, step: 0.5, value: 6 }, { id: 'g', min: 1, max: 20, step: 0.1, value: 9.81 }], toggles: [], metrics: [{ id: 't' }, { id: 'E' }, { id: 'ek' }, { id: 'ep' }], camera: { position: [4, 4, 4], target: [0, 4, 0] }, durationSec: 10 }
     const report = await verifyCustom('vs.scene', m, VERTICAL_SPRING)
     expect(report.status).toBe('pass')
     expect(report.checks.find((c) => c.id === 'energy')?.actual).toContain('T,')

@@ -1,6 +1,7 @@
 import { useState, type FC } from 'react'
 import { Eraser, Film } from 'lucide-react'
-import { Button, CollapsibleSection, MathSymbol, SliderControl, ToggleControl } from '@/components/ui'
+import { Button, CollapsibleSection, MathSymbol, SliderControl, ToggleControl, formatDisplayUnit } from '@/components/ui'
+import { buildTelemetryRows } from '@/features/lab/inspector/scene/scene-telemetry'
 import { SceneVideoExportPanel } from '@/features/lab/inspector/scene/SceneVideoExportPanel'
 import type { IVideoExportOptions } from '@/features/lab/scene/scene-export'
 import { useT } from '@/lib'
@@ -50,20 +51,7 @@ export const SceneInspectorContent: FC<ISceneInspectorContentProps> = ({
     )
   }
 
-  const vars: Array<{ label: string; value: string }> = [
-    { label: 't', value: `${telemetry.t.toFixed(2)} s` },
-    { label: 'E', value: `${(telemetry.ek + telemetry.ep).toFixed(2)} J` },
-    { label: 'x(t)', value: `${telemetry.x.toFixed(3)} m` },
-    { label: 'z(t)', value: `${telemetry.z.toFixed(3)} m` },
-    { label: 'v_x', value: `${telemetry.vx.toFixed(2)} m/s` },
-    { label: 'v_y', value: `${telemetry.vy.toFixed(2)} m/s` },
-    { label: 'v_z', value: `${telemetry.vz.toFixed(2)} m/s` },
-    { label: 'θ_max', value: `${telemetry.maxAngleDeg.toFixed(1)}°` },
-    { label: 'E_k', value: `${telemetry.ek.toFixed(2)} J` },
-    { label: 'E_p', value: `${telemetry.ep.toFixed(2)} J` },
-    { label: 'L_x', value: `${telemetry.lx.toFixed(2)} m` },
-    { label: 'L_z', value: `${telemetry.lz.toFixed(2)} m` },
-  ]
+  const rows = buildTelemetryRows(manifest, telemetry)
 
   const visibleCount = SCENE_ELEMENT_ITEMS.filter((item) => elements[item.id]).length
 
@@ -77,12 +65,18 @@ export const SceneInspectorContent: FC<ISceneInspectorContentProps> = ({
 
       <CollapsibleSection title={t('lab.variables')} defaultOpen>
         <div className="grid grid-cols-2 gap-2">
-          {vars.map((item) => (
-            <div key={item.label} className="flex items-center justify-between rounded-xl bg-surface-2 px-3 py-2 text-xs">
-              <span className="tabular-mono text-ink-muted"><MathSymbol text={item.label} /></span>
-              <span className="tabular-mono text-ink">{item.value}</span>
-            </div>
-          ))}
+          {rows.map((item) => {
+            const unit = formatDisplayUnit(item.unit)
+            return (
+              <div key={item.id} className="flex items-center justify-between gap-1.5 rounded-xl bg-surface-2 px-3 py-2 text-xs">
+                <span className="truncate tabular-mono text-ink-muted"><MathSymbol text={item.label} /></span>
+                <span className="shrink-0 tabular-mono text-ink">
+                  {item.value}
+                  {unit && <span className="ml-1 text-ink-muted"><MathSymbol text={unit} /></span>}
+                </span>
+              </div>
+            )
+          })}
         </div>
       </CollapsibleSection>
 

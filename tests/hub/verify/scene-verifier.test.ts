@@ -15,7 +15,8 @@ afterEach(async () => {
 const VALID_MANIFEST = JSON.stringify({
   id: 'spring-3d', title: '3D Spring', description: 'RK4 harmonic oscillator', engine: 'custom',
   params: [{ id: 'k', label: 'k', min: 1, max: 20, step: 0.5, value: 4 }, { id: 'mass', label: 'm', min: 0.2, max: 5, step: 0.1, value: 1 }, { id: 'damping', label: 'γ', min: 0, max: 0.5, step: 0.01, value: 0 }],
-  toggles: [], camera: { position: [4, 3, 4], target: [0, 1, 0] }, durationSec: 10,
+  toggles: [], metrics: [{ id: 't' }, { id: 'E' }, { id: 'ek' }, { id: 'ep' }],
+  camera: { position: [4, 3, 4], target: [0, 1, 0] }, durationSec: 10,
 })
 
 const VALID_PHYSICS = `

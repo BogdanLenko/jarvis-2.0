@@ -57,7 +57,7 @@ export const useWorkspaceStore = create<IWorkspaceState>((set) => ({
   sceneManifest: null, sceneParams: {}, sceneToggles: {},
   sceneElements: { ...DEFAULT_SCENE_ELEMENTS }, keepFullTrail: true, trailSeconds: 12,
   clearTrailTick: 0, sceneLogic: null, scenePlaying: true, sceneResetTick: 0,
-  sceneTelemetry: { t: 0, x: 0, z: 0, vx: 0, vy: 0, vz: 0, ek: 0, ep: 0, lx: 1.07, lz: 2.40, maxAngleDeg: 0 },
+  sceneTelemetry: { t: 0, metrics: {} },
   plotParams: {}, plotSpecTitle: '', plotParamSpecs: [],
   boards: [], activeBoardId: null, pendingStudyDeck: null,
   activeStudyDeck: null, isLiveConnected: false,
@@ -100,12 +100,12 @@ export const useWorkspaceStore = create<IWorkspaceState>((set) => ({
   }),
   dismissToast: (id) => set((state) => ({ toasts: state.toasts.filter((item) => item.id !== id) })),
   setSceneContext: (manifest, saved = {}) => set(() => {
-    if (!manifest) return { sceneManifest: null, sceneParams: {}, sceneToggles: {} }
+    if (!manifest) return { sceneManifest: null, sceneParams: {}, sceneToggles: {}, sceneTelemetry: { t: 0, metrics: {} } }
     const sceneParams: Record<string, number> = {}
     for (const param of manifest.params) sceneParams[param.id] = typeof saved[param.id] === 'number' ? Number(saved[param.id]) : param.value
     const sceneToggles: Record<string, boolean> = {}
     for (const toggle of manifest.toggles) sceneToggles[toggle.id] = typeof saved[toggle.id] === 'boolean' ? Boolean(saved[toggle.id]) : toggle.value
-    return { sceneManifest: manifest, sceneParams, sceneToggles }
+    return { sceneManifest: manifest, sceneParams, sceneToggles, sceneTelemetry: { t: 0, metrics: {} } }
   }),
   setSceneParam: (id, value) => set((state) => ({ sceneParams: { ...state.sceneParams, [id]: value } })),
   setSceneToggle: (id, value) => set((state) => ({ sceneToggles: { ...state.sceneToggles, [id]: value } })),

@@ -14,7 +14,8 @@ const MANIFEST_OBJ = {
     { id: 'g', label: 'g', min: 1, max: 20, step: 0.1, value: 9.81, unit: 'm/s²', resetsTrajectory: true },
     { id: 'mass', label: 'm', min: 0.2, max: 5, step: 0.1, value: 1.0, unit: 'kg', resetsTrajectory: false },
   ],
-  toggles: [], camera: { position: [0, 1, 5], target: [0, 0, 0] }, durationSec: 10,
+  toggles: [], metrics: [{ id: 't' }, { id: 'E' }, { id: 'ek' }, { id: 'ep' }],
+  camera: { position: [0, 1, 5], target: [0, 0, 0] }, durationSec: 10,
 }
 
 const PENDULUM_GOLDEN = `

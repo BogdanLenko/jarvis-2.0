@@ -65,3 +65,48 @@ export function instrumentExportedFunctions(compiledJs: string, fnNames: string[
   }
   return `${out}\n${regLines.join('\n')}\n`
 }
+
+export interface IManifestMetricRef {
+  id: string
+  label?: string
+  unit?: string
+  precision?: number
+}
+
+export function checkTelemetryContract(
+  manifestMetrics: IManifestMetricRef[] | undefined,
+  observedKeys: ReadonlySet<string>,
+): IVerifiedCheck {
+  if (!Array.isArray(manifestMetrics) || manifestMetrics.length === 0) {
+    return {
+      id: 'telemetry-contract',
+      group: 'auto',
+      label: 'Telemetry contract (manifest.metrics)',
+      expected: 'non-empty manifest.metrics[] declaring scene variables',
+      actual: 'omitted — declare relevant variables in manifest.metrics[] like params[]',
+      severity: 'warn',
+    }
+  }
+  const hasEk = observedKeys.has('ek') || observedKeys.has('E_k')
+  const hasEp = observedKeys.has('ep') || observedKeys.has('E_p')
+  const missing: string[] = []
+  for (const spec of manifestMetrics) {
+    const id = typeof spec?.id === 'string' ? spec.id.trim() : ''
+    if (!id || id === 't') continue
+    const isDerivedE = id === 'E' && hasEk && hasEp
+    const isAliasHit =
+      (id === 'ek' && observedKeys.has('E_k')) || (id === 'E_k' && observedKeys.has('ek')) ||
+      (id === 'ep' && observedKeys.has('E_p')) || (id === 'E_p' && observedKeys.has('ep')) ||
+      (id === 'maxAngleDeg' && observedKeys.has('thetaMaxDeg')) ||
+      (id === 'thetaMaxDeg' && observedKeys.has('maxAngleDeg'))
+    if (!observedKeys.has(id) && !isDerivedE && !isAliasHit) missing.push(id)
+  }
+  return {
+    id: 'telemetry-contract',
+    group: 'auto',
+    label: 'Telemetry contract (manifest.metrics)',
+    expected: `all ${manifestMetrics.length} declared metric(s) emitted`,
+    actual: missing.length === 0 ? 'all emitted' : `missing in observe().metrics: ${missing.join(', ')}`,
+    severity: missing.length === 0 ? 'pass' : 'fail',
+  }
+}

@@ -34,7 +34,7 @@ export const ModelLogicTabView: FC<{ tab: ILabTab }> = ({ tab }) => {
   const pushToast = useWorkspaceStore((state) => state.pushToast)
   const sceneParams = useWorkspaceStore((state) => state.sceneParams)
   const plotParams = useWorkspaceStore((state) => state.plotParams)
-  const maxAngleDeg = useWorkspaceStore((state) => state.sceneTelemetry.maxAngleDeg)
+  const maxAngleDeg = useWorkspaceStore((state) => state.sceneTelemetry.metrics.maxAngleDeg ?? 0)
   const targetKind = tab.sourceKind === 'plot' ? 'plot' : 'scene'
   const [isLoading, setIsLoading] = useState(true); const [error, setError] = useState<string | null>(null)
   const [sceneData, setSceneData] = useState<ISceneRes | null>(null); const [plotSpec, setPlotSpec] = useState<IPlotSpec | null>(null)

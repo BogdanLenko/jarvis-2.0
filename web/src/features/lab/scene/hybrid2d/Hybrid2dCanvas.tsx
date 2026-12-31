@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FC } from 'react'
+import { extractFiniteMetrics } from '@/features/lab/inspector/scene'
 import type { IVerificationReport } from '@/features/lab/scene/custom'
 import { Hybrid2dHud } from '@/features/lab/scene/hybrid2d/Hybrid2dHud'
 import { Hybrid2dMiniCharts } from '@/features/lab/scene/hybrid2d/Hybrid2dMiniCharts'
@@ -101,9 +102,10 @@ export const Hybrid2dCanvas: FC<IHybrid2dCanvasProps> = ({
           lastPush = now; if (msg.obs.regime) setRegime(msg.obs.regime); if (msg.obs.phases) setPhases(msg.obs.phases)
           const b0 = msg.obs.bodies.find((b) => !b.fixed) ?? msg.obs.bodies[0]
           const speed = Math.hypot(b0?.vx ?? 0, b0?.vy ?? 0); const tension = Math.max(0, ...(msg.obs.constraints ?? []).map((c) => c.tension ?? 0))
-          const ek = msg.obs.metrics.ek ?? msg.obs.metrics.E_k ?? 0; const ep = msg.obs.metrics.ep ?? msg.obs.metrics.E_p ?? 0
+          const cleanMetrics = extractFiniteMetrics(msg.obs.metrics)
+          const ek = cleanMetrics.ek ?? cleanMetrics.E_k ?? 0; const ep = cleanMetrics.ep ?? cleanMetrics.E_p ?? 0
           histRef.current = [...histRef.current.slice(-(MAX_HIST - 1)), { t: simT, speed, tension, ek, ep }]; setHistory(histRef.current)
-          useWorkspaceStore.getState().setSceneTelemetry({ t: simT, x: b0?.x ?? 0, z: b0?.y ?? 0, vx: b0?.vx ?? 0, vy: b0?.vy ?? 0, vz: 0, ek, ep, lx: 0, lz: 0, maxAngleDeg: 0 })
+          useWorkspaceStore.getState().setSceneTelemetry({ t: simT, metrics: cleanMetrics })
         }
       } else if (msg.type === 'error') { isStepping = false; setRuntimeError(msg.message) }
     }

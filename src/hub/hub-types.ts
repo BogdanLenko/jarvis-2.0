@@ -55,6 +55,8 @@ export interface ISceneToggleSpec {
   value: boolean
 }
 
+export interface ISceneMetricSpec { id: string; label?: string; unit?: string; precision?: number }
+
 export interface ISceneManifest {
   id: string
   title: string
@@ -63,6 +65,7 @@ export interface ISceneManifest {
   view2d?: { xRange: [number, number]; yRange: [number, number] }
   params: ISceneParamSpec[]
   toggles: ISceneToggleSpec[]
+  metrics?: ISceneMetricSpec[]
   camera: { position: [number, number, number]; target: [number, number, number] }
   durationSec: number
 }

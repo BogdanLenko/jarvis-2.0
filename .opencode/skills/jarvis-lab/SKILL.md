@@ -59,7 +59,21 @@ All workspace projects live under `<workspacesDir>/hub/projects/<slug>/` (`proje
    - **Layer 3 (Scene Golden Limits & Legal Exit):**
      - Export `>= 3` real textbook/edge-case tests in `invariants[]`.
      - Set `meta.conservative = false` (plus `meta.forcingParams`), `meta.nonSmooth = true`, or `meta.disclaimer = '...'` when honestly relaxing assumptions — the verifier surfaces them as **explicit `WARN`**, never silent green `PASS`.
-   - **Declarative trajectory reset & units in `manifest.json`:** put `"resetsTrajectory": true | false` and SI `"unit"` (e.g. `"m"`, `"kg"`, `"m/s²"`, `"N/m"`) directly on parameters!
+   - **REQUIRED `manifest.json` schema (`params[]` AND `metrics[]`):** just like you choose the scene's sliders in `params[]` (with SI `"unit"` and `"resetsTrajectory": true | false`), you **MUST** explicitly choose the 3–8 most physically relevant live variables for *this specific scene* in `metrics[]`:
+     ```json
+     "params": [
+       { "id": "k", "label": "Spring constant k", "min": 1, "max": 40, "step": 1, "value": 10, "unit": "N/m", "resetsTrajectory": true }
+     ],
+     "metrics": [
+       { "id": "t", "label": "t", "unit": "s", "precision": 2 },
+       { "id": "E", "label": "E", "unit": "J", "precision": 3 },
+       { "id": "ek", "label": "E_k", "unit": "J", "precision": 3 },
+       { "id": "ep", "label": "E_p", "unit": "J", "precision": 3 },
+       { "id": "y", "label": "y(t)", "unit": "m", "precision": 3 },
+       { "id": "vy", "label": "v_y", "unit": "m/s", "precision": 2 }
+     ]
+     ```
+     Examples of good scene-specific choices: Newton's Cradle (`t, E, ek, ep, p, theta1, impacts`), Kepler orbit (`t, E, L, r, v, ecc`), Spring (`t, E, ek, ep, y, vy, tension`). Do NOT copy Blackburn pendulum variables (`L_x`, `L_z`, `θ_max`) into unrelated scenes! Every `id` in `manifest.metrics[]` (except `t` and derived `E` when `ek`+`ep` exist) **must** be returned as a finite number from `observe().metrics` — `verify-scene` emits **`WARN`** if `metrics[]` is omitted and **`FAIL`** if any declared `id` is missing from `observe().metrics`.
    - **If exit code != 0 or any check is `FAIL`, fix `physics.ts` and re-run until `0 FAIL`.**
 5. **Report verified numbers to Telegram:** include the exact `SHA-256` prefix, `PASS/WARN/FAIL` counts, key `expected vs actual` metrics, and any applicability warnings (e.g. linear approximation breaking above `15°`).
 
@@ -105,9 +119,9 @@ export const invariants = [
 - Fake deterministic `sin`/`cos` "noise".
 - Ignoring `review.json` / `.reviews/*.review.json` feedback submitted from the Verification & Model tab: fix every commented block, re-run `bun run verify-scene`, and reply in Telegram.
 
-## Headless Scene Capture (Agent Snapshot & Video Export)
+## Headless Scene Capture (ONLY On Explicit User Request)
 
-When the user asks in Telegram for a screenshot (PNG) or video (MP4) of any 3D/2D scene or circuit, render it yourself instead of telling them to open the Hub:
+**DO NOT run `capture-scene` or generate PNG/MP4 previews unprompted** when creating or editing a scene — stop after `verify-scene` passes, `.ui-command.json` is written, and the Studio deep-link button is delivered. Run `capture-scene` **ONLY** when the user explicitly asks in Telegram for a photo, screenshot (PNG), preview image, or video (MP4):
 - **3D/2D scene (`*.scene`):**
   ```bash
   bun run --cwd /app capture-scene <absSceneDir> --mode png --out <projectDir>/output/<name>.png --mirror <topicWorkspace>/exports/<name>.png [--at 2.5 --theme light|dark --cam x,y,z --target x,y,z --param k=v]

@@ -22,9 +22,7 @@ interface ISavedSceneSession {
   telemetry: ISceneTelemetry; playing: boolean
 }
 
-const DEFAULT_TELEMETRY: ISceneTelemetry = {
-  t: 0, x: 0, z: 0, vx: 0, vy: 0, vz: 0, ek: 0, ep: 0, lx: 1.07, lz: 2.4, maxAngleDeg: 0,
-}
+const DEFAULT_TELEMETRY: ISceneTelemetry = { t: 0, metrics: {} }
 
 function buildInitialSession(
   manifest: ISceneManifest,
@@ -38,7 +36,7 @@ function buildInitialSession(
   for (const toggle of manifest.toggles) {
     toggles[toggle.id] = typeof saved[toggle.id] === 'boolean' ? Boolean(saved[toggle.id]) : toggle.value
   }
-  return { params, toggles, telemetry: { ...DEFAULT_TELEMETRY }, playing: true }
+  return { params, toggles, telemetry: { t: DEFAULT_TELEMETRY.t, metrics: {} }, playing: true }
 }
 
 export const LabSceneTabPane: FC<ILabSceneTabPaneProps> = ({
@@ -111,7 +109,7 @@ export const LabSceneTabPane: FC<ILabSceneTabPaneProps> = ({
       savedSessionRef.current = {
         params: { ...current.sceneParams },
         toggles: { ...current.sceneToggles },
-        telemetry: { ...current.sceneTelemetry },
+        telemetry: { t: current.sceneTelemetry.t, metrics: { ...current.sceneTelemetry.metrics } },
         playing: current.scenePlaying,
       }
     }
