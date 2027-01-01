@@ -32,14 +32,20 @@ export const ScenePlayerBar: FC<IScenePlayerBarProps> = ({ onExportPng, isExport
           className="play-btn-press relative flex h-7 w-7 items-center justify-center rounded-full bg-slate text-white shadow-soft hover:opacity-95"
         >
           <Play
-            size={13}
+            size={14}
             aria-hidden="true"
-            className={`absolute -translate-x-px fill-current transition-all duration-200 ${isPlaying ? '-rotate-45 scale-75 opacity-0' : 'rotate-0 scale-100 opacity-100'}`}
+            className={cn(
+              'absolute inset-0 m-auto fill-current transition-all duration-200',
+              isPlaying ? '-rotate-45 scale-75 opacity-0' : 'rotate-0 scale-100 opacity-100',
+            )}
           />
           <Pause
-            size={13}
+            size={14}
             aria-hidden="true"
-            className={`absolute fill-current transition-all duration-200 ${isPlaying ? 'rotate-0 scale-100 opacity-100' : 'rotate-45 scale-75 opacity-0'}`}
+            className={cn(
+              'absolute inset-0 m-auto fill-current transition-all duration-200',
+              isPlaying ? 'rotate-0 scale-100 opacity-100' : 'rotate-45 scale-75 opacity-0',
+            )}
           />
         </button>
         <button
