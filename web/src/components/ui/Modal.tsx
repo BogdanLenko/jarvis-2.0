@@ -92,7 +92,7 @@ export const Modal: FC<IModalProps> = ({
             </button>
           </header>
         )}
-        <div className="min-h-0 flex-1 overflow-auto">{children}</div>
+        <div className="smooth-scroll min-h-0 flex-1 overflow-auto">{children}</div>
       </div>
     </div>,
     document.body,

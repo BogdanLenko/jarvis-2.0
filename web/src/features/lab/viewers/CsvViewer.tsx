@@ -109,7 +109,7 @@ export const CsvViewer: FC<ICsvViewerProps> = ({ content, fileName, onSave }) =>
           </Button>
         </div>
       </div>
-      <div className="min-h-0 flex-1 overflow-auto rounded-2xl border border-hairline bg-surface shadow-soft">
+      <div className="smooth-scroll min-h-0 flex-1 overflow-auto rounded-2xl border border-hairline bg-surface shadow-soft">
         <table className="w-full border-collapse text-sm tabular-mono">
           <thead className="sticky top-0 z-10 bg-surface-2">
             <tr>

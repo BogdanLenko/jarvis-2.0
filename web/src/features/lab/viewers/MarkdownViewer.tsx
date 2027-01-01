@@ -50,14 +50,14 @@ export const MarkdownViewer: FC<IMarkdownViewerProps> = ({ initialContent, fileN
           </Button>
         )}
       </div>
-      <div className="min-h-0 flex-1 overflow-auto rounded-2xl border border-hairline bg-surface p-6 shadow-soft">
+      <div className="smooth-scroll min-h-0 flex-1 overflow-auto rounded-2xl border border-hairline bg-surface p-6 shadow-soft">
         {mode === 'preview' ? (
           <article className="markdown-preview max-w-3xl text-base text-ink" dangerouslySetInnerHTML={{ __html: html }} />
         ) : (
           <textarea
             value={content}
             onChange={(event) => setContent(event.target.value)}
-            className="h-full min-h-64 w-full resize-none bg-transparent tabular-mono text-sm leading-relaxed text-ink focus:shadow-none"
+            className="smooth-scroll h-full min-h-64 w-full resize-none bg-transparent tabular-mono text-sm leading-relaxed text-ink focus:shadow-none"
           />
         )}
       </div>

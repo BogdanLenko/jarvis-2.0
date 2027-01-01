@@ -32,7 +32,7 @@ export const CodeViewer: FC<ICodeViewerProps> = ({ initialContent, fileName, onS
         value={content}
         onChange={(event) => setContent(event.target.value)}
         spellCheck={false}
-        className="min-h-0 flex-1 w-full resize-none rounded-2xl border border-hairline bg-surface p-4 tabular-mono text-sm leading-relaxed text-ink shadow-soft"
+        className="smooth-scroll min-h-0 flex-1 w-full resize-none rounded-2xl border border-hairline bg-surface p-4 tabular-mono text-sm leading-relaxed text-ink shadow-soft"
       />
     </div>
   )

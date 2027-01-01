@@ -69,7 +69,7 @@ export const BoardSwitcherPill: FC = () => {
 
       {isOpen && (
         <div className="anim-pop-in absolute left-1/2 top-12 z-50 flex w-72 -translate-x-1/2 flex-col gap-2 rounded-2xl border border-hairline bg-surface p-2 shadow-float">
-          <div className="max-h-56 overflow-y-auto flex flex-col gap-1">
+          <div className="smooth-scroll max-h-56 overflow-y-auto flex flex-col gap-1">
             {boards.map((board) => {
               const isSelected = board.id === activeBoardId
               return (

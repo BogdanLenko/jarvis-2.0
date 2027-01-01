@@ -71,7 +71,7 @@ export const BoardResourcePicker: FC<IBoardResourcePickerProps> = ({
           />
         </div>
       </div>
-      <div className="max-h-64 overflow-y-auto px-2 pb-2">
+      <div className="smooth-scroll max-h-64 overflow-y-auto px-2 pb-2">
         {isLoading ? (
           <div className="p-4 text-center text-sm text-ink-muted">{t('common.loading')}</div>
         ) : mode === 'file' ? (

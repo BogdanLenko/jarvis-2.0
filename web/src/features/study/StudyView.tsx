@@ -65,7 +65,7 @@ export const StudyView: FC = () => {
 
   if (!activeDeckName) {
     return (
-      <div className="flex min-h-0 flex-1 flex-col items-center overflow-y-auto px-4 pb-8 pt-2">
+      <div className="smooth-scroll flex min-h-0 flex-1 flex-col items-center overflow-y-auto px-4 pb-8 pt-2">
         <StudyDecksGrid
           data={data}
           onOpenDeck={(name) => { setActiveDeckName(name); setMode('cards'); setIndex(0); setIsFlipped(false); setIsAdding(false) }}
@@ -77,7 +77,7 @@ export const StudyView: FC = () => {
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col items-center gap-6 overflow-y-auto px-4 pb-8 pt-2">
+    <div className="smooth-scroll flex min-h-0 flex-1 flex-col items-center gap-6 overflow-y-auto px-4 pb-8 pt-2">
       <StudyHeader
         deckName={activeDeckName}
         mode={mode}

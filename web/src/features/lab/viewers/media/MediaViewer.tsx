@@ -23,7 +23,7 @@ export const MediaViewer: FC<IMediaViewerProps> = ({ url, fileName, ext, onSendT
           <span>{t('common.sendTg')}</span>
         </Button>
       </div>
-      <div className="flex min-h-0 flex-1 items-center justify-center rounded-2xl border border-hairline bg-surface p-4 shadow-soft overflow-auto">
+      <div className="smooth-scroll flex min-h-0 flex-1 items-center justify-center rounded-2xl border border-hairline bg-surface p-4 shadow-soft overflow-auto">
         {isVideo ? (
           <video src={url} controls className="max-h-full max-w-full rounded-xl" />
         ) : (

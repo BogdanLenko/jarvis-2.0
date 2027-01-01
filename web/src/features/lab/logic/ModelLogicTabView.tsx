@@ -115,7 +115,7 @@ export const ModelLogicTabView: FC<{ tab: ILabTab }> = ({ tab }) => {
           <Button size="sm" variant="primary" disabled={commentList.length === 0 || isSending || !tab.project} onClick={onSendReview}><Send size={14} aria-hidden="true" /><span>{isSending ? t('logic.sending') : t('logic.sendReview')}{commentList.length > 0 && !isSending ? ` (${commentList.length})` : ''}</span></Button>
         </div>
       </header>
-      <div className="flex-1 overflow-x-hidden overflow-y-auto p-3 sm:p-6">
+      <div className="smooth-scroll flex-1 overflow-x-hidden overflow-y-auto p-3 sm:p-6">
         <div className="mx-auto flex w-full max-w-4xl min-w-0 flex-col gap-3 sm:gap-4">
           <section className={cn('flex min-w-0 flex-col gap-3 overflow-hidden rounded-2xl border bg-surface p-4 shadow-soft sm:p-5', (comments.summary ?? '').trim() ? 'border-plum/40' : 'border-hairline')}>
             <div className="flex flex-wrap items-center justify-between gap-2">
