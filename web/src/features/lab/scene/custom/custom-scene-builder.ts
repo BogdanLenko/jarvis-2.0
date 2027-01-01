@@ -53,7 +53,7 @@ export function buildCustomSceneRig(): ICustomSceneRig {
       shapesLayer.update(shapes); surfacesLayer.update(obs.surfaces ?? [])
       const springSpecs: ISpringSpec[] = []
       for (const s of shapes) {
-        if (s.kind === 'spring' && s.from && s.to) springSpecs.push({ id: `shape:${s.id}`, from: s.from, to: s.to, ...(s.coils ? { coils: s.coils } : {}), ...(s.radius ? { radius: s.radius } : {}), ...(s.color ? { color: s.color } : {}) })
+        if (s.kind === 'spring' && s.from && s.to) springSpecs.push({ id: `shape:${s.id}`, from: s.from, to: s.to, ...(s.coils ? { coils: s.coils } : {}), ...(s.radius ? { radius: s.radius } : {}), ...(s.color ? { color: s.color } : {}), ...(s.material ? { material: s.material } : {}) })
       }
       const seenBodies = new Set<string>()
       for (const body of obs.bodies) {

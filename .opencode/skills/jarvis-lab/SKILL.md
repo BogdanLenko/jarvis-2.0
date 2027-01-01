@@ -158,6 +158,14 @@ In addition to `bodies` (spheres), `links` (`style?: 'line' | 'rod' | 'spring'`)
   - Dielectrics: `ceramic` / `base` / `stone` / `matte` (heavy lab plinths, tables, planes), `plastic` / `polymer` (housings, sliders), `wood` / `oak` (ramps, blocks, carts), `glass` (translucent lenses, chambers).
   - Semantic accents (ONLY for tracked highlights, vectors, fields, stars — NOT random structural parts): `slate`/`cobalt`, `teal`/`velocity`, `coral`/`force`/`accel`, `amber`/`sun`, `sage`, `plum`.
   - Example — Newton's Cradle: `base` plinth (`material: 'ceramic'`), frame rails/posts (`material: 'brass'` or `'graphite'`), swinging spheres (`material: 'chrome'`). Never paint steel spheres blue just for decoration!
+- **Studio Floor (`y = 0`) & Minimalist Apparatus Grounding:**
+  - **`y = 0` is ALWAYS the studio floor grid** (`+Y` is up). It anchors perspective and depth.
+  - **Terrestrial / lab setups** (spring pendulums, simple/double pendulums, Newton's Cradle, inclined planes, carts, coupled oscillators, gyroscopes): **NEVER** hang or place moving parts below `y = 0`! Keep the lowest trajectory point cleanly above the floor (`y >= 0.15`), and rest a subtle minimalist stand/base directly on `y = 0` (`pos.y = height / 2`) so the apparatus sits on the floor without stealing attention from the physics:
+    - Single-point hanging setups (spring pendulum, simple/double pendulum): thin dark matte plinth (`material: 'ceramic'`, height `0.06..0.08`) + slender L-shaped retort stand (`material: 'graphite'` or `'steel'`, thin post & short arm `radius ≈ 0.024..0.032`) + small `'brass'` mount hook.
+    - Multi-point hanging setups (Newton's Cradle, coupled pendulums): thin plinth + slim 2-post portal frame (`'graphite'` or `'brass'`).
+    - Tracks, ramps, carts & blocks: rest the base directly on `y = 0`.
+  - **Free-space systems** (Kepler orbits, Lorentz helices, zero-g rigid bodies, quantum states): float cleanly above the grid (`y ≈ 1.2..2.0`) so the floor stays beneath as a spatial reference.
+  - Frame `manifest.json` `camera.target` on the apparatus center (`y ≈ 0.9..1.5`) with `camera.position.y` slightly elevated so the grid reads naturally underneath.
 - **Rigid-body 3D rotations (Dzhanibekov effect, Euler top, gyroscopes, satellites):** ALWAYS integrate a unit quaternion `(qw, qx, qy, qz)` with RK4 + renormalization and pass `quat: { w: qw, x: qx, y: qy, z: qz }` directly to `shapes[]`/`bodies[]` (preferred unambiguous Hamilton object form; the array form is Three.js scalar-last `[qx, qy, qz, qw]`). **NEVER** convert rigid-body orientation to Euler angles `rot` — that causes gimbal lock and flipped axes!
 - `surfaces[]`: `{ id, gridX, gridZ, xRange: [x0,x1], zRange: [z0,z1], heights: number[] (length gridX*gridZ), colorMode?: 'height' | 'solid', color?, opacity?, wireframe? }` (3D wave interference, potential wells, electric/magnetic scalar fields).
 

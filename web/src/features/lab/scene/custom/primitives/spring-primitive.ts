@@ -1,62 +1,51 @@
 import * as THREE from 'three'
-import { isDarkTheme, resolveStudioColor } from '@/features/lab/scene/studio'
+import { isDarkTheme, resolveStudioMaterial } from '@/features/lab/scene/studio'
 
 export interface ISpringSpec {
   id: string; from: [number, number, number]; to: [number, number, number]
-  coils?: number; radius?: number; color?: string
+  coils?: number; radius?: number; color?: string; material?: string
 }
 
-const SEGMENTS_PER_COIL = 12
-const RADIAL_SIDES = 6
-const WIRE_RADIUS = 0.015
+const SEGMENTS_PER_COIL = 32
+const RADIAL_SIDES = 12
+const WIRE_RADIUS = 0.014
+const HOOK_FRAC = 0.08
 
 export interface ISpringsLayer {
-  group: THREE.Group
-  update: (springs: ISpringSpec[]) => void
-  applyTheme: (isDark: boolean) => void
-  dispose: () => void
+  group: THREE.Group; update: (springs: ISpringSpec[]) => void
+  applyTheme: (isDark: boolean) => void; dispose: () => void
 }
 
 interface ISpringEntry {
-  mesh: THREE.Mesh
-  geometry: THREE.BufferGeometry
-  material: THREE.MeshStandardMaterial
-  positions: Float32Array
-  centerX: Float32Array
-  centerY: Float32Array
-  centerZ: Float32Array
-  rings: number
-  colorToken?: string
+  mesh: THREE.Mesh; geometry: THREE.BufferGeometry; material: THREE.MeshStandardMaterial
+  positions: Float32Array; centerX: Float32Array; centerY: Float32Array; centerZ: Float32Array
+  rings: number; colorToken?: string; materialToken?: string
 }
 
-function buildSpringEntry(rings: number, colorHex: string, colorToken?: string): ISpringEntry {
+function smoothstep(edge0: number, edge1: number, x: number): number {
+  const t = Math.max(0, Math.min(1, (x - edge0) / Math.max(1e-6, edge1 - edge0)))
+  return t * t * (3 - 2 * t)
+}
+
+function buildSpringEntry(rings: number, colorToken: string | undefined, materialToken: string | undefined, isDark: boolean): ISpringEntry {
   const positions = new Float32Array(rings * RADIAL_SIDES * 3)
   const indices: number[] = []
   for (let i = 0; i < rings - 1; i++) {
     for (let j = 0; j < RADIAL_SIDES; j++) {
       const nextJ = (j + 1) % RADIAL_SIDES
-      const a = i * RADIAL_SIDES + j
-      const b = i * RADIAL_SIDES + nextJ
-      const c = (i + 1) * RADIAL_SIDES + j
-      const d = (i + 1) * RADIAL_SIDES + nextJ
+      const a = i * RADIAL_SIDES + j; const b = i * RADIAL_SIDES + nextJ
+      const c = (i + 1) * RADIAL_SIDES + j; const d = (i + 1) * RADIAL_SIDES + nextJ
       indices.push(a, c, b, b, c, d)
     }
   }
   const geometry = new THREE.BufferGeometry()
   geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3))
   geometry.setIndex(indices)
-  const material = new THREE.MeshStandardMaterial({
-    color: colorHex,
-    roughness: 0.34,
-    metalness: 0.72,
-    envMapIntensity: 1.0,
-  })
+  const preset = resolveStudioMaterial(colorToken ?? 'steel', materialToken, isDark)
+  const material = new THREE.MeshStandardMaterial({ color: preset.color, roughness: preset.roughness, metalness: preset.metalness, envMapIntensity: 1.0 })
   const mesh = new THREE.Mesh(geometry, material)
   mesh.frustumCulled = false
-  return {
-    mesh, geometry, material, positions, rings, colorToken,
-    centerX: new Float32Array(rings), centerY: new Float32Array(rings), centerZ: new Float32Array(rings),
-  }
+  return { mesh, geometry, material, positions, rings, colorToken, materialToken, centerX: new Float32Array(rings), centerY: new Float32Array(rings), centerZ: new Float32Array(rings) }
 }
 
 export function createSpringsLayer(): ISpringsLayer {
@@ -65,14 +54,19 @@ export function createSpringsLayer(): ISpringsLayer {
   const dir = new THREE.Vector3(); const u = new THREE.Vector3(); const v = new THREE.Vector3()
   const tan = new THREE.Vector3(); const nrm = new THREE.Vector3(); const bin = new THREE.Vector3()
   const upA = new THREE.Vector3(0, 1, 0); const upB = new THREE.Vector3(1, 0, 0)
-  const cosTable = new Float32Array(RADIAL_SIDES)
-  const sinTable = new Float32Array(RADIAL_SIDES)
+  const cosTable = new Float32Array(RADIAL_SIDES); const sinTable = new Float32Array(RADIAL_SIDES)
   for (let j = 0; j < RADIAL_SIDES; j++) {
     const a = (j / RADIAL_SIDES) * Math.PI * 2
-    cosTable[j] = Math.cos(a) * WIRE_RADIUS
-    sinTable[j] = Math.sin(a) * WIRE_RADIUS
+    cosTable[j] = Math.cos(a) * WIRE_RADIUS; sinTable[j] = Math.sin(a) * WIRE_RADIUS
   }
   let dark = isDarkTheme()
+
+  const applyPreset = (entry: ISpringEntry): void => {
+    const preset = resolveStudioMaterial(entry.colorToken ?? 'steel', entry.materialToken, dark)
+    entry.material.color.set(preset.color)
+    entry.material.roughness = preset.roughness
+    entry.material.metalness = preset.metalness
+  }
 
   return {
     group,
@@ -87,12 +81,12 @@ export function createSpringsLayer(): ISpringsLayer {
         let entry = entries.get(sp.id)
         if (!entry || entry.rings !== rings) {
           if (entry) { entry.geometry.dispose(); entry.material.dispose(); group.remove(entry.mesh) }
-          entry = buildSpringEntry(rings, resolveStudioColor(sp.color ?? 'steel', dark), sp.color ?? 'steel')
+          entry = buildSpringEntry(rings, sp.color, sp.material, dark)
           entries.set(sp.id, entry); group.add(entry.mesh)
         }
         entry.mesh.visible = true
-        entry.colorToken = sp.color ?? 'steel'
-        entry.material.color.set(resolveStudioColor(entry.colorToken, dark))
+        entry.colorToken = sp.color ?? 'steel'; entry.materialToken = sp.material
+        applyPreset(entry)
 
         const [x0, y0, z0] = sp.from; const [x1, y1, z1] = sp.to
         dir.set(x1 - x0, y1 - y0, z1 - z0)
@@ -102,12 +96,13 @@ export function createSpringsLayer(): ISpringsLayer {
         v.crossVectors(dir, u).normalize()
 
         entry.centerX[0] = x0; entry.centerY[0] = y0; entry.centerZ[0] = z0
-        const hook = 0.08
         for (let i = 0; i < innerCount; i++) {
           const frac = i / (innerCount - 1)
-          const axial = (hook + frac * (1 - 2 * hook)) * len
+          const axial = (HOOK_FRAC + frac * (1 - 2 * HOOK_FRAC)) * len
+          const taper = smoothstep(0, 0.08, frac) * smoothstep(0, 0.08, 1 - frac)
+          const rCur = radius * taper
           const angle = frac * coils * Math.PI * 2
-          const c = Math.cos(angle) * radius; const s = Math.sin(angle) * radius
+          const c = Math.cos(angle) * rCur; const s = Math.sin(angle) * rCur
           entry.centerX[i + 1] = x0 + dir.x * axial + u.x * c + v.x * s
           entry.centerY[i + 1] = y0 + dir.y * axial + u.y * c + v.y * s
           entry.centerZ[i + 1] = z0 + dir.z * axial + u.z * c + v.z * s
@@ -116,8 +111,16 @@ export function createSpringsLayer(): ISpringsLayer {
 
         for (let i = 0; i < rings; i++) {
           const prev = Math.max(0, i - 1); const next = Math.min(rings - 1, i + 1)
-          tan.set(entry.centerX[next]! - entry.centerX[prev]!, entry.centerY[next]! - entry.centerY[prev]!, entry.centerZ[next]! - entry.centerZ[prev]!).normalize()
-          nrm.crossVectors(tan, Math.abs(tan.y) < 0.9 ? upA : upB).normalize()
+          tan.set(entry.centerX[next]! - entry.centerX[prev]!, entry.centerY[next]! - entry.centerY[prev]!, entry.centerZ[next]! - entry.centerZ[prev]!)
+          if (tan.lengthSq() < 1e-10) tan.copy(dir); else tan.normalize()
+          if (i === 0) {
+            nrm.crossVectors(tan, Math.abs(tan.y) < 0.9 ? upA : upB).normalize()
+          } else {
+            // Bishop parallel transport keeps the wire tube continuous without flipping/pinching
+            nrm.addScaledVector(tan, -nrm.dot(tan))
+            if (nrm.lengthSq() < 1e-8) nrm.crossVectors(tan, Math.abs(tan.y) < 0.9 ? upA : upB)
+            nrm.normalize()
+          }
           bin.crossVectors(tan, nrm).normalize()
           const cx = entry.centerX[i]!; const cy = entry.centerY[i]!; const cz = entry.centerZ[i]!
           for (let j = 0; j < RADIAL_SIDES; j++) {
@@ -133,13 +136,7 @@ export function createSpringsLayer(): ISpringsLayer {
       }
       for (const [id, entry] of entries) { if (!seen.has(id)) entry.mesh.visible = false }
     },
-    applyTheme: (isDark) => {
-      dark = isDark
-      for (const entry of entries.values()) entry.material.color.set(resolveStudioColor(entry.colorToken, dark))
-    },
-    dispose: () => {
-      for (const entry of entries.values()) { entry.geometry.dispose(); entry.material.dispose() }
-      entries.clear()
-    },
+    applyTheme: (isDark) => { dark = isDark; for (const entry of entries.values()) applyPreset(entry) },
+    dispose: () => { for (const entry of entries.values()) { entry.geometry.dispose(); entry.material.dispose() }; entries.clear() },
   }
 }
