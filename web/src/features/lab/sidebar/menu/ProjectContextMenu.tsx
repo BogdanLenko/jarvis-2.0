@@ -57,7 +57,7 @@ export const ProjectContextMenu: FC<IProjectContextMenuProps> = ({
       ref={ref}
       role="menu"
       style={{ left: Math.max(8, left), top: Math.max(8, top) }}
-      className="anim-pop-in fixed z-50 flex w-52 flex-col rounded-xl border border-hairline-strong bg-surface p-1 shadow-float"
+      className="anim-pop-in fixed z-50 flex w-52 flex-col rounded-xl bg-surface/92 p-1.5 shadow-float backdrop-blur-xl"
     >
       <button
         type="button" role="menuitem"
@@ -67,7 +67,6 @@ export const ProjectContextMenu: FC<IProjectContextMenuProps> = ({
         <Pencil size={14} className="shrink-0 text-ink-muted" aria-hidden="true" />
         <span>{t('lab.rename')}</span>
       </button>
-      <span className="my-1 h-px bg-hairline" aria-hidden="true" />
       <button
         type="button" role="menuitem"
         onClick={() => {
@@ -76,7 +75,7 @@ export const ProjectContextMenu: FC<IProjectContextMenuProps> = ({
           onClose()
         }}
         className={cn(
-          'flex h-8 items-center gap-2 rounded-lg px-3 text-left text-sm transition-colors',
+          'mt-1.5 flex h-8 items-center gap-2 rounded-lg px-3 text-left text-sm',
           confirming ? 'bg-coral text-surface font-medium' : 'text-coral hover:bg-coral-soft',
         )}
       >

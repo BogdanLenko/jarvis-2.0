@@ -1,6 +1,7 @@
 import type { FC } from 'react'
-import { AlertTriangle, BookOpen, ShieldAlert } from 'lucide-react'
+import { AlertTriangle, ShieldAlert } from 'lucide-react'
 import { MathSymbol } from '@/components/ui'
+import { ModelVerifyButton } from '@/features/lab/bars/ModelVerifyButton'
 import type { TForceKind } from '@/features/lab/scene/hybrid2d/renderer'
 import { cn, useT } from '@/lib'
 
@@ -31,16 +32,8 @@ export const Hybrid2dHud: FC<IHybrid2dHudProps> = ({
   return (
     <>
       <div className="absolute left-3 top-3 flex max-w-full flex-wrap items-center gap-2 pr-3">
-        <button
-          type="button"
-          onClick={onOpenLogic}
-          className="inline-flex h-8 items-center gap-2 rounded-full border border-hairline bg-surface/90 px-3 text-xs font-medium text-ink shadow-soft backdrop-blur hover:bg-surface"
-        >
-          <span className={cn('h-2 w-2 rounded-full', status === 'pass' ? 'bg-sage' : status === 'warn' ? 'bg-amber' : 'bg-coral')} aria-hidden="true" />
-          <BookOpen size={14} className="text-slate" aria-hidden="true" />
-          <span>{t('lab.modelLogic')}</span>
-        </button>
-        <div className="flex items-center gap-1 rounded-full border border-hairline bg-surface/90 p-1 shadow-soft backdrop-blur">
+        <ModelVerifyButton status={status} onClick={onOpenLogic} />
+        <div className="flex items-center gap-1 rounded-full bg-surface/88 p-1 shadow-float backdrop-blur-md">
           {FORCE_CHIPS.map((ch) => (
             <button
               key={ch.kind}
@@ -56,7 +49,7 @@ export const Hybrid2dHud: FC<IHybrid2dHudProps> = ({
           ))}
         </div>
         {phaseEntries.map(([id, ph]) => (
-          <span key={id} className="rounded-full border border-hairline bg-surface/90 px-2 py-1 tabular-mono text-xs text-ink-secondary">
+          <span key={id} className="rounded-full bg-surface/88 px-2 py-1 tabular-mono text-xs text-ink-secondary shadow-soft backdrop-blur-md">
             {id}:{ph}
           </span>
         ))}

@@ -67,7 +67,7 @@ export const Modal: FC<IModalProps> = ({
     >
       <div
         className={cn(
-          'flex w-full flex-col overflow-hidden rounded-2xl border border-hairline-strong bg-surface shadow-float max-h-full',
+          'flex w-full flex-col overflow-hidden rounded-2xl bg-surface/95 shadow-float backdrop-blur-xl max-h-full',
           isClosing ? 'anim-modal-out' : 'anim-modal-in',
           size === 'md' && 'max-w-xl',
           size === 'lg' && 'max-w-4xl',
@@ -75,7 +75,7 @@ export const Modal: FC<IModalProps> = ({
         )}
       >
         {!hideHeader && (
-          <header className="flex h-14 shrink-0 items-center justify-between border-b border-hairline px-6">
+          <header className="flex h-14 shrink-0 items-center justify-between px-6">
             <h2 className="text-base font-semibold text-ink">{title}</h2>
             <button
               type="button"

@@ -20,6 +20,13 @@
     cursor: pointer;
     user-select: none;
     -webkit-tap-highlight-color: transparent;
+    transition:
+      color 200ms var(--ease-editorial),
+      background-color 200ms var(--ease-editorial),
+      border-color 200ms var(--ease-editorial),
+      opacity 200ms var(--ease-editorial),
+      transform 180ms var(--ease-editorial),
+      box-shadow 200ms var(--ease-editorial);
   }
 
   button:focus-visible,
@@ -79,7 +86,7 @@
   display: grid;
   grid-template-rows: 0fr;
   opacity: 0;
-  transition: grid-template-rows 220ms var(--ease-editorial), opacity 180ms var(--ease-editorial);
+  transition: grid-template-rows 200ms var(--ease-editorial), opacity 170ms var(--ease-editorial);
 }
 
 .collapse-body[data-open="true"] {
@@ -180,6 +187,8 @@
 @keyframes panelRightIn { from { opacity: 0; transform: translateX(6px); } to { opacity: 1; transform: translateX(0); } }
 @keyframes truncateRevealIn { from { opacity: 0; transform: scale(0.95) translateY(1px); } to { opacity: 1; transform: scale(1.01) translateY(-1px); } }
 @keyframes truncateRevealOut { from { opacity: 1; transform: scale(1.01) translateY(-1px); } to { opacity: 0; transform: scale(0.96) translateY(1px); } }
+@keyframes applePopoverIn { from { opacity: 0; transform: scale(0.86) translateY(-6px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+@keyframes applePopoverOut { from { opacity: 1; transform: scale(1) translateY(0); } to { opacity: 0; transform: scale(0.9) translateY(-4px); } }
 
 .anim-fade-in { animation: fadeIn 120ms var(--ease-editorial) both; }
 .anim-fade-out { animation: fadeOut 110ms var(--ease-editorial) both; }
@@ -189,6 +198,16 @@
 .anim-view-in { animation: viewIn 130ms var(--ease-editorial) both; }
 .anim-panel-in { animation: panelIn 130ms var(--ease-editorial) both; }
 .anim-panel-right-in { animation: panelRightIn 130ms var(--ease-editorial) both; }
+.apple-popover-in { transform-origin: top right; animation: applePopoverIn 210ms var(--ease-editorial) both; }
+.apple-popover-out { transform-origin: top right; animation: applePopoverOut 140ms var(--ease-editorial) both; }
+.play-btn-press:active { transform: scale(0.96); }
+.sidebar-drawer {
+  transition:
+    width 240ms var(--ease-editorial),
+    opacity 200ms var(--ease-editorial),
+    transform 240ms var(--ease-editorial),
+    margin 240ms var(--ease-editorial);
+}
 
 .truncate-reveal-pill {
   position: fixed;
@@ -197,11 +216,10 @@
   max-width: min(440px, calc(100vw - 24px));
   padding: 4px 10px;
   border-radius: 10px;
-  border: 1px solid var(--hairline-strong);
   background: color-mix(in srgb, var(--surface) 88%, transparent);
   backdrop-filter: blur(14px) saturate(135%);
   -webkit-backdrop-filter: blur(14px) saturate(135%);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22), 0 0 0 1px var(--slate-soft);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
   color: var(--ink);
   white-space: normal;
   word-break: break-word;
@@ -211,13 +229,16 @@
 .truncate-reveal-exit { animation: truncateRevealOut 150ms var(--ease-editorial) both; }
 
 @media (prefers-reduced-motion: reduce) {
+  button,
   .collapse-body,
   .flip-card,
+  .sidebar-drawer,
   .editorial-range::-webkit-slider-thumb {
     transition: none;
   }
   .anim-fade-in, .anim-fade-out, .anim-modal-in, .anim-modal-out,
   .anim-pop-in, .anim-view-in, .anim-panel-in, .anim-panel-right-in,
+  .apple-popover-in, .apple-popover-out,
   .truncate-reveal-enter, .truncate-reveal-exit {
     animation: none;
   }

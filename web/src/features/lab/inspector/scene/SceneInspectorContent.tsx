@@ -99,7 +99,7 @@ export const SceneInspectorContent: FC<ISceneInspectorContentProps> = ({
         </Button>
       </CollapsibleSection>
 
-      <div className="border-t border-hairline p-4">
+      <div className="px-4 pb-4 pt-2">
         <Button size="sm" variant="default" className="w-full" onClick={() => setIsVideoExportOpen(true)}>
           <Film size={16} aria-hidden="true" />
           <span>{t('lab.exportVideo')}</span>

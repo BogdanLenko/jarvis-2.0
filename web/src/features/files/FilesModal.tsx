@@ -1,10 +1,23 @@
 import { useCallback, useEffect, useState, type FC } from 'react'
-import { FileText } from 'lucide-react'
-import { Modal } from '@/components/ui'
+import { Activity, Box, FileCode2, FileSpreadsheet, FileText, Film, Folder, Image as ImageIcon, Zap } from 'lucide-react'
+import { Modal, TruncatedText } from '@/components/ui'
 import { FilePreviewPane } from '@/features/files/FilePreviewPane'
 import { FilesToolbar } from '@/features/files/FilesToolbar'
 import { apiClient, cn, useT } from '@/lib'
 import { useWorkspaceStore, type IHubFileNode } from '@/store'
+
+function resolveFileIcon(file: IHubFileNode): { Icon: typeof FileText; tone: string } {
+  const ext = (file.ext || '').toLowerCase()
+  if (file.kind === 'scene') return { Icon: Box, tone: 'text-slate' }
+  if (file.kind === 'plot') return { Icon: Activity, tone: 'text-teal' }
+  if (file.kind === 'circuit') return { Icon: Zap, tone: 'text-amber' }
+  if (file.kind === 'folder') return { Icon: Folder, tone: 'text-amber' }
+  if (['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg'].includes(ext)) return { Icon: ImageIcon, tone: 'text-sage' }
+  if (['mp4', 'webm', 'mov', 'mkv'].includes(ext)) return { Icon: Film, tone: 'text-plum' }
+  if (['csv', 'tsv', 'xlsx', 'xls'].includes(ext)) return { Icon: FileSpreadsheet, tone: 'text-sage' }
+  if (['ts', 'tsx', 'js', 'mjs', 'py', 'json', 'typ', 'sh'].includes(ext)) return { Icon: FileCode2, tone: 'text-teal' }
+  return { Icon: FileText, tone: 'text-ink-muted' }
+}
 
 export const FilesModal: FC = () => {
   const { t } = useT()
@@ -53,8 +66,8 @@ export const FilesModal: FC = () => {
             await refresh()
           }}
         />
-        <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-3">
-          <div className="overflow-y-auto border-b border-hairline p-3 md:col-span-2 md:border-b-0 md:border-r">
+        <div className="grid min-h-0 flex-1 grid-cols-1 gap-2 p-2 md:grid-cols-3 md:gap-3 md:p-3">
+          <div className="overflow-y-auto rounded-xl bg-surface-2/40 p-2 md:col-span-2">
             {isLoading ? (
               <div className="p-6 text-sm text-ink-muted">Загрузка…</div>
             ) : filtered.length === 0 ? (
@@ -64,6 +77,7 @@ export const FilesModal: FC = () => {
                 {filtered.map((file) => {
                   const key = `${file.project ?? 'global'}:${file.path}`
                   const isActive = selected && `${selected.project ?? 'global'}:${selected.path}` === key
+                  const { Icon, tone } = resolveFileIcon(file)
                   return (
                     <button
                       key={key}
@@ -74,9 +88,9 @@ export const FilesModal: FC = () => {
                         isActive ? 'bg-slate-soft text-slate font-medium' : 'text-ink-secondary hover:bg-surface-2 hover:text-ink',
                       )}
                     >
-                      <div className="flex min-w-0 items-center gap-2">
-                        <FileText size={16} className="shrink-0" aria-hidden="true" />
-                        <span className="truncate">{file.name}</span>
+                      <div className="flex min-w-0 flex-1 items-center gap-2">
+                        <Icon size={16} className={cn('shrink-0', isActive ? 'text-slate' : tone)} aria-hidden="true" />
+                        <TruncatedText className="min-w-0 flex-1">{file.name}</TruncatedText>
                       </div>
                       <span className="shrink-0 text-xs text-ink-muted">{file.project}</span>
                     </button>

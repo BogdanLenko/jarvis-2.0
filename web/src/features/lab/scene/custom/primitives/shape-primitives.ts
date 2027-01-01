@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { parseQuaternion, type ICustomShape } from '@/features/lab/scene/custom/custom-scene-runtime'
-import { createBeveledBox, createBeveledCylinder, isDarkTheme, resolveStudioColor } from '@/features/lab/scene/studio'
+import { createBeveledBox, createBeveledCylinder, isDarkTheme, resolveStudioColor, resolveStudioMaterial } from '@/features/lab/scene/studio'
 
 export function resolveAccentColor(token?: string, isDark = isDarkTheme()): string {
   return resolveStudioColor(token, isDark)
@@ -75,11 +75,12 @@ export function createShapesLayer(): IShapesLayer {
         const geoKey = buildGeometryKey(shape)
         let entry = entries.get(shape.id)
         if (!entry) {
-          const opacity = shape.opacity ?? 1
+          const preset = resolveStudioMaterial(shape.color, shape.material, dark)
+          const opacity = shape.opacity ?? preset.opacity ?? 1
           const material = new THREE.MeshStandardMaterial({
-            color: resolveStudioColor(shape.color, dark),
-            roughness: shape.roughness ?? 0.48,
-            metalness: shape.metalness ?? 0.35,
+            color: preset.color,
+            roughness: shape.roughness ?? preset.roughness,
+            metalness: shape.metalness ?? preset.metalness,
             envMapIntensity: 0.9,
             transparent: opacity < 0.99,
             opacity,
@@ -103,10 +104,11 @@ export function createShapesLayer(): IShapesLayer {
         const q = parseQuaternion(shape.quat ?? shape.quaternion)
         if (q) entry.mesh.quaternion.set(q[0], q[1], q[2], q[3])
         else entry.mesh.rotation.set(rx, ry, rz, shape.rotOrder ?? 'XYZ')
-        const opacity = shape.opacity ?? 1
-        entry.material.color.set(resolveStudioColor(shape.color, dark))
-        entry.material.roughness = shape.roughness ?? 0.48
-        entry.material.metalness = shape.metalness ?? 0.35
+        const preset = resolveStudioMaterial(shape.color, shape.material, dark)
+        const opacity = shape.opacity ?? preset.opacity ?? 1
+        entry.material.color.set(preset.color)
+        entry.material.roughness = shape.roughness ?? preset.roughness
+        entry.material.metalness = shape.metalness ?? preset.metalness
         entry.material.transparent = opacity < 0.99
         entry.material.opacity = opacity
         entry.material.wireframe = Boolean(shape.wireframe)
@@ -119,7 +121,10 @@ export function createShapesLayer(): IShapesLayer {
     applyTheme: (isDark) => {
       dark = isDark
       for (const entry of entries.values()) {
-        entry.material.color.set(resolveStudioColor(entry.spec.color, dark))
+        const preset = resolveStudioMaterial(entry.spec.color, entry.spec.material, dark)
+        entry.material.color.set(preset.color)
+        entry.material.roughness = entry.spec.roughness ?? preset.roughness
+        entry.material.metalness = entry.spec.metalness ?? preset.metalness
         applyEmissive(entry.material, entry.spec, dark)
       }
     },

@@ -3,17 +3,14 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js'
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
+import { SMAAPass } from 'three/examples/jsm/postprocessing/SMAAPass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 import { readStudioPalette } from '@/features/lab/scene/studio/studio-palette'
 
 export interface IStudioStage {
-  scene: THREE.Scene
-  renderer: THREE.WebGLRenderer
-  setGridVisible: (visible: boolean) => void
-  applyTheme: (isDark: boolean) => void
-  resize: (width: number, height: number) => void
-  render: () => void
-  dispose: () => void
+  scene: THREE.Scene; renderer: THREE.WebGLRenderer
+  setGridVisible: (visible: boolean) => void; applyTheme: (isDark: boolean) => void
+  resize: (width: number, height: number) => void; render: () => void; dispose: () => void
 }
 
 const GRID_VERT = 'varying vec3 vPos; void main() { vec4 wp = modelMatrix * vec4(position, 1.0); vPos = wp.xyz; gl_Position = projectionMatrix * viewMatrix * wp; }'
@@ -77,8 +74,9 @@ export function createStudioStage(canvas: HTMLCanvasElement, camera: THREE.Persp
   scene.fog = new THREE.Fog(palette.bgEdge, 12, 30)
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true })
-  renderer.setPixelRatio(isHeadless ? 1 : Math.min(window.devicePixelRatio || 1, 2))
-  renderer.setSize(safeW, safeH, false)
+  const getDpr = (): number => (isHeadless ? 1 : Math.min(window.devicePixelRatio || 1, 2))
+  const initDpr = getDpr()
+  renderer.setPixelRatio(initDpr); renderer.setSize(safeW, safeH, false)
   renderer.outputColorSpace = THREE.SRGBColorSpace
   renderer.toneMapping = THREE.ACESFilmicToneMapping
   renderer.toneMappingExposure = dark ? 1.02 : 1.04
@@ -100,10 +98,14 @@ export function createStudioStage(canvas: HTMLCanvasElement, camera: THREE.Persp
   const grid = buildStudioGrid(palette.gridMajor, palette.gridMinor, dark)
   scene.add(grid.mesh)
 
-  const rt = isHeadless ? null : new THREE.WebGLRenderTarget(safeW, safeH, { type: THREE.HalfFloatType, samples: 4 })
+  const rt = isHeadless ? null : new THREE.WebGLRenderTarget(Math.round(safeW * initDpr), Math.round(safeH * initDpr), { type: THREE.HalfFloatType, samples: 4 })
   const composer = rt ? new EffectComposer(renderer, rt) : null
-  const bloomPass = composer ? new UnrealBloomPass(new THREE.Vector2(safeW, safeH), 0.14, 0.30, 1.08) : null
-  if (composer && bloomPass) { composer.addPass(new RenderPass(scene, camera)); composer.addPass(bloomPass); composer.addPass(new OutputPass()) }
+  const bloomPass = composer ? new UnrealBloomPass(new THREE.Vector2(Math.round(safeW * initDpr), Math.round(safeH * initDpr)), 0.14, 0.30, 1.08) : null
+  const smaaPass = composer ? new SMAAPass() : null
+  if (composer && bloomPass && smaaPass) {
+    bloomPass.enabled = dark; composer.setPixelRatio(initDpr); composer.setSize(safeW, safeH)
+    composer.addPass(new RenderPass(scene, camera)); composer.addPass(bloomPass); composer.addPass(smaaPass); composer.addPass(new OutputPass())
+  }
 
   const updateGridTheme = (isDark: boolean, next: ReturnType<typeof readStudioPalette>): void => {
     grid.mat.uniforms.uMajor!.value.set(next.gridMajor); grid.mat.uniforms.uMinor!.value.set(next.gridMinor)
@@ -125,20 +127,18 @@ export function createStudioStage(canvas: HTMLCanvasElement, camera: THREE.Persp
       hemiLight.intensity = dark ? 0.58 : 0.85
       keyLight.intensity = dark ? 1.04 : 1.15
       rimLight.intensity = dark ? 0.72 : 0.55
+      if (bloomPass) bloomPass.enabled = dark
       updateGridTheme(dark, next)
     },
     resize: (nextW, nextH) => {
       if (nextW < 2 || nextH < 2) return
-      camera.aspect = nextW / nextH
-      camera.updateProjectionMatrix()
-      renderer.setSize(nextW, nextH, false)
-      composer?.setSize(nextW, nextH)
-      bloomPass?.resolution.set(nextW, nextH)
+      const nextDpr = getDpr()
+      camera.aspect = nextW / nextH; camera.updateProjectionMatrix()
+      renderer.setPixelRatio(nextDpr); renderer.setSize(nextW, nextH, false)
+      composer?.setPixelRatio(nextDpr); composer?.setSize(nextW, nextH)
+      bloomPass?.resolution.set(Math.round(nextW * nextDpr), Math.round(nextH * nextDpr))
     },
-    render: () => {
-      if (dark && composer) composer.render()
-      else renderer.render(scene, camera)
-    },
+    render: () => { if (composer) composer.render(); else renderer.render(scene, camera) },
     dispose: () => {
       grid.mesh.geometry.dispose(); grid.mat.dispose()
       bgTexture.dispose()

@@ -1,49 +1,143 @@
-import type { FC } from 'react'
-import { FolderOpen, LayoutDashboard, Settings } from 'lucide-react'
-import { cn, useT } from '@/lib'
+import { useEffect, useRef, useState, type FC } from 'react'
+import { FolderOpen, LayoutDashboard, LogOut, Moon, SlidersHorizontal, Sun, User } from 'lucide-react'
+import { apiClient, cn, LANGUAGE_OPTIONS, useT, type TLanguage } from '@/lib'
 import { useWorkspaceStore, WorkspaceTabEnum } from '@/store'
+
+const EXIT_MS = 140
 
 export const TopBarActions: FC = () => {
   const activeTab = useWorkspaceStore((state) => state.activeTab)
+  const theme = useWorkspaceStore((state) => state.theme)
+  const language = useWorkspaceStore((state) => state.language)
+  const authMode = useWorkspaceStore((state) => state.authMode)
   const setActiveTab = useWorkspaceStore((state) => state.setActiveTab)
   const setFilesOpen = useWorkspaceStore((state) => state.setFilesOpen)
   const openPrefsAt = useWorkspaceStore((state) => state.openPrefsAt)
+  const setTheme = useWorkspaceStore((state) => state.setTheme)
+  const setLanguage = useWorkspaceStore((state) => state.setLanguage)
+  const setAuthMode = useWorkspaceStore((state) => state.setAuthMode)
   const { t } = useT()
-  const isDashboard = activeTab === WorkspaceTabEnum.Dashboard
+
+  const [isOpen, setIsOpen] = useState(false); const [isRendered, setIsRendered] = useState(false)
+  const wrapRef = useRef<HTMLDivElement>(null); const isDashboard = activeTab === WorkspaceTabEnum.Dashboard
+
+  useEffect(() => {
+    if (isOpen) { setIsRendered(true); return }
+    if (!isRendered) return
+    const timer = window.setTimeout(() => setIsRendered(false), EXIT_MS)
+    return () => window.clearTimeout(timer)
+  }, [isOpen, isRendered])
+
+  useEffect(() => {
+    if (!isOpen) return
+    const onDown = (event: MouseEvent): void => {
+      if (wrapRef.current && !wrapRef.current.contains(event.target as Node)) setIsOpen(false)
+    }
+    const onKey = (event: KeyboardEvent): void => { if (event.key === 'Escape') setIsOpen(false) }
+    document.addEventListener('mousedown', onDown)
+    window.addEventListener('keydown', onKey)
+    return () => { document.removeEventListener('mousedown', onDown); window.removeEventListener('keydown', onKey) }
+  }, [isOpen])
+
+  const changeLanguage = (next: TLanguage): void => { setLanguage(next); void apiClient.put('/api/prefs', { language: next }).catch(() => {}) }
+  const toggleThemeMode = (): void => { const next = theme === 'dark' ? 'light' : 'dark'; setTheme(next); void apiClient.put('/api/prefs', { theme: next }).catch(() => {}) }
+  const handleLogout = async (): Promise<void> => {
+    setIsOpen(false); try { await apiClient.post('/api/auth/logout', {}) } catch { /* clear local state anyway */ }; setAuthMode(null)
+  }
 
   return (
-    <div className="flex shrink-0 items-center gap-1.5 md:gap-2">
-      <button
-        type="button"
-        onClick={() => setFilesOpen(true)}
-        aria-label={t('nav.files')}
-        className="inline-flex h-8 w-8 items-center justify-center gap-2 rounded-full border border-hairline bg-surface text-sm font-medium text-ink shadow-soft transition-transform duration-150 hover:border-hairline-strong active:scale-95 sm:w-auto sm:px-3 md:h-10 md:px-4"
-      >
-        <FolderOpen size={15} className="text-slate" aria-hidden="true" />
-        <span className="hidden sm:inline">{t('nav.files')}</span>
-      </button>
+    <div ref={wrapRef} className="relative flex shrink-0 items-center gap-1.5 md:gap-2">
       <button
         type="button"
         onClick={() => setActiveTab(isDashboard ? WorkspaceTabEnum.Lab : WorkspaceTabEnum.Dashboard)}
         aria-label={t('nav.dashboard')}
         aria-current={isDashboard ? 'page' : undefined}
         className={cn(
-          'flex h-8 w-8 items-center justify-center rounded-full border shadow-soft transition-transform duration-150 active:scale-95 md:h-10 md:w-10',
-          isDashboard
-            ? 'border-slate bg-slate-soft text-slate'
-            : 'border-hairline bg-surface text-ink-secondary hover:border-hairline-strong hover:text-ink',
+          'flex h-8 w-8 items-center justify-center rounded-full shadow-soft backdrop-blur-md active:scale-95 md:h-10 md:w-10',
+          isDashboard ? 'bg-slate-soft text-slate' : 'bg-surface/90 text-ink-secondary hover:bg-surface hover:text-ink',
         )}
       >
         <LayoutDashboard size={15} aria-hidden="true" />
       </button>
+
       <button
         type="button"
-        onClick={() => openPrefsAt('general')}
+        onClick={() => setIsOpen((prev) => !prev)}
         aria-label={t('nav.settings')}
-        className="flex h-8 w-8 items-center justify-center rounded-full border border-hairline bg-surface text-ink-secondary shadow-soft transition-transform duration-150 hover:border-hairline-strong hover:text-ink active:scale-95 md:h-10 md:w-10"
+        aria-expanded={isOpen}
+        aria-haspopup="menu"
+        className={cn(
+          'flex h-8 w-8 items-center justify-center rounded-full shadow-soft backdrop-blur-md active:scale-95 md:h-10 md:w-10',
+          isOpen ? 'bg-surface-2 text-ink' : 'bg-surface/90 text-ink-secondary hover:bg-surface hover:text-ink',
+        )}
       >
-        <Settings size={15} aria-hidden="true" />
+        <User size={15} aria-hidden="true" />
       </button>
+
+      {isRendered && (
+        <div
+          role="menu"
+          className={cn(
+            'absolute right-0 top-full z-50 mt-2 flex w-60 flex-col gap-1.5 rounded-2xl bg-surface/92 p-2.5 shadow-float backdrop-blur-xl',
+            isOpen ? 'apple-popover-in' : 'apple-popover-out pointer-events-none',
+          )}
+        >
+          <div className="flex items-center justify-between gap-2 rounded-xl bg-surface-2/80 p-1">
+            {LANGUAGE_OPTIONS.map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => changeLanguage(opt.id)}
+                className={cn(
+                  'h-7 flex-1 rounded-lg text-xs font-medium',
+                  language === opt.id ? 'bg-surface text-ink shadow-soft' : 'text-ink-muted hover:text-ink',
+                )}
+              >
+                {opt.id.toUpperCase()}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button" role="menuitem" onClick={toggleThemeMode}
+            className="flex h-9 items-center justify-between rounded-xl px-3 text-sm text-ink hover:bg-surface-2"
+          >
+            <span className="flex items-center gap-2.5">
+              {theme === 'dark' ? <Moon size={15} className="text-slate" aria-hidden="true" /> : <Sun size={15} className="text-amber" aria-hidden="true" />}
+              <span>{t('prefs.darkMode')}</span>
+            </span>
+            <span className="text-xs text-ink-muted">{theme === 'dark' ? 'On' : 'Off'}</span>
+          </button>
+
+          <button
+            type="button" role="menuitem"
+            onClick={() => { setIsOpen(false); setFilesOpen(true) }}
+            className="flex h-9 items-center gap-2.5 rounded-xl px-3 text-sm text-ink hover:bg-surface-2"
+          >
+            <FolderOpen size={15} className="text-slate" aria-hidden="true" />
+            <span>{t('nav.files')}</span>
+          </button>
+
+          <button
+            type="button" role="menuitem"
+            onClick={() => { setIsOpen(false); openPrefsAt('general') }}
+            className="flex h-9 items-center gap-2.5 rounded-xl px-3 text-sm text-ink hover:bg-surface-2"
+          >
+            <SlidersHorizontal size={15} className="text-ink-secondary" aria-hidden="true" />
+            <span>{t('prefs.title')}</span>
+          </button>
+
+          {authMode === 'session' && (
+            <button
+              type="button" role="menuitem" onClick={() => { void handleLogout() }}
+              className="mt-1 flex h-9 items-center gap-2.5 rounded-xl px-3 text-sm text-coral hover:bg-coral-soft"
+            >
+              <LogOut size={15} aria-hidden="true" />
+              <span>{t('auth.logout')}</span>
+            </button>
+          )}
+        </div>
+      )}
     </div>
   )
 }

@@ -16,14 +16,23 @@ export const ScenePlayerBar: FC<IScenePlayerBarProps> = ({ onExportPng, isExport
   const triggerReset = useWorkspaceStore((state) => state.triggerSceneReset)
 
   return (
-    <div className="absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-hairline bg-surface px-2.5 py-1.5 shadow-float sm:bottom-5 sm:gap-2 sm:px-3 sm:py-2">
+    <div className="absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-surface/88 px-2.5 py-1.5 shadow-float backdrop-blur-md sm:bottom-5 sm:gap-2 sm:px-3 sm:py-2">
       <button
         type="button"
         onClick={() => setPlaying(!isPlaying)}
         aria-label={isPlaying ? 'Pause' : 'Play'}
-        className="flex h-8 w-8 items-center justify-center rounded-full bg-slate text-surface transition-transform active:scale-95"
+        className="play-btn-press relative flex h-8 w-8 items-center justify-center rounded-full bg-slate text-white shadow-soft hover:opacity-95"
       >
-        {isPlaying ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}
+        <Play
+          size={14}
+          aria-hidden="true"
+          className={`absolute translate-x-px fill-current transition-all duration-200 ${isPlaying ? '-rotate-45 scale-75 opacity-0' : 'rotate-0 scale-100 opacity-100'}`}
+        />
+        <Pause
+          size={14}
+          aria-hidden="true"
+          className={`absolute fill-current transition-all duration-200 ${isPlaying ? 'rotate-0 scale-100 opacity-100' : 'rotate-45 scale-75 opacity-0'}`}
+        />
       </button>
       <span className="px-2 tabular-mono text-xs text-ink-secondary whitespace-nowrap">
         t = {telemetry.t.toFixed(2)} s
@@ -36,7 +45,6 @@ export const ScenePlayerBar: FC<IScenePlayerBarProps> = ({ onExportPng, isExport
       >
         <RotateCcw size={16} aria-hidden="true" />
       </button>
-      <span className="h-5 w-px bg-hairline" aria-hidden="true" />
       <button
         type="button"
         onClick={onExportPng}

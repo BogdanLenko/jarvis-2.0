@@ -18,7 +18,7 @@ export const CollapsibleSection: FC<ICollapsibleSectionProps> = ({
   const [isOpen, setIsOpen] = useState(defaultOpen)
 
   return (
-    <section className="border-b border-hairline last:border-b-0">
+    <section className="py-1">
       <button
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}

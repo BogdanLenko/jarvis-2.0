@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FC } from 'react'
-import { AlertTriangle, BookOpen, ShieldAlert } from 'lucide-react'
+import { AlertTriangle, ShieldAlert } from 'lucide-react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
+import { ModelVerifyButton } from '@/features/lab/bars/ModelVerifyButton'
 import { extractFiniteMetrics } from '@/features/lab/inspector/scene'
 import { buildCustomSceneRig } from '@/features/lab/scene/custom/custom-scene-builder'
 import { createCustomPhysicsWorker, type ICustomObservation, type ICustomWorkerMeta, type IVerificationReport, type TCustomWorkerOutput } from '@/features/lab/scene/custom/custom-scene-runtime'
@@ -123,11 +124,8 @@ export const CustomSceneCanvas: FC<ICustomSceneCanvasProps> = ({
   return (
     <div ref={containerRef} className="relative h-full w-full overflow-hidden">
       <canvas ref={canvasRef} className="block h-full w-full" />
-      <div className="absolute left-4 top-4 flex flex-wrap items-center gap-2">
-        <button type="button" onClick={openLogicTab} className="inline-flex h-9 items-center gap-2 rounded-full border border-hairline bg-surface/90 px-4 text-xs font-medium text-ink shadow-soft backdrop-blur transition-colors hover:border-hairline-strong hover:bg-surface">
-          <span className={cn('h-2 w-2 rounded-full', status === 'pass' ? 'bg-sage' : status === 'warn' ? 'bg-amber' : 'bg-coral')} aria-hidden="true" />
-          <BookOpen size={14} className="text-slate" aria-hidden="true" /><span>{t('lab.modelLogic')}</span>
-        </button>
+      <div className="absolute left-3 top-3 flex flex-wrap items-center gap-2">
+        <ModelVerifyButton status={status} onClick={openLogicTab} />
         {regime && regime.level !== 'ok' && (
           <div className={cn('inline-flex h-9 items-center gap-2 rounded-full border px-3 text-xs font-medium shadow-soft backdrop-blur', regime.level === 'danger' ? 'border-coral/40 bg-coral-soft text-coral' : 'border-amber/40 bg-amber-soft text-amber')}>
             <AlertTriangle size={14} aria-hidden="true" /><span>{regime.note}</span>

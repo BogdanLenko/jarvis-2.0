@@ -1,58 +1,19 @@
 export interface IStudioPalette {
-  bg: string
-  bgCenter: string
-  bgEdge: string
-  gridMajor: string
-  gridMinor: string
-  frame: string
-  stringColor: string
-  bob: string
-  trail: string
-  velocity: string
-  accel: string
-  brass: string
-  anodizedBlue: string
-  slateIndigo: string
-  sage: string
-  steel: string
+  bg: string; bgCenter: string; bgEdge: string; gridMajor: string; gridMinor: string
+  frame: string; stringColor: string; bob: string; trail: string; velocity: string; accel: string
+  brass: string; anodizedBlue: string; slateIndigo: string; sage: string; steel: string
 }
 
 const LIGHT_PALETTE: IStudioPalette = {
-  bg: '#F4F4F1',
-  bgCenter: '#FAFAF7',
-  bgEdge: '#ECECE6',
-  gridMajor: '#C2C6CE',
-  gridMinor: '#D8DBE0',
-  frame: '#9BA3AE',
-  stringColor: '#5B6270',
-  bob: '#3B6FA8',
-  trail: '#4A7EB5',
-  velocity: '#1F9D8B',
-  accel: '#D95F43',
-  brass: '#D99B38',
-  anodizedBlue: '#3B6FA8',
-  slateIndigo: '#5C5682',
-  sage: '#3F8F6B',
-  steel: '#8E97A4',
+  bg: '#F4F4F1', bgCenter: '#FAFAF7', bgEdge: '#ECECE6', gridMajor: '#C2C6CE', gridMinor: '#D8DBE0',
+  frame: '#9BA3AE', stringColor: '#5B6270', bob: '#3B6FA8', trail: '#4A7EB5', velocity: '#1F9D8B', accel: '#D95F43',
+  brass: '#D99B38', anodizedBlue: '#3B6FA8', slateIndigo: '#5C5682', sage: '#3F8F6B', steel: '#8E97A4',
 }
 
 const DARK_PALETTE: IStudioPalette = {
-  bg: '#181A1F',
-  bgCenter: '#1E2026',
-  bgEdge: '#181A1F',
-  gridMajor: '#384050',
-  gridMinor: '#2B313D',
-  frame: '#7D8796',
-  stringColor: '#9AA3B2',
-  bob: '#5B93CF',
-  trail: '#6CA4DF',
-  velocity: '#38C9B4',
-  accel: '#EE7458',
-  brass: '#F2B44B',
-  anodizedBlue: '#5B93CF',
-  slateIndigo: '#877FB5',
-  sage: '#55B689',
-  steel: '#94A0B2',
+  bg: '#181A1F', bgCenter: '#1E2026', bgEdge: '#181A1F', gridMajor: '#384050', gridMinor: '#2B313D',
+  frame: '#7D8796', stringColor: '#9AA3B2', bob: '#5B93CF', trail: '#6CA4DF', velocity: '#38C9B4', accel: '#EE7458',
+  brass: '#F2B44B', anodizedBlue: '#5B93CF', slateIndigo: '#877FB5', sage: '#55B689', steel: '#94A0B2',
 }
 
 export function isDarkTheme(): boolean {
@@ -107,6 +68,45 @@ export function resolveStudioColor(token?: string, isDark = isDarkTheme()): stri
     default:
       return p.anodizedBlue
   }
+}
+
+export interface IStudioMaterialPreset { color: string; metalness: number; roughness: number; opacity?: number }
+
+const MATERIAL_PRESETS: Record<string, (isDark: boolean) => IStudioMaterialPreset> = {
+  chrome: () => ({ color: '#CFD5DF', metalness: 0.88, roughness: 0.16 }),
+  steel: () => ({ color: '#C8CFD9', metalness: 0.86, roughness: 0.18 }),
+  silver: () => ({ color: '#CFD5DF', metalness: 0.88, roughness: 0.16 }),
+  metal: () => ({ color: '#C2C9D4', metalness: 0.82, roughness: 0.22 }),
+  brass: () => ({ color: '#D8A64E', metalness: 0.82, roughness: 0.24 }),
+  gold: () => ({ color: '#E0B25A', metalness: 0.84, roughness: 0.22 }),
+  copper: () => ({ color: '#C97D56', metalness: 0.80, roughness: 0.26 }),
+  graphite: () => ({ color: '#4B5362', metalness: 0.62, roughness: 0.40 }),
+  iron: () => ({ color: '#505866', metalness: 0.68, roughness: 0.36 }),
+  'dark-metal': () => ({ color: '#464E5C', metalness: 0.65, roughness: 0.38 }),
+  frame: () => ({ color: '#525B6B', metalness: 0.60, roughness: 0.38 }),
+  ceramic: (d) => ({ color: d ? '#262B35' : '#E4E6EB', metalness: 0.04, roughness: 0.78 }),
+  base: (d) => ({ color: d ? '#262B35' : '#DCDFE6', metalness: 0.06, roughness: 0.74 }),
+  stone: (d) => ({ color: d ? '#323741' : '#C8CCD4', metalness: 0.04, roughness: 0.82 }),
+  matte: (d) => ({ color: d ? '#2E3440' : '#E2E4E9', metalness: 0.02, roughness: 0.86 }),
+  plastic: (d) => ({ color: d ? '#3B4352' : '#D0D5DE', metalness: 0.04, roughness: 0.46 }),
+  polymer: (d) => ({ color: d ? '#3B4352' : '#D0D5DE', metalness: 0.04, roughness: 0.46 }),
+  wood: () => ({ color: '#B08962', metalness: 0.04, roughness: 0.74 }),
+  oak: () => ({ color: '#B8916A', metalness: 0.04, roughness: 0.72 }),
+  glass: () => ({ color: '#BFD8F2', metalness: 0.08, roughness: 0.08, opacity: 0.34 }),
+}
+
+export function resolveStudioMaterial(colorToken?: string, materialToken?: string, isDark = isDarkTheme()): IStudioMaterialPreset {
+  const matKey = (materialToken ?? '').toLowerCase()
+  const colKey = (colorToken ?? '').toLowerCase()
+  const matFactory = MATERIAL_PRESETS[matKey]
+  const colFactory = MATERIAL_PRESETS[colKey]
+  if (matFactory) {
+    const base = matFactory(isDark)
+    if (colorToken && !colFactory) return { ...base, color: resolveStudioColor(colorToken, isDark) }
+    return base
+  }
+  if (colFactory) return colFactory(isDark)
+  return { color: resolveStudioColor(colorToken, isDark), metalness: 0.22, roughness: 0.38 }
 }
 
 export function resolveVectorColor(id?: string, token?: string, isDark = isDarkTheme()): string {

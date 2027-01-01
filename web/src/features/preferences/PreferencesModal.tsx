@@ -60,7 +60,7 @@ export const PreferencesModal: FC = () => {
   return (
     <Modal isOpen={isOpen} title={t('prefs.title')} onClose={() => setPrefsOpen(false)} size="lg" hideHeader>
       <div className="grid h-full min-h-96 grid-cols-1 md:grid-cols-4">
-        <nav className="flex flex-col gap-2 border-b border-hairline bg-surface-2 p-3 md:gap-1 md:border-b-0 md:border-r md:p-4">
+        <nav className="flex flex-col gap-2 bg-surface-2 p-3 md:gap-1 md:p-4">
           <div className="flex items-center justify-between px-2 md:pb-3">
             <span className="text-sm font-semibold text-ink">{t('prefs.title')}</span>
             <button
@@ -94,7 +94,7 @@ export const PreferencesModal: FC = () => {
           </div>
         </nav>
         <div className="flex min-h-0 flex-col md:col-span-3">
-          <div className="hidden h-12 shrink-0 items-center justify-end border-b border-hairline px-4 md:flex">
+          <div className="hidden h-12 shrink-0 items-center justify-end px-4 md:flex">
             <button
               type="button"
               onClick={() => setPrefsOpen(false)}

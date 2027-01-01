@@ -63,24 +63,24 @@ export const ProjectSidebar: FC<IProjectSidebarProps> = (props) => {
   }
 
   return (
-    <aside className={cn('anim-panel-in flex w-64 shrink-0 flex-col overflow-hidden rounded-2xl border border-hairline bg-surface shadow-soft', className)}>
+    <aside className={cn('flex w-64 shrink-0 flex-col overflow-hidden rounded-2xl bg-surface shadow-soft', className)}>
       {showProjects || !activeProject ? (
         <div className="flex-1 overflow-y-auto">
           <ProjectList projects={projects} activeSlug={activeProject} onSelect={(slug) => { onSelectProject(slug); setShowProjects(false) }} onCreate={async (name) => { await onCreateProject(name); setShowProjects(false) }} onRename={onRenameProject} onDelete={onDeleteProject} />
         </div>
       ) : (
         <>
-          <div className="flex flex-col gap-2 border-b border-hairline p-3">
+          <div className="flex flex-col gap-2 px-3 pt-3 pb-2">
             <div className="flex items-center justify-between gap-2">
               <button type="button" onClick={() => setShowProjects(true)} className="inline-flex items-center gap-1 text-xs font-medium text-ink-muted hover:text-ink">
                 <ArrowLeft size={16} aria-hidden="true" /><span>{t('lab.allProjects')}</span>
               </button>
-              <button type="button" onClick={onCollapse} aria-label="Свернуть панель файлов" className="hidden h-7 w-7 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-2 hover:text-ink lg:flex">
+              <button type="button" onClick={onCollapse} aria-label="Свернуть панель файлов" className="hidden h-7 w-7 items-center justify-center rounded-lg text-ink-muted hover:text-ink lg:flex">
                 <PanelLeftClose size={16} aria-hidden="true" />
               </button>
             </div>
-            <div className="flex items-center justify-between gap-1">
-              <TruncatedText className="text-sm font-semibold text-ink">{currentProject?.name ?? activeProject}</TruncatedText>
+            <div className="flex min-w-0 items-center justify-between gap-1">
+              <TruncatedText className="min-w-0 flex-1 text-sm font-semibold text-ink">{currentProject?.name ?? activeProject}</TruncatedText>
               <div className="flex items-center gap-1 shrink-0">
                 {clipboard && (
                   <button type="button" onClick={() => void handlePaste('')} aria-label="Вставить в корень" className="flex h-8 w-8 items-center justify-center rounded-lg text-slate hover:bg-slate-soft">

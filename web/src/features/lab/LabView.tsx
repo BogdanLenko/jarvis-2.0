@@ -101,9 +101,9 @@ export const LabView: FC<ILabViewProps> = ({ isVisible = true }) => {
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       <div className="flex min-h-0 flex-1 gap-2 overflow-hidden px-2 pb-1 lg:gap-3 lg:px-4 lg:pb-4">
-        {(isLeftOpen || mobilePane === 'files') && (
+        <div className={cn('sidebar-drawer min-h-0 shrink-0 overflow-hidden', mobilePane === 'files' ? 'flex w-full flex-1 lg:flex-none' : 'hidden lg:flex', isLeftOpen ? 'lg:w-64 lg:opacity-100 lg:translate-x-0' : 'lg:pointer-events-none lg:-ml-3 lg:w-0 lg:-translate-x-2 lg:opacity-0')}>
           <ProjectSidebar
-            className={cn(mobilePane === 'files' ? 'flex w-full flex-1 lg:w-64 lg:flex-none' : 'hidden', isLeftOpen ? 'lg:flex' : 'lg:hidden')}
+            className="h-full w-full lg:w-64"
             projects={projects} activeProject={activeProject} tree={tree} activePath={activeTab?.path ?? null} isLoading={isLoadingTree}
             onSelectProject={(slug) => setActiveProject(slug)}
             onCreateProject={async (name) => { const res = await apiClient.post<{ project: IHubProject }>('/api/projects', { name }); await loadProjects(); setActiveProject(res.project.slug) }}
@@ -119,12 +119,12 @@ export const LabView: FC<ILabViewProps> = ({ isVisible = true }) => {
             onSendTelegramNode={(node) => handleSendTelegram(node.scope, node.path, node.project)}
             onDeleteNode={(node) => execFileAction('delete', { fromPath: node.path, scope: node.scope })}
           />
-        )}
-        <section className={cn('relative min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-hairline bg-surface shadow-soft', mobilePane === 'canvas' ? 'flex' : 'hidden lg:flex')}>
+        </div>
+        <section className={cn('relative min-w-0 flex-1 flex-col overflow-hidden rounded-2xl bg-surface shadow-soft', mobilePane === 'canvas' ? 'flex' : 'hidden lg:flex')}>
           <div className="flex shrink-0 items-center bg-surface">
-            {!isLeftOpen && <button type="button" onClick={toggleLeft} aria-label="Показать панель файлов" className="hidden h-12 w-10 shrink-0 items-center justify-center border-b border-r border-hairline text-ink-secondary hover:bg-surface-2 hover:text-ink lg:flex"><PanelLeftOpen size={16} aria-hidden="true" /></button>}
+            {!isLeftOpen && <button type="button" onClick={toggleLeft} aria-label="Показать панель файлов" className="hidden h-12 w-10 shrink-0 items-center justify-center text-ink-muted hover:text-ink lg:flex"><PanelLeftOpen size={16} aria-hidden="true" /></button>}
             <div className="min-w-0 flex-1"><LabTabBar tabs={openTabs} activeId={activeLabTabId} onSelect={setActiveLabTabId} onClose={closeLabTab} /></div>
-            {!isRightOpen && <button type="button" onClick={toggleRight} aria-label="Показать инспектор" className="hidden h-12 w-10 shrink-0 items-center justify-center border-b border-l border-hairline text-ink-secondary hover:bg-surface-2 hover:text-ink lg:flex"><PanelRightOpen size={16} aria-hidden="true" /></button>}
+            {!isRightOpen && <button type="button" onClick={toggleRight} aria-label="Показать инспектор" className="hidden h-12 w-10 shrink-0 items-center justify-center text-ink-muted hover:text-ink lg:flex"><PanelRightOpen size={16} aria-hidden="true" /></button>}
           </div>
           <div className="min-h-0 flex-1 overflow-hidden">
             {openSceneTabs.map((sceneTab) => (
@@ -137,12 +137,9 @@ export const LabView: FC<ILabViewProps> = ({ isVisible = true }) => {
             )}
           </div>
         </section>
-        {(isRightOpen || mobilePane === 'inspector') && (
-          <LabInspector
-            className={cn(mobilePane === 'inspector' ? 'flex w-full flex-1 lg:w-72 lg:flex-none' : 'hidden', isRightOpen ? 'lg:flex' : 'lg:hidden')}
-            activeTab={activeTab} onExportMp4={(options) => handleExport('mp4', options)} isExporting={isExporting} onCollapse={toggleRight}
-          />
-        )}
+        <div className={cn('sidebar-drawer min-h-0 shrink-0 overflow-hidden', mobilePane === 'inspector' ? 'flex w-full flex-1 lg:flex-none' : 'hidden lg:flex', isRightOpen ? 'lg:w-72 lg:opacity-100 lg:translate-x-0' : 'lg:pointer-events-none lg:-mr-3 lg:w-0 lg:translate-x-2 lg:opacity-0')}>
+          <LabInspector className="h-full w-full lg:w-72" activeTab={activeTab} onExportMp4={(options) => handleExport('mp4', options)} isExporting={isExporting} onCollapse={toggleRight} />
+        </div>
       </div>
       <LabMobileBar activePane={mobilePane} onSelect={setMobilePane} />
     </div>

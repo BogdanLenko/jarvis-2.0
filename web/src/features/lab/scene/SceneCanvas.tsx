@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FC } from 'react'
-import { AlertTriangle, BookOpen, ShieldAlert } from 'lucide-react'
+import { AlertTriangle, ShieldAlert } from 'lucide-react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { MathSymbol } from '@/components/ui'
+import { ModelVerifyButton } from '@/features/lab/bars/ModelVerifyButton'
 import { runBlackburnSelfCheck, type IModelLogicCheck } from '@/features/lab/logic'
 import { buildBlackburnRig, createInitialBlackburnState, evaluateBlackburnRegime, readScenePalette, sampleBlackburn, stepBlackburnRk4, type IBlackburnParams, type IBlackburnRegime } from '@/features/lab/scene/engine'
 import { ScenePlayerBar } from '@/features/lab/scene/ScenePlayerBar'
@@ -127,11 +128,8 @@ export const SceneCanvas: FC<ISceneCanvasProps> = ({ tab, isActive, manifest, ca
   return (
     <div ref={containerRef} className="relative h-full w-full overflow-hidden">
       <canvas ref={canvasRef} className="block h-full w-full" />
-      <div className="absolute left-4 top-4 flex flex-wrap items-center gap-2">
-        <button type="button" onClick={openLogicTab} className="inline-flex h-9 items-center gap-2 rounded-full border border-hairline bg-surface/90 px-4 text-xs font-medium text-ink shadow-soft backdrop-blur transition-colors hover:border-hairline-strong hover:bg-surface">
-          <span className={cn('h-2 w-2 rounded-full', allPassed ? 'bg-sage' : 'bg-coral')} aria-hidden="true" />
-          <BookOpen size={14} className="text-slate" aria-hidden="true" /><span>{t('lab.modelLogic')}</span>
-        </button>
+      <div className="absolute left-3 top-3 flex flex-wrap items-center gap-2">
+        <ModelVerifyButton status={allPassed ? 'pass' : 'fail'} onClick={openLogicTab} />
         {regime.level !== 'ok' && (
           <div className={cn('inline-flex h-9 items-center gap-2 rounded-full border px-3 text-xs font-medium shadow-soft backdrop-blur', regime.level === 'danger' ? 'border-coral/40 bg-coral-soft text-coral' : 'border-amber/40 bg-amber-soft text-amber')}>
             <AlertTriangle size={14} aria-hidden="true" /><span className="tabular-mono"><MathSymbol text="θ_max" /> {regime.maxAngleDeg.toFixed(1)}°</span><span>· {t(regime.messageKey)}</span>

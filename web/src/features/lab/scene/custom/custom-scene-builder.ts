@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { parseQuaternion, type ICustomBody, type ICustomObservation } from '@/features/lab/scene/custom/custom-scene-runtime'
 import { createShapesLayer, createSpringsLayer, createSurfacesLayer, type ISpringSpec } from '@/features/lab/scene/custom/primitives'
 import { createTrailBuffer, type ITrailBuffer } from '@/features/lab/scene/engine/trail-buffer'
-import { createStudioVector, isDarkTheme, resolveStudioColor, resolveVectorColor, type IStudioVector } from '@/features/lab/scene/studio'
+import { createStudioVector, isDarkTheme, resolveStudioColor, resolveStudioMaterial, resolveVectorColor, type IStudioVector } from '@/features/lab/scene/studio'
 import type { TSceneElementId } from '@/store'
 
 export interface ICustomSceneRig {
@@ -18,16 +18,18 @@ const UP_AXIS = new THREE.Vector3(0, 1, 0)
 const SHARED_DIR = new THREE.Vector3()
 
 function applyBodyMaterial(mat: THREE.MeshStandardMaterial, body: ICustomBody, isDark: boolean): void {
-  const baseHex = resolveStudioColor(body.color, isDark)
-  mat.color.set(baseHex)
+  const preset = resolveStudioMaterial(body.color, body.material, isDark)
+  mat.color.set(preset.color)
   if (body.id === 'star' || body.id === 'sun' || Boolean(body.emissive)) {
-    mat.emissive.set(typeof body.emissive === 'string' ? resolveStudioColor(body.emissive, isDark) : baseHex)
+    mat.emissive.set(typeof body.emissive === 'string' ? resolveStudioColor(body.emissive, isDark) : preset.color)
     mat.emissiveIntensity = body.emissiveIntensity ?? (isDark ? 1.35 : 0.14)
     mat.roughness = 0.38; mat.metalness = 0.12
   } else {
     mat.emissive.set('#000000'); mat.emissiveIntensity = 0
-    mat.roughness = 0.42; mat.metalness = 0.35
+    mat.roughness = preset.roughness; mat.metalness = preset.metalness
   }
+  const hasOpacity = typeof preset.opacity === 'number' && preset.opacity < 0.99
+  mat.transparent = hasOpacity; mat.opacity = preset.opacity ?? 1
 }
 
 export function buildCustomSceneRig(): ICustomSceneRig {
@@ -59,7 +61,7 @@ export function buildCustomSceneRig(): ICustomSceneRig {
         let entry = bodyEntries.get(body.id)
         if (!entry) {
           const mat = new THREE.MeshStandardMaterial({ roughness: 0.42, metalness: 0.35, envMapIntensity: 0.9 })
-          const mesh = new THREE.Mesh(new THREE.SphereGeometry(body.radius ?? 0.14, 32, 24), mat)
+          const mesh = new THREE.Mesh(new THREE.SphereGeometry(body.radius ?? 0.14, 40, 32), mat)
           entry = { mesh, mat, spec: body }; bodyEntries.set(body.id, entry); bodiesGroup.add(mesh)
         }
         entry.spec = body; applyBodyMaterial(entry.mat, body, dark)
@@ -85,7 +87,7 @@ export function buildCustomSceneRig(): ICustomSceneRig {
           let rod = rodMeshes.get(key)
           if (!rod) {
             const mat = new THREE.MeshStandardMaterial({ color: resolveStudioColor(link.color ?? 'steel', dark), roughness: 0.38, metalness: 0.58 })
-            const mesh = new THREE.Mesh(new THREE.CylinderGeometry(link.radius ?? 0.025, link.radius ?? 0.025, 1, 14), mat)
+            const mesh = new THREE.Mesh(new THREE.CylinderGeometry(link.radius ?? 0.025, link.radius ?? 0.025, 1, 24), mat)
             rod = { mesh, mat, color: link.color ?? 'steel' }; rodMeshes.set(key, rod); linksGroup.add(mesh)
           }
           const dx = link.to[0] - link.from[0]; const dy = link.to[1] - link.from[1]; const dz = link.to[2] - link.from[2]; const len = Math.hypot(dx, dy, dz)

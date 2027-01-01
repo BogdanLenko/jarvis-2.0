@@ -1,6 +1,6 @@
 import { useState, type DragEvent, type FC, type MouseEvent } from 'react'
 import {
-  Activity, Box, ChevronDown, ChevronRight, FileCode2, FileSpreadsheet,
+  Activity, Box, ChevronRight, FileCode2, FileSpreadsheet,
   FileText, Folder, Image as ImageIcon, Film, MoreHorizontal, Zap,
 } from 'lucide-react'
 import { TruncatedText } from '@/components/ui'
@@ -91,8 +91,8 @@ export const FileTreeItem: FC<IFileTreeItemProps> = (props) => {
         )}
       >
         {isFolder ? (
-          <button type="button" onClick={(event) => { event.stopPropagation(); setIsExpanded((prev) => !prev) }} aria-label="Свернуть папку" className="flex h-full w-4 shrink-0 items-center justify-center text-ink-muted">
-            {isExpanded ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronRight size={14} aria-hidden="true" />}
+          <button type="button" onClick={(event) => { event.stopPropagation(); setIsExpanded((prev) => !prev) }} aria-label="Свернуть папку" className="flex h-full w-4 shrink-0 items-center justify-center text-ink-muted hover:text-ink">
+            <ChevronRight size={14} aria-hidden="true" className={cn('transition-transform duration-200', isExpanded && 'rotate-90')} />
           </button>
         ) : (
           <span className="h-full w-4 shrink-0" aria-hidden="true" />
@@ -128,11 +128,15 @@ export const FileTreeItem: FC<IFileTreeItemProps> = (props) => {
           </button>
         )}
       </div>
-      {isFolder && isExpanded && node.children && node.children.length > 0 && (
-        <div className="flex flex-col">
-          {node.children.map((child) => (
-            <FileTreeItem key={child.path} {...props} node={child} depth={depth + 1} />
-          ))}
+      {isFolder && node.children && node.children.length > 0 && (
+        <div className="collapse-body" data-open={isExpanded}>
+          <div className="collapse-inner">
+            <div className="flex flex-col">
+              {node.children.map((child) => (
+                <FileTreeItem key={child.path} {...props} node={child} depth={depth + 1} />
+              ))}
+            </div>
+          </div>
         </div>
       )}
     </div>

@@ -25,14 +25,14 @@ export const LabInspector: FC<ILabInspectorProps> = ({
 }) => {
   const { t } = useT()
   return (
-    <aside className={cn('anim-panel-right-in flex w-72 shrink-0 flex-col overflow-hidden rounded-2xl border border-hairline bg-surface shadow-soft', className)}>
-      <div className="flex h-12 shrink-0 items-center justify-between border-b border-hairline px-4">
+    <aside className={cn('flex w-72 shrink-0 flex-col overflow-hidden rounded-2xl bg-surface shadow-soft', className)}>
+      <div className="flex h-12 shrink-0 items-center justify-between px-4">
         <span className="text-sm font-semibold text-ink">{t('lab.inspector')}</span>
         <button
           type="button"
           onClick={onCollapse}
           aria-label={t('common.close')}
-          className="hidden h-7 w-7 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-2 hover:text-ink lg:flex"
+          className="hidden h-7 w-7 items-center justify-center rounded-lg text-ink-muted hover:text-ink lg:flex"
         >
           <PanelRightClose size={16} aria-hidden="true" />
         </button>

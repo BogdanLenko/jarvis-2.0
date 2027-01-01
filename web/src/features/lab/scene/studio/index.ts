@@ -2,7 +2,9 @@ export {
   isDarkTheme,
   readStudioPalette,
   resolveStudioColor,
+  resolveStudioMaterial,
   resolveVectorColor,
+  type IStudioMaterialPreset,
   type IStudioPalette,
 } from '@/features/lab/scene/studio/studio-palette'
 export {

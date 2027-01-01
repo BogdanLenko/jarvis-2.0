@@ -59,7 +59,7 @@ export const FileContextMenu: FC<IFileContextMenuProps> = ({
       ref={ref}
       role="menu"
       style={{ left: Math.max(8, left), top: Math.max(8, top) }}
-      className="anim-pop-in fixed z-50 flex w-48 flex-col rounded-xl border border-hairline-strong bg-surface p-1 shadow-float"
+      className="anim-pop-in fixed z-50 flex w-48 flex-col rounded-xl bg-surface/92 p-1.5 shadow-float backdrop-blur-xl"
     >
       <button
         type="button" role="menuitem"
@@ -105,11 +105,10 @@ export const FileContextMenu: FC<IFileContextMenuProps> = ({
           <span className="truncate">{t('common.sendTg')}</span>
         </button>
       )}
-      <span className="my-1 h-px bg-hairline" aria-hidden="true" />
       <button
         type="button" role="menuitem"
         onClick={() => { onDelete(menu.node); onClose() }}
-        className="flex h-8 items-center gap-2 rounded-lg px-3 text-left text-sm text-coral hover:bg-coral-soft"
+        className="mt-1.5 flex h-8 items-center gap-2 rounded-lg px-3 text-left text-sm text-coral hover:bg-coral-soft"
       >
         <Trash2 size={14} aria-hidden="true" />
         <span>{t('common.delete')}</span>

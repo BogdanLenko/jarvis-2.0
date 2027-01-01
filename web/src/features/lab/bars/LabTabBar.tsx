@@ -15,7 +15,7 @@ export const LabTabBar: FC<ILabTabBarProps> = ({ tabs, activeId, onSelect, onClo
   if (tabs.length === 0) return null
 
   return (
-    <div className="flex h-12 shrink-0 items-center gap-1 overflow-x-auto border-b border-hairline bg-surface px-2">
+    <div className="flex h-12 shrink-0 items-center gap-1 overflow-x-auto bg-surface px-2">
       {tabs.map((tab) => {
         const isActive = tab.id === activeId
         const Icon = tab.kind === 'scene' ? Box : tab.kind === 'plot' ? Activity : tab.kind === 'circuit' ? Zap : tab.kind === 'logic' ? BookOpen : FileText

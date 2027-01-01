@@ -13,11 +13,11 @@ interface IRevealState {
   style: CSSProperties
 }
 
-const DEFAULT_DWELL_MS = 1000
+const DEFAULT_DWELL_MS = 800
 const EXIT_DURATION_MS = 150
 
 function isOverflowing(el: HTMLElement | null): boolean {
-  return Boolean(el && el.scrollWidth > el.clientWidth + 1)
+  return Boolean(el && el.scrollWidth > el.clientWidth)
 }
 
 function computeRevealStyle(el: HTMLElement): CSSProperties {
