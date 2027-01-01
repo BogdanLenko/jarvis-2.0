@@ -25,7 +25,7 @@ export const PrefsMemoryTab: FC<{ initialNotes: string; onSave: (notes: string) 
         value={notes}
         onChange={(event) => setNotes(event.target.value)}
         placeholder={t('prefs.memoryPlaceholder')}
-        className="min-h-48 flex-1 resize-none rounded-2xl border border-hairline bg-surface-2 p-4 text-sm text-ink"
+        className="min-h-48 flex-1 resize-none rounded-2xl bg-surface-2/65 p-4 text-sm text-ink placeholder:text-ink-muted focus:ring-1 focus:ring-slate"
       />
     </div>
   )

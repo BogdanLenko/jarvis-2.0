@@ -7,7 +7,7 @@ import {
 } from '@/store/workspace-types'
 
 interface IWorkspaceState {
-  activeTab: TWorkspaceTab; theme: TThemeMode; language: TLanguageCode
+  activeTab: TWorkspaceTab; theme: TThemeMode; language: TLanguageCode; lowPowerMode: boolean
   activeProject: string | null; openTabs: ILabTab[]; activeLabTabId: string | null
   isFilesOpen: boolean; isPrefsOpen: boolean; prefsInitialSection: TPrefsSection
   isLeftSidebarOpen: boolean; isRightSidebarOpen: boolean; toasts: IToastItem[]
@@ -20,7 +20,7 @@ interface IWorkspaceState {
   authMode: TAuthMode; sceneRuntimeError: string | null
 
   setActiveTab: (tab: TWorkspaceTab) => void; toggleTheme: () => void; setTheme: (theme: TThemeMode) => void
-  setLanguage: (lang: TLanguageCode) => void; setActiveProject: (slug: string | null) => void
+  setLanguage: (lang: TLanguageCode) => void; setLowPowerMode: (enabled: boolean) => void; setActiveProject: (slug: string | null) => void
   openLabTab: (tab: ILabTab) => void; closeLabTab: (id: string) => void; setActiveLabTabId: (id: string) => void
   setFilesOpen: (isOpen: boolean) => void; setPrefsOpen: (isOpen: boolean) => void; openPrefsAt: (section: TPrefsSection) => void
   toggleLeftSidebar: () => void; toggleRightSidebar: () => void
@@ -51,9 +51,11 @@ function readInitialLang(): TLanguageCode {
 const DEFAULT_TIMELINE: ISceneTimelineState = { minT: 0, maxT: 0, currentT: 0, isLive: true, isScrubbing: false, scrubTargetT: null, jumpLiveTick: 0 }
 
 const savedTheme: TThemeMode = (typeof window !== 'undefined' && window.localStorage.getItem('ws-theme') === 'dark') ? 'dark' : 'light'
+const savedLowPower: boolean = typeof window !== 'undefined' && window.localStorage.getItem('ws-low-power') === 'true'
+if (typeof document !== 'undefined') document.documentElement.dataset.lowPower = savedLowPower ? 'true' : 'false'
 
 export const useWorkspaceStore = create<IWorkspaceState>((set) => ({
-  activeTab: 'lab', theme: savedTheme, language: readInitialLang(),
+  activeTab: 'lab', theme: savedTheme, language: readInitialLang(), lowPowerMode: savedLowPower,
   activeProject: null, openTabs: [], activeLabTabId: null,
   isFilesOpen: false, isPrefsOpen: false, prefsInitialSection: 'general',
   isLeftSidebarOpen: true, isRightSidebarOpen: true, toasts: [],
@@ -76,10 +78,8 @@ export const useWorkspaceStore = create<IWorkspaceState>((set) => ({
     window.localStorage.setItem('ws-theme', theme); document.documentElement.dataset.theme = theme
     return { theme }
   }),
-  setLanguage: (language) => set(() => {
-    window.localStorage.setItem('ws-lang', language); document.documentElement.lang = language
-    return { language }
-  }),
+  setLanguage: (language) => set(() => { window.localStorage.setItem('ws-lang', language); document.documentElement.lang = language; return { language } }),
+  setLowPowerMode: (lowPowerMode) => set(() => { window.localStorage.setItem('ws-low-power', lowPowerMode ? 'true' : 'false'); document.documentElement.dataset.lowPower = lowPowerMode ? 'true' : 'false'; return { lowPowerMode } }),
   setActiveProject: (activeProject) => set({ activeProject }),
   openLabTab: (tab) => set((state) => ({
     activeTab: 'lab', activeProject: tab.project ?? state.activeProject,

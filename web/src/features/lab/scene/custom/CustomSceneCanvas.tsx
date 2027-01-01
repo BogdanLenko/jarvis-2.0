@@ -32,7 +32,7 @@ export const CustomSceneCanvas: FC<ICustomSceneCanvasProps> = ({
 }) => {
   const { t } = useT()
   const containerRef = useRef<HTMLDivElement>(null)
-  const theme = useWorkspaceStore((state) => state.theme)
+  const theme = useWorkspaceStore((state) => state.theme); const lowPowerMode = useWorkspaceStore((state) => state.lowPowerMode)
   const resetTick = useWorkspaceStore((state) => state.sceneResetTick)
   const clearTrailTick = useWorkspaceStore((state) => state.clearTrailTick)
   const openLabTab = useWorkspaceStore((state) => state.openLabTab)
@@ -51,11 +51,8 @@ export const CustomSceneCanvas: FC<ICustomSceneCanvasProps> = ({
     const isClearBump = clearTrailTick !== prevClearRef.current; prevClearRef.current = clearTrailTick
     if (isClearBump && isActiveRef.current) rigRef.current?.clearTrails()
   }, [clearTrailTick])
-  useEffect(() => {
-    const isDark = theme === 'dark'
-    stageRef.current?.applyTheme(isDark)
-    rigRef.current?.applyTheme(isDark)
-  }, [theme])
+  useEffect(() => { const isDark = theme === 'dark'; stageRef.current?.applyTheme(isDark); rigRef.current?.applyTheme(isDark) }, [theme])
+  useEffect(() => { stageRef.current?.applyLowPower(lowPowerMode) }, [lowPowerMode])
   useEffect(() => {
     if (!isActive) return
     useWorkspaceStore.getState().setSceneRuntimeError(runtimeError)

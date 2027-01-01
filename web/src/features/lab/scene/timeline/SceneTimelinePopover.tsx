@@ -19,6 +19,7 @@ export const SceneTimelinePopover: FC<ISceneTimelinePopoverProps> = ({ isOpen, o
   useEffect(() => {
     if (isOpen) { setIsRendered(true); return }
     if (!isRendered) return
+    if (document.documentElement.dataset.lowPower === 'true') { setIsRendered(false); return }
     const timer = window.setTimeout(() => setIsRendered(false), EXIT_MS)
     return () => window.clearTimeout(timer)
   }, [isOpen, isRendered])

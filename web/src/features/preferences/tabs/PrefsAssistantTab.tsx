@@ -10,7 +10,7 @@ export const PrefsAssistantTab: FC<{ skills: string[]; providersState: string }>
         <h3 className="text-base font-semibold text-ink">{t('prefs.assistantTitle')}</h3>
         <p className="text-sm text-ink-muted">{t('prefs.assistantHint')}</p>
       </div>
-      <div className="rounded-2xl border border-hairline bg-surface-2 p-4 flex items-center justify-between">
+      <div className="flex items-center justify-between rounded-2xl bg-surface-2/65 p-4">
         <span className="text-sm text-ink">{t('dash.providers')}</span>
         <Badge tone={providersState === 'connected' ? 'sage' : 'amber'}>
           {providersState === 'connected' ? t('dash.connected') : t('dash.standalone')}

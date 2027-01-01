@@ -9,7 +9,7 @@ import { readStudioPalette } from '@/features/lab/scene/studio/studio-palette'
 
 export interface IStudioStage {
   scene: THREE.Scene; renderer: THREE.WebGLRenderer
-  setGridVisible: (visible: boolean) => void; applyTheme: (isDark: boolean) => void
+  setGridVisible: (visible: boolean) => void; applyTheme: (isDark: boolean) => void; applyLowPower: (enabled: boolean) => void
   resize: (width: number, height: number) => void; render: () => void; dispose: () => void
 }
 
@@ -65,7 +65,7 @@ export function createStudioStage(canvas: HTMLCanvasElement, camera: THREE.Persp
   const safeW = Math.max(2, width)
   const safeH = Math.max(2, height)
   const isHeadless = Boolean(options?.headlessCapture)
-  let dark = initialIsDark
+  let dark = initialIsDark; let lowPower = typeof document !== 'undefined' && document.documentElement.dataset.lowPower === 'true'
   const palette = readStudioPalette(dark)
 
   let bgTexture = buildStudioBackdropTexture(palette.bgCenter, palette.bgEdge)
@@ -74,7 +74,7 @@ export function createStudioStage(canvas: HTMLCanvasElement, camera: THREE.Persp
   scene.fog = new THREE.Fog(palette.bgEdge, 12, 30)
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true })
-  const getRenderScale = (w: number, h: number): number => (isHeadless ? 1 : (window.devicePixelRatio || 1) >= 1.5 ? Math.min(window.devicePixelRatio || 1, 2) : w * h <= 2_200_000 ? 2 : 1.5)
+  const getRenderScale = (w: number, h: number): number => (isHeadless || lowPower ? 1 : (window.devicePixelRatio || 1) >= 1.5 ? Math.min(window.devicePixelRatio || 1, 2) : w * h <= 2_200_000 ? 2 : 1.5)
   let curDpr = getRenderScale(safeW, safeH); let curW = safeW; let curH = safeH
   renderer.setPixelRatio(curDpr); renderer.setSize(safeW, safeH, false); renderer.outputColorSpace = THREE.SRGBColorSpace
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = dark ? 1.02 : 1.04
@@ -104,7 +104,14 @@ export function createStudioStage(canvas: HTMLCanvasElement, camera: THREE.Persp
     bloomPass.enabled = dark; composer.setPixelRatio(curDpr); composer.setSize(safeW, safeH)
     composer.addPass(new RenderPass(scene, camera)); composer.addPass(bloomPass); composer.addPass(new OutputPass()); composer.addPass(smaaPass)
   }
-  const renderNow = (): void => { if (composer) composer.render(); else renderer.render(scene, camera) }
+  const renderNow = (): void => { if (composer && !lowPower) composer.render(); else renderer.render(scene, camera) }
+  const applySize = (nextW: number, nextH: number, force = false): void => {
+    if (nextW < 2 || nextH < 2) return
+    const nextDpr = getRenderScale(nextW, nextH); if (!force && nextW === curW && nextH === curH && nextDpr === curDpr) return
+    curW = nextW; curH = nextH; curDpr = nextDpr; camera.aspect = nextW / nextH; camera.updateProjectionMatrix()
+    renderer.setPixelRatio(nextDpr); renderer.setSize(nextW, nextH, false); composer?.setPixelRatio(nextDpr); composer?.setSize(nextW, nextH)
+    bloomPass?.resolution.set(Math.round(nextW * nextDpr), Math.round(nextH * nextDpr)); renderNow()
+  }
 
   const updateGridTheme = (isDark: boolean, next: ReturnType<typeof readStudioPalette>): void => {
     grid.mat.uniforms.uMajor!.value.set(next.gridMajor); grid.mat.uniforms.uMinor!.value.set(next.gridMinor)
@@ -129,17 +136,8 @@ export function createStudioStage(canvas: HTMLCanvasElement, camera: THREE.Persp
       if (bloomPass) bloomPass.enabled = dark
       updateGridTheme(dark, next)
     },
-    resize: (nextW, nextH) => {
-      if (nextW < 2 || nextH < 2) return
-      const nextDpr = getRenderScale(nextW, nextH)
-      if (nextW === curW && nextH === curH && nextDpr === curDpr) return
-      curW = nextW; curH = nextH; curDpr = nextDpr
-      camera.aspect = nextW / nextH; camera.updateProjectionMatrix()
-      renderer.setPixelRatio(nextDpr); renderer.setSize(nextW, nextH, false)
-      composer?.setPixelRatio(nextDpr); composer?.setSize(nextW, nextH)
-      bloomPass?.resolution.set(Math.round(nextW * nextDpr), Math.round(nextH * nextDpr))
-      renderNow()
-    },
+    applyLowPower: (enabled) => { lowPower = enabled; applySize(curW, curH, true) },
+    resize: (nextW, nextH) => applySize(nextW, nextH),
     render: renderNow,
     dispose: () => {
       grid.mesh.geometry.dispose(); grid.mat.dispose()

@@ -32,6 +32,11 @@ export const Modal: FC<IModalProps> = ({
       return
     }
     if (!shouldRender) return
+    if (document.documentElement.dataset.lowPower === 'true') {
+      setShouldRender(false)
+      setIsClosing(false)
+      return
+    }
     setIsClosing(true)
     const timer = window.setTimeout(() => {
       setShouldRender(false)

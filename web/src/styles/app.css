@@ -283,3 +283,22 @@
     animation: none;
   }
 }
+
+html[data-low-power="true"] *,
+html[data-low-power="true"] *::before,
+html[data-low-power="true"] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  animation-delay: 0ms !important;
+  transition-duration: 0ms !important;
+  transition-delay: 0ms !important;
+  scroll-behavior: auto !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+html[data-low-power="true"] .apple-glass-menu,
+html[data-low-power="true"] .truncate-reveal-pill {
+  background: var(--surface) !important;
+  border: 1px solid var(--hairline-strong);
+}

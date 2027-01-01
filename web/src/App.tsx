@@ -14,6 +14,7 @@ export const App: FC = () => {
   const { t } = useT()
   const theme = useWorkspaceStore((state) => state.theme)
   const language = useWorkspaceStore((state) => state.language)
+  const lowPowerMode = useWorkspaceStore((state) => state.lowPowerMode)
   const authMode = useWorkspaceStore((state) => state.authMode)
   const setAuthMode = useWorkspaceStore((state) => state.setAuthMode)
   const [isChecking, setIsChecking] = useState(true)
@@ -34,7 +35,8 @@ export const App: FC = () => {
   useEffect(() => {
     document.documentElement.dataset.theme = theme
     document.documentElement.lang = language
-  }, [theme, language])
+    document.documentElement.dataset.lowPower = lowPowerMode ? 'true' : 'false'
+  }, [theme, language, lowPowerMode])
 
   useEffect(() => {
     type TTgWebApp = {

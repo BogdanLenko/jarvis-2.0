@@ -32,7 +32,7 @@ function makeStructuralSig(p: IBlackburnParams, manifest: ISceneManifest): strin
 export const SceneCanvas: FC<ISceneCanvasProps> = ({ tab, isActive, manifest, canvasRef, onExportPng, isExporting }) => {
   const { t } = useT()
   const containerRef = useRef<HTMLDivElement>(null)
-  const theme = useWorkspaceStore((state) => state.theme)
+  const theme = useWorkspaceStore((state) => state.theme); const lowPowerMode = useWorkspaceStore((state) => state.lowPowerMode)
   const resetTick = useWorkspaceStore((state) => state.sceneResetTick)
   const clearTrailTick = useWorkspaceStore((state) => state.clearTrailTick)
   const openLabTab = useWorkspaceStore((state) => state.openLabTab)
@@ -66,11 +66,8 @@ export const SceneCanvas: FC<ISceneCanvasProps> = ({ tab, isActive, manifest, ca
     if (isClearBump && isActiveRef.current) rigRef.current?.clearTrail()
   }, [clearTrailTick])
 
-  useEffect(() => {
-    const isDark = theme === 'dark'
-    stageRef.current?.applyTheme(isDark)
-    rigRef.current?.applyPalette(readScenePalette(isDark))
-  }, [theme])
+  useEffect(() => { const isDark = theme === 'dark'; stageRef.current?.applyTheme(isDark); rigRef.current?.applyPalette(readScenePalette(isDark)) }, [theme])
+  useEffect(() => { stageRef.current?.applyLowPower(lowPowerMode) }, [lowPowerMode])
 
   useEffect(() => {
     const container = containerRef.current; const canvas = canvasRef.current

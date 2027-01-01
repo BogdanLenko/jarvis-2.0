@@ -4,11 +4,11 @@ import { Modal } from '@/components/ui'
 import { PrefsGeneralTab } from '@/features/preferences/PrefsGeneralTab'
 import { PrefsAssistantTab, PrefsMemoryTab, PrefsSystemTab } from '@/features/preferences/tabs'
 import type { IPrefsStats } from '@/features/preferences/tabs/PrefsSystemTab'
-import { apiClient, cn, useT, type TLanguage, type TTranslationKey } from '@/lib'
+import { apiClient, cn, useT, type TTranslationKey } from '@/lib'
 import { useWorkspaceStore, type TPrefsSection } from '@/store'
 
 interface IPrefsPayload {
-  prefs: { theme: 'light' | 'dark'; language?: TLanguage; exportFps: number; exportDurationSec: number; defaultProject: string; memoryNotes: string }
+  prefs: { exportFps: number; exportDurationSec: number; defaultProject: string; memoryNotes: string }
   stats: IPrefsStats
   skills: string[]
   providers: string
@@ -24,12 +24,8 @@ const NAV_ITEMS: Array<{ id: TPrefsSection; key: TTranslationKey; icon: FC<{ siz
 export const PreferencesModal: FC = () => {
   const isOpen = useWorkspaceStore((state) => state.isPrefsOpen)
   const initialSection = useWorkspaceStore((state) => state.prefsInitialSection)
-  const theme = useWorkspaceStore((state) => state.theme)
-  const language = useWorkspaceStore((state) => state.language)
-  const setTheme = useWorkspaceStore((state) => state.setTheme)
-  const setLanguage = useWorkspaceStore((state) => state.setLanguage)
-  const authMode = useWorkspaceStore((state) => state.authMode)
-  const setAuthMode = useWorkspaceStore((state) => state.setAuthMode)
+  const lowPowerMode = useWorkspaceStore((state) => state.lowPowerMode)
+  const setLowPowerMode = useWorkspaceStore((state) => state.setLowPowerMode)
   const setPrefsOpen = useWorkspaceStore((state) => state.setPrefsOpen)
   const pushToast = useWorkspaceStore((state) => state.pushToast)
   const { t } = useT()
@@ -51,17 +47,11 @@ export const PreferencesModal: FC = () => {
     pushToast({ tone: 'success', message: t('common.save') })
   }
 
-  const handleLogout = async (): Promise<void> => {
-    try { await apiClient.post('/api/auth/logout', {}) } catch { /* clear local state anyway */ }
-    setPrefsOpen(false)
-    setAuthMode(null)
-  }
-
   return (
     <Modal isOpen={isOpen} title={t('prefs.title')} onClose={() => setPrefsOpen(false)} size="lg" hideHeader>
-      <div className="grid h-full min-h-96 grid-cols-1 md:grid-cols-4">
-        <nav className="flex flex-col gap-2 bg-surface-2 p-3 md:gap-1 md:p-4">
-          <div className="flex items-center justify-between px-2 md:pb-3">
+      <div className="flex flex-col overflow-hidden md:flex-row" style={{ height: 'min(72vh, 580px)' }}>
+        <nav className="flex shrink-0 flex-col gap-2 bg-surface-2/50 p-3 md:w-48 md:gap-1 md:p-4">
+          <div className="flex items-center justify-between px-2 md:pb-2">
             <span className="text-sm font-semibold text-ink">{t('prefs.title')}</span>
             <button
               type="button"
@@ -82,8 +72,8 @@ export const PreferencesModal: FC = () => {
                   type="button"
                   onClick={() => setSection(item.id)}
                   className={cn(
-                    'flex h-9 shrink-0 items-center gap-2 rounded-xl px-3 text-left text-sm whitespace-nowrap transition-colors',
-                    isActive ? 'bg-surface text-ink font-medium shadow-soft' : 'text-ink-secondary hover:text-ink',
+                    'flex h-9 shrink-0 items-center gap-2 rounded-xl px-3 text-left text-sm whitespace-nowrap',
+                    isActive ? 'bg-surface text-ink font-medium shadow-soft' : 'text-ink-secondary hover:bg-surface/50 hover:text-ink',
                   )}
                 >
                   <Icon size={16} />
@@ -93,28 +83,22 @@ export const PreferencesModal: FC = () => {
             })}
           </div>
         </nav>
-        <div className="flex min-h-0 flex-col md:col-span-3">
-          <div className="hidden h-12 shrink-0 items-center justify-end px-4 md:flex">
-            <button
-              type="button"
-              onClick={() => setPrefsOpen(false)}
-              aria-label={t('common.close')}
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-secondary hover:bg-surface-2 hover:text-ink"
-            >
-              <X size={16} aria-hidden="true" />
-            </button>
-          </div>
-          <div key={section} className="anim-view-in min-h-0 flex-1 overflow-y-auto">
+        <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
+          <button
+            type="button"
+            onClick={() => setPrefsOpen(false)}
+            aria-label={t('common.close')}
+            className="absolute right-4 top-4 z-10 hidden h-8 w-8 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-2 hover:text-ink md:flex"
+          >
+            <X size={16} aria-hidden="true" />
+          </button>
+          <div key={section} className="anim-view-in smooth-scroll min-h-0 flex-1 overflow-y-auto md:pr-10">
             {section === 'general' && (
               <PrefsGeneralTab
-                language={language}
-                theme={theme}
+                lowPowerMode={lowPowerMode}
                 exportFps={data?.prefs.exportFps ?? 30}
                 exportDurationSec={data?.prefs.exportDurationSec ?? 6}
-                showLogout={authMode === 'session'}
-                onLogout={() => { void handleLogout() }}
-                onChangeLanguage={(next) => { setLanguage(next); void updatePrefs({ language: next }) }}
-                onChangeTheme={(next) => { setTheme(next); void updatePrefs({ theme: next }) }}
+                onChangeLowPower={setLowPowerMode}
                 onChangeFps={(exportFps) => void updatePrefs({ exportFps })}
                 onChangeDuration={(exportDurationSec) => void updatePrefs({ exportDurationSec })}
               />

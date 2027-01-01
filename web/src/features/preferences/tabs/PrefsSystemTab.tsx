@@ -28,7 +28,7 @@ export const PrefsSystemTab: FC<{ stats: IPrefsStats | null }> = ({ stats }) => 
       </div>
       <div className="flex flex-col gap-2">
         {rows.map((row) => (
-          <div key={row.label} className="flex items-center justify-between rounded-2xl border border-hairline bg-surface-2 px-4 py-3 text-sm">
+          <div key={row.label} className="flex items-center justify-between rounded-2xl bg-surface-2/65 px-4 py-3 text-sm">
             <span className="text-ink-secondary">{row.label}</span>
             <Badge tone={row.tone}>{row.value}</Badge>
           </div>

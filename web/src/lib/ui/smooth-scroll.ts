@@ -36,6 +36,7 @@ export function installSmoothWheelScroll(): () => void {
   const states = new WeakMap<HTMLElement, ISmoothScrollState>()
 
   const onWheel = (event: WheelEvent): void => {
+    if (document.documentElement.dataset.lowPower === 'true') return
     if (event.ctrlKey || event.metaKey || event.shiftKey) return
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     if (event.deltaMode === 0 && Math.abs(event.deltaY) < TRACKPAD_THRESHOLD) return
