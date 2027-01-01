@@ -99,7 +99,7 @@ export function observe(s: ReturnType<typeof init>, p: Record<string, number>) {
   return {
     bodies: [{ id: 'mass', x: s.x, y: s.y, z: s.z, vx: s.vx, vy: s.vy, vz: s.vz, mass: p.mass, radius: 0.16, color: 'slate', trail: true }],
     links: [{ id: 'spring', from: [0, s.y, 0], to: [s.x, s.y, s.z], color: 'teal' }],
-    vectors: [{ id: 'vel', origin: [s.x, s.y, s.z], dir: [s.vx, s.vy, s.vz], color: 'coral' }],
+    vectors: [{ id: 'vel', label: 'v', unit: 'm/s', origin: [s.x, s.y, s.z], dir: [s.vx, s.vy, s.vz], color: 'coral' }],
     metrics: { ek, ep },
     regime: Math.abs(s.x) > 2 ? { level: 'warn' as const, note: 'Large amplitude' } : { level: 'ok' as const, note: 'Linear' },
   }
@@ -153,6 +153,7 @@ The Hub watches `<workspacesDir>/hub/` in real time via SSE (`/api/events`). Any
 In addition to `bodies` (spheres), `links` (`style?: 'line' | 'rod' | 'spring'`), and `vectors`, custom `physics.ts` `observe()` may return:
 - `bodies[]`: supports optional `quat?: { w, x, y, z } | [qx, qy, qz, qw]`, `rot?: [rx, ry, rz]`, `rotOrder?: 'XYZ' | 'YXZ' | 'ZXY' | 'ZYX' | 'YZX' | 'XZY'`.
 - `shapes[]`: `{ id, kind: 'box' | 'cylinder' | 'cone' | 'torus' | 'plane' | 'spring', pos?, quat?, rot?, rotOrder?, size?, radius?, radiusTop?, radiusBottom?, height?, tube?, from?, to?, coils?, color?, material?, opacity?, wireframe?, metalness?, roughness? }` (build inclined planes, carts, walls, pulleys, solenoids, helical springs!).
+- `vectors[]`: **ALWAYS** give every vector an explicit `id`, concise `label` (e.g. `'v'`, `'v_1'`, `'a'`, `'F_g'`, `'T'`, `'F_fr'`), and SI `unit` (e.g. `'m/s'`, `'m/s²'`, `'N'`, `'rad/s'`, `'T'`) so users can toggle individual vectors and inspect labeled live values in the Hub! Optional `magnitude` overrides `‖dir‖` if `dir` is scaled.
 - **Curated Physical Material & Color System (NO random hex colors!):** ALWAYS pick semantic material tokens via `material` (and/or `color`) instead of raw `#rrggbb` codes so apparatus looks like real lab hardware:
   - Metals: `chrome` / `steel` / `silver` (polished steel balls, shafts, weights), `brass` / `gold` (precision rails, frames, pivots), `copper` (coils, inductors, wires), `graphite` / `iron` / `dark-metal` / `frame` (matte structural stands & brackets).
   - Dielectrics: `ceramic` / `base` / `stone` / `matte` (heavy lab plinths, tables, planes), `plastic` / `polymer` (housings, sliders), `wood` / `oak` (ramps, blocks, carts), `glass` (translucent lenses, chambers).

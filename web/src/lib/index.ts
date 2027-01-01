@@ -1,5 +1,5 @@
 export { apiClient, buildEventsUrl, buildRawFileUrl } from '@/lib/api-client'
-export { cn } from '@/lib/cn'
+export { cn, installSmoothWheelScroll } from '@/lib/ui'
 export { LANGUAGE_OPTIONS, LOCALE_MAP, translate, useT, type TLanguage, type TTranslationKey } from '@/lib/i18n'
 export { renderLatexHtml, renderMarkdownWithLatex } from '@/lib/katex-render'
 export { useHubSync } from '@/lib/sync'

@@ -32,7 +32,7 @@ interface IWorkspaceState {
   triggerClearTrail: () => void; setSceneLogic: (doc: IModelLogicDoc | null) => void
   setScenePlaying: (isPlaying: boolean) => void; triggerSceneReset: () => void
   setSceneTelemetry: (telemetry: ISceneTelemetry) => void
-  setSceneTimeline: (patch: Partial<ISceneTimelineState>) => void; seekSceneTimeline: (targetT: number) => void; jumpSceneLive: () => void
+  setSceneTimeline: (patch: Partial<ISceneTimelineState>) => void; seekSceneTimeline: (targetT: number) => void; setSceneScrubbing: (isScrubbing: boolean) => void; jumpSceneLive: () => void
   setPlotContext: (title: string, params: ISceneManifest['params']) => void; setPlotParam: (id: string, value: number) => void
   setBoardsState: (boards: IBoardMetaItem[], activeBoardId: string | null) => void
   setActiveBoardId: (id: string | null) => void; openStudyDeck: (deckName: string | null) => void
@@ -48,7 +48,7 @@ function readInitialLang(): TLanguageCode {
   return raw === 'de' || raw === 'ru' ? raw : 'en'
 }
 
-const DEFAULT_TIMELINE: ISceneTimelineState = { minT: 0, maxT: 0, currentT: 0, isLive: true, scrubTargetT: null, jumpLiveTick: 0 }
+const DEFAULT_TIMELINE: ISceneTimelineState = { minT: 0, maxT: 0, currentT: 0, isLive: true, isScrubbing: false, scrubTargetT: null, jumpLiveTick: 0 }
 
 const savedTheme: TThemeMode = (typeof window !== 'undefined' && window.localStorage.getItem('ws-theme') === 'dark') ? 'dark' : 'light'
 
@@ -118,11 +118,12 @@ export const useWorkspaceStore = create<IWorkspaceState>((set) => ({
   triggerClearTrail: () => set((state) => ({ clearTrailTick: state.clearTrailTick + 1 })),
   setSceneLogic: (sceneLogic) => set({ sceneLogic }),
   setScenePlaying: (scenePlaying) => set({ scenePlaying }),
-  triggerSceneReset: () => set((state) => ({ sceneResetTick: state.sceneResetTick + 1, sceneTimeline: { ...DEFAULT_TIMELINE } })),
+  triggerSceneReset: () => set((state) => ({ sceneResetTick: state.sceneResetTick + 1, sceneTimeline: { ...DEFAULT_TIMELINE, jumpLiveTick: state.sceneTimeline.jumpLiveTick + 1 } })),
   setSceneTelemetry: (sceneTelemetry) => set({ sceneTelemetry }),
   setSceneTimeline: (patch) => set((state) => ({ sceneTimeline: { ...state.sceneTimeline, ...patch } })),
   seekSceneTimeline: (targetT) => set((state) => ({ sceneTimeline: { ...state.sceneTimeline, currentT: targetT, scrubTargetT: targetT, isLive: false } })),
-  jumpSceneLive: () => set((state) => ({ sceneTimeline: { ...state.sceneTimeline, currentT: state.sceneTimeline.maxT, scrubTargetT: null, isLive: true, jumpLiveTick: state.sceneTimeline.jumpLiveTick + 1 } })),
+  setSceneScrubbing: (isScrubbing) => set((state) => ({ sceneTimeline: { ...state.sceneTimeline, isScrubbing } })),
+  jumpSceneLive: () => set((state) => ({ sceneTimeline: { ...state.sceneTimeline, currentT: state.sceneTimeline.maxT, scrubTargetT: null, isScrubbing: false, isLive: true, jumpLiveTick: state.sceneTimeline.jumpLiveTick + 1 } })),
   setPlotContext: (plotSpecTitle, plotParamSpecs) => set(() => {
     const plotParams: Record<string, number> = {}
     for (const param of plotParamSpecs) plotParams[param.id] = param.value

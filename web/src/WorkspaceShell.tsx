@@ -1,4 +1,4 @@
-import type { FC } from 'react'
+import { useEffect, type FC } from 'react'
 import { TopBar } from '@/components/topbar'
 import { ToastHost } from '@/components/ui'
 import { BoardView } from '@/features/board'
@@ -7,11 +7,12 @@ import { FilesModal } from '@/features/files'
 import { LabView } from '@/features/lab'
 import { PreferencesModal } from '@/features/preferences'
 import { StudyView } from '@/features/study'
-import { cn, useHubSync } from '@/lib'
+import { cn, installSmoothWheelScroll, useHubSync } from '@/lib'
 import { useWorkspaceStore, WorkspaceTabEnum } from '@/store'
 
 export const WorkspaceShell: FC = () => {
   useHubSync()
+  useEffect(() => installSmoothWheelScroll(), [])
   const activeTab = useWorkspaceStore((state) => state.activeTab)
   const isLabActive = activeTab === WorkspaceTabEnum.Lab
 

@@ -87,7 +87,7 @@ export const Hybrid2dCanvas: FC<IHybrid2dCanvasProps> = ({
     workerRef.current = worker; setRuntimeError(null)
     const dvr = dvrRef.current; dvr.clear(); const cursor = createDvrCursor(useWorkspaceStore.getState().sceneTimeline.jumpLiveTick)
     let isReady = false; let isStepping = false; let meta: IHybrid2dWorkerMeta = {}
-    let lastSig = ''; let simT = 0; let lastPush = 0; let lastTime = performance.now(); let rafId = 0
+    let lastSig = ''; let simT = 0; let lastPush = 0; let lastTime = performance.now(); let rafId = 0; let lastRewoundT = -1
     const paramSig = (p: Record<string, number>) => (meta.structuralParams ?? Object.keys(p).filter((k) => k !== 'speed').sort()).map((k) => `${k}:${(p[k] ?? 0).toFixed(4)}`).join('|')
     const cloneTrails = (): Map<string, Array<[number, number]>> => { const m = new Map<string, Array<[number, number]>>(); for (const [k, v] of trailsRef.current) m.set(k, v.slice()); return m }
 
@@ -100,7 +100,7 @@ export const Hybrid2dCanvas: FC<IHybrid2dCanvasProps> = ({
         const tel: ISceneTelemetry = { t: simT, metrics: extractFiniteMetrics(msg.obs.metrics) }
         dvr.record(simT, { obs: msg.obs, telemetry: tel, trails: cloneTrails() })
         const now = performance.now()
-        if (isActiveRef.current && cursor.isLive && now - lastPush > 120) {
+        if (isActiveRef.current && cursor.isLive && !useWorkspaceStore.getState().sceneTimeline.isScrubbing && now - lastPush > 120) {
           lastPush = now; if (msg.obs.regime) setRegime(msg.obs.regime); if (msg.obs.phases) setPhases(msg.obs.phases)
           const b0 = msg.obs.bodies.find((b) => !b.fixed) ?? msg.obs.bodies[0]
           const speed = Math.hypot(b0?.vx ?? 0, b0?.vy ?? 0); const tension = Math.max(0, ...(msg.obs.constraints ?? []).map((c) => c.tension ?? 0))
@@ -119,8 +119,8 @@ export const Hybrid2dCanvas: FC<IHybrid2dCanvasProps> = ({
       const dt = Math.min(0.04, (now - lastTime) / 1000); lastTime = now
       const store = useWorkspaceStore.getState(); const params = readParams(); const sig = paramSig(params)
       if (isReady && !isStepping && sig !== lastSig) { lastSig = sig; trailsRef.current.clear(); dvr.clear(); cursor.isLive = true; histRef.current = []; setHistory([]); isStepping = true; worker.postMessage({ type: 'reset', params }) }
-      const rewound = syncDvrPlayback(dvr, cursor, dt, params.speed ?? 1, store.scenePlaying)
-      if (rewound) { lastObs = rewound.data.obs; lastTrails = rewound.data.trails; drawObs(rewound.data.obs, rewound.data.trails); if (now - lastPush > 45) { lastPush = now; store.setSceneTelemetry(rewound.data.telemetry) } }
+      const rewound = syncDvrPlayback(dvr, cursor, dt, params.speed ?? 1, store.scenePlaying, now)
+      if (rewound) { lastObs = rewound.data.obs; lastTrails = rewound.data.trails; drawObs(rewound.data.obs, rewound.data.trails); if (rewound.t !== lastRewoundT && (now - lastPush > 35 || !store.sceneTimeline.isScrubbing)) { lastRewoundT = rewound.t; lastPush = now; store.setSceneTelemetry(rewound.data.telemetry) } }
       else { if (isReady && !isStepping) { isStepping = true; worker.postMessage({ type: 'step', params, dt: dt * Math.max(0.1, params.speed ?? 1), playing: store.scenePlaying }) }; if (lastObs) { lastTrails = trailsRef.current; drawObs(lastObs, trailsRef.current) } }
     }
     rafId = requestAnimationFrame(loop)

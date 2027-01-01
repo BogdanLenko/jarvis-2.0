@@ -19,7 +19,7 @@ export interface IDvrBuffer<TSnap> {
   clear: () => void
 }
 
-export function createDvrBuffer<TSnap>(maxFrames = 750, minIntervalSec = 0.04): IDvrBuffer<TSnap> {
+export function createDvrBuffer<TSnap>(maxFrames = 1200, minIntervalSec = 0.015): IDvrBuffer<TSnap> {
   const frames: IDvrFrame<TSnap>[] = []
 
   return {
@@ -57,10 +57,11 @@ export interface IDvrCursor {
   isLive: boolean
   playbackT: number
   lastJumpTick: number
+  lastUiSyncMs: number
 }
 
 export function createDvrCursor(initialJumpTick = 0): IDvrCursor {
-  return { isLive: true, playbackT: 0, lastJumpTick: initialJumpTick }
+  return { isLive: true, playbackT: 0, lastJumpTick: initialJumpTick, lastUiSyncMs: 0 }
 }
 
 export function syncDvrPlayback<TSnap>(
@@ -69,6 +70,7 @@ export function syncDvrPlayback<TSnap>(
   dt: number,
   speed: number,
   playing: boolean,
+  nowMs: number,
 ): IDvrFrame<TSnap> | null {
   const tl = useWorkspaceStore.getState().sceneTimeline
   if (tl.jumpLiveTick !== cursor.lastJumpTick) {
@@ -81,10 +83,13 @@ export function syncDvrPlayback<TSnap>(
   if (tl.scrubTargetT !== null) {
     cursor.isLive = false
     cursor.playbackT = Math.max(range.minT, Math.min(range.maxT, tl.scrubTargetT))
-    useWorkspaceStore.getState().setSceneTimeline({ scrubTargetT: null, currentT: cursor.playbackT, isLive: false })
+    useWorkspaceStore.getState().setSceneTimeline(
+      tl.isScrubbing ? { scrubTargetT: null, isLive: false } : { scrubTargetT: null, currentT: cursor.playbackT, isLive: false },
+    )
   }
   if (cursor.isLive) return null
-  if (playing && tl.scrubTargetT === null) {
+  if (tl.isScrubbing) return dvr.sampleAt(cursor.playbackT)
+  if (playing) {
     cursor.playbackT += dt * Math.max(0.1, speed)
     if (cursor.playbackT >= range.maxT) {
       cursor.isLive = true
@@ -94,6 +99,9 @@ export function syncDvrPlayback<TSnap>(
   }
   const snap = dvr.sampleAt(cursor.playbackT)
   if (!snap) return null
-  useWorkspaceStore.getState().setSceneTimeline({ minT: range.minT, maxT: range.maxT, currentT: snap.t, isLive: false })
+  if (nowMs - cursor.lastUiSyncMs > 60) {
+    cursor.lastUiSyncMs = nowMs
+    useWorkspaceStore.getState().setSceneTimeline({ minT: range.minT, maxT: range.maxT, currentT: snap.t, isLive: false })
+  }
   return snap
 }

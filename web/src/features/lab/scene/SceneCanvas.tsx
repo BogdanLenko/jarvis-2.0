@@ -10,7 +10,7 @@ import { ScenePlayerBar } from '@/features/lab/scene/ScenePlayerBar'
 import { createStudioStage, type IStudioStage } from '@/features/lab/scene/studio'
 import { createDvrBuffer, createDvrCursor, syncDvrPlayback } from '@/features/lab/scene/timeline'
 import { cn, useT } from '@/lib'
-import { useWorkspaceStore, type ILabTab, type ISceneManifest, type ISceneTelemetry } from '@/store'
+import { useSceneVectorsStore, useWorkspaceStore, type ILabTab, type ISceneManifest, type ISceneTelemetry } from '@/store'
 
 export interface ISceneCanvasProps {
   tab: ILabTab; isActive: boolean; manifest: ISceneManifest; canvasRef: React.RefObject<HTMLCanvasElement | null>
@@ -84,7 +84,7 @@ export const SceneCanvas: FC<ISceneCanvasProps> = ({ tab, isActive, manifest, ca
     syncSizeRef.current = syncSize; const resizeObserver = new ResizeObserver(syncSize); resizeObserver.observe(container)
 
     const dvr = dvrRef.current; const cursor = createDvrCursor(useWorkspaceStore.getState().sceneTimeline.jumpLiveTick)
-    let rafId = 0; let lastTime = performance.now(); let lastTelemetryPush = 0
+    let rafId = 0; let lastTime = performance.now(); let lastTelemetryPush = 0; let lastRewoundT = -1
     const renderLoop = (now: number): void => {
       rafId = requestAnimationFrame(renderLoop)
       if (!isActiveRef.current) { lastTime = now; return }
@@ -96,8 +96,8 @@ export const SceneCanvas: FC<ISceneCanvasProps> = ({ tab, isActive, manifest, ca
       }
       lastSigRef.current ??= sig; stage.setGridVisible(store.sceneElements.grid)
       rig.applyVisibility(store.sceneElements, store.sceneToggles.showTrajectory ?? true, store.sceneToggles.showVectors ?? true)
-      const rewound = syncDvrPlayback(dvr, cursor, dt, params.speed, store.scenePlaying)
-      if (rewound) { rig.update(rewound.data.sample, rewound.t, store.keepFullTrail, store.trailSeconds, params.ratio < 1, false); if (now - lastTelemetryPush > 45) { lastTelemetryPush = now; store.setSceneTelemetry(rewound.data.telemetry) } }
+      const rewound = syncDvrPlayback(dvr, cursor, dt, params.speed, store.scenePlaying, now)
+      if (rewound) { rig.update(rewound.data.sample, rewound.t, store.keepFullTrail, store.trailSeconds, params.ratio < 1, false); if (rewound.t !== lastRewoundT && (now - lastTelemetryPush > 35 || !store.sceneTimeline.isScrubbing)) { lastRewoundT = rewound.t; lastTelemetryPush = now; store.setSceneTelemetry(rewound.data.telemetry) } }
       else {
         if (store.scenePlaying) { for (let step = 0; step < 3; step++) stateRef.current = stepBlackburnRk4(stateRef.current, params, dt / 3) }
         peakAngleRef.current = Math.max(peakAngleRef.current * 0.9995, Math.abs(stateRef.current.theta), Math.abs(stateRef.current.phi))
@@ -114,7 +114,7 @@ export const SceneCanvas: FC<ISceneCanvasProps> = ({ tab, isActive, manifest, ca
       controls.update(); stage.render()
     }
     rafId = requestAnimationFrame(renderLoop)
-    return () => { cancelAnimationFrame(rafId); resizeObserver.disconnect(); syncSizeRef.current = null; controls.dispose(); rig.dispose(); stage.dispose(); rigRef.current = null; stageRef.current = null }
+    return () => { cancelAnimationFrame(rafId); resizeObserver.disconnect(); syncSizeRef.current = null; controls.dispose(); rig.dispose(); stage.dispose(); useSceneVectorsStore.getState().resetSceneVectors(); rigRef.current = null; stageRef.current = null }
   }, [manifest.id, canvasRef, camKey])
 
   const failedCount = checks.filter((check) => !check.passed).length

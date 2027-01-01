@@ -36,6 +36,29 @@
     outline: none;
     box-shadow: 0 0 0 2px var(--slate-soft), 0 0 0 1px var(--slate);
   }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--ink-muted) 32%, transparent) transparent;
+  }
+
+  *::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--ink-muted) 28%, transparent);
+    border-radius: 999px;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background: color-mix(in srgb, var(--ink-muted) 50%, transparent);
+  }
 }
 
 .tabular-mono {
@@ -66,9 +89,9 @@
 }
 
 .apple-glass-menu {
-  background: color-mix(in srgb, var(--surface) 74%, transparent);
-  backdrop-filter: blur(20px) saturate(160%);
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  background: color-mix(in srgb, var(--surface) 76%, transparent);
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
+  backdrop-filter: blur(22px) saturate(165%);
   box-shadow: var(--shadow-float);
 }
 
@@ -232,8 +255,8 @@
   padding: 4px 10px;
   border-radius: 10px;
   background: color-mix(in srgb, var(--surface) 88%, transparent);
-  backdrop-filter: blur(14px) saturate(135%);
   -webkit-backdrop-filter: blur(14px) saturate(135%);
+  backdrop-filter: blur(14px) saturate(135%);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
   color: var(--ink);
   white-space: normal;

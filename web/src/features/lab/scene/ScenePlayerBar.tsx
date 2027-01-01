@@ -15,6 +15,8 @@ export const ScenePlayerBar: FC<IScenePlayerBarProps> = ({ onExportPng, isExport
   const isPlaying = useWorkspaceStore((state) => state.scenePlaying)
   const telemetry = useWorkspaceStore((state) => state.sceneTelemetry)
   const isLive = useWorkspaceStore((state) => state.sceneTimeline.isLive)
+  const currentT = useWorkspaceStore((state) => state.sceneTimeline.currentT)
+  const displayT = isLive ? telemetry.t : currentT
   const setPlaying = useWorkspaceStore((state) => state.setScenePlaying)
   const triggerReset = useWorkspaceStore((state) => state.triggerSceneReset)
 
@@ -50,7 +52,7 @@ export const ScenePlayerBar: FC<IScenePlayerBarProps> = ({ onExportPng, isExport
           )}
         >
           {!isLive && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-slate" aria-hidden="true" />}
-          <span>t = {telemetry.t.toFixed(2)} s</span>
+          <span>t = {displayT.toFixed(2)} s</span>
         </button>
         <button
           type="button"

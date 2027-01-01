@@ -10,7 +10,14 @@ export {
 export {
   createBeveledBox,
   createBeveledCylinder,
-  createStudioVector,
-  type IStudioVector,
 } from '@/features/lab/scene/studio/studio-primitives'
+export {
+  createStudioVector,
+  formatVectorReadout,
+  formatVectorSymbol,
+  resolveVectorMeta,
+  type IResolvedVectorMeta,
+  type IStudioVector,
+  type IVectorLabelOptions,
+} from '@/features/lab/scene/studio/vectors'
 export { createStudioStage, type IStudioStage } from '@/features/lab/scene/studio/studio-stage'

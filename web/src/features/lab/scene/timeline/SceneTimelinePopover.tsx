@@ -12,6 +12,7 @@ const EXIT_MS = 160
 export const SceneTimelinePopover: FC<ISceneTimelinePopoverProps> = ({ isOpen, onClose }) => {
   const timeline = useWorkspaceStore((state) => state.sceneTimeline)
   const seekTimeline = useWorkspaceStore((state) => state.seekSceneTimeline)
+  const setScrubbing = useWorkspaceStore((state) => state.setSceneScrubbing)
   const jumpLive = useWorkspaceStore((state) => state.jumpSceneLive)
   const [isRendered, setIsRendered] = useState(isOpen)
 
@@ -29,6 +30,21 @@ export const SceneTimelinePopover: FC<ISceneTimelinePopoverProps> = ({ isOpen, o
     return () => window.removeEventListener('keydown', onKey)
   }, [isOpen, onClose])
 
+  useEffect(() => {
+    if (!timeline.isScrubbing) return
+    const onRelease = (): void => {
+      const latest = useWorkspaceStore.getState().sceneTimeline
+      if (latest.currentT >= latest.maxT - 0.06) jumpLive()
+      else setScrubbing(false)
+    }
+    window.addEventListener('pointerup', onRelease)
+    window.addEventListener('pointercancel', onRelease)
+    return () => {
+      window.removeEventListener('pointerup', onRelease)
+      window.removeEventListener('pointercancel', onRelease)
+    }
+  }, [timeline.isScrubbing, jumpLive, setScrubbing])
+
   if (!isRendered) return null
 
   const minT = timeline.minT
@@ -42,7 +58,7 @@ export const SceneTimelinePopover: FC<ISceneTimelinePopoverProps> = ({ isOpen, o
   return (
     <div
       className={cn(
-        'absolute bottom-full left-1/2 z-30 mb-2 flex w-72 -translate-x-1/2 items-center gap-2 rounded-full bg-surface/92 px-3 py-1.5 shadow-float backdrop-blur-xl sm:w-80',
+        'absolute bottom-full left-1/2 z-30 mb-2 flex w-72 -translate-x-1/2 items-center gap-2 rounded-full px-3 py-1.5 apple-glass-menu sm:w-80',
         isOpen ? 'timeline-unfold-in' : 'timeline-unfold-out pointer-events-none',
       )}
     >
@@ -52,9 +68,10 @@ export const SceneTimelinePopover: FC<ISceneTimelinePopoverProps> = ({ isOpen, o
         aria-label="Timeline scrubber"
         min={minT}
         max={maxT}
-        step={0.02}
+        step="any"
         value={currentT}
         style={sliderStyle}
+        onPointerDown={() => setScrubbing(true)}
         onChange={(event) => seekTimeline(Number(event.target.value))}
         className="editorial-range min-w-0 flex-1"
       />

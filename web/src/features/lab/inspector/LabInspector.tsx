@@ -37,7 +37,7 @@ export const LabInspector: FC<ILabInspectorProps> = ({
           <PanelRightClose size={16} aria-hidden="true" />
         </button>
       </div>
-      <div className="flex-1 overflow-y-auto">
+      <div className="smooth-scroll flex-1 overflow-y-auto">
         {!activeTab ? (
           <div className="p-4 text-sm text-ink-muted">{t('lab.inspectorEmpty')}</div>
         ) : activeTab.kind === 'scene' ? (

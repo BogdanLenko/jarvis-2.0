@@ -43,7 +43,16 @@ export interface ICustomLink {
   id?: string; from: [number, number, number]; to: [number, number, number]
   color?: string; rigidLength?: number; style?: 'line' | 'rod' | 'spring'; coils?: number; radius?: number
 }
-export interface ICustomVector { id?: string; origin: [number, number, number]; dir: [number, number, number]; color?: string; scale?: number }
+export interface ICustomVector {
+  id?: string
+  label?: string
+  unit?: string
+  magnitude?: number
+  origin: [number, number, number]
+  dir: [number, number, number]
+  color?: string
+  scale?: number
+}
 export type TCustomShapeKind = 'box' | 'cylinder' | 'cone' | 'torus' | 'plane' | 'spring'
 export interface ICustomShape {
   id: string; kind: TCustomShapeKind; pos?: [number, number, number]

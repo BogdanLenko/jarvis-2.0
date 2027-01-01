@@ -1,18 +1,14 @@
 import { useState, type FC } from 'react'
 import { Eraser, Film } from 'lucide-react'
 import { Button, CollapsibleSection, MathSymbol, SliderControl, ToggleControl, TruncatedText, formatDisplayUnit } from '@/components/ui'
+import { SceneElementsSection } from '@/features/lab/inspector/scene/elements'
 import { buildTelemetryRows } from '@/features/lab/inspector/scene/scene-telemetry'
 import { SceneVideoExportPanel } from '@/features/lab/inspector/scene/SceneVideoExportPanel'
 import type { IVideoExportOptions } from '@/features/lab/scene/scene-export'
 import { useT } from '@/lib'
-import { SCENE_ELEMENT_ITEMS, useWorkspaceStore } from '@/store'
+import { useWorkspaceStore } from '@/store'
 
 const TIME_PARAM_RE = /^(speed|time.?speed|time.?scale|rate|dt|fps)$/i
-
-const EL_KEY_MAP = {
-  grid: 'el.grid', frame: 'el.frame', strings: 'el.strings', knot: 'el.knot',
-  bob: 'el.bob', shadow: 'el.shadow', trail: 'el.trail', vectors: 'el.vectors',
-} as const
 
 export interface ISceneInspectorContentProps {
   onExportMp4: (options: IVideoExportOptions) => Promise<void>
@@ -55,8 +51,6 @@ export const SceneInspectorContent: FC<ISceneInspectorContentProps> = ({
 
   const rows = buildTelemetryRows(manifest, telemetry)
 
-  const visibleCount = SCENE_ELEMENT_ITEMS.filter((item) => elements[item.id]).length
-
   return (
     <div className="flex flex-col">
       <CollapsibleSection title={t('lab.parameters')} defaultOpen badge={String(manifest.params.length)}>
@@ -82,11 +76,7 @@ export const SceneInspectorContent: FC<ISceneInspectorContentProps> = ({
         </div>
       </CollapsibleSection>
 
-      <CollapsibleSection title={t('lab.elements')} defaultOpen={false} badge={`${visibleCount}/${SCENE_ELEMENT_ITEMS.length}`}>
-        {SCENE_ELEMENT_ITEMS.map((item) => (
-          <ToggleControl key={item.id} label={t(EL_KEY_MAP[item.id])} checked={elements[item.id]} onChange={(visible) => setSceneElement(item.id, visible)} />
-        ))}
-      </CollapsibleSection>
+      <SceneElementsSection elements={elements} onChange={setSceneElement} />
 
       <CollapsibleSection title={t('lab.trajectory')} defaultOpen={false}>
         <ToggleControl label={t('lab.keepFullTrail')} checked={keepFullTrail} onChange={setKeepFullTrail} />

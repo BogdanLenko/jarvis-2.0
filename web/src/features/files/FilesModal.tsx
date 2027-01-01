@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type FC } from 'react'
 import { Activity, Box, FileCode2, FileSpreadsheet, FileText, Film, Folder, Image as ImageIcon, Zap } from 'lucide-react'
 import { Modal, TruncatedText } from '@/components/ui'
-import { FilePreviewPane } from '@/features/files/FilePreviewPane'
+import { FilePreviewPane } from '@/features/files/preview'
 import { FilesToolbar } from '@/features/files/FilesToolbar'
 import { apiClient, cn, useT } from '@/lib'
 import { useWorkspaceStore, type IHubFileNode } from '@/store'
@@ -52,7 +52,7 @@ export const FilesModal: FC = () => {
 
   return (
     <Modal isOpen={isOpen} title={t('files.title')} onClose={() => setFilesOpen(false)} size="xl">
-      <div className="flex h-full min-h-96 flex-col">
+      <div className="flex flex-col overflow-hidden" style={{ height: 'min(76vh, 720px)' }}>
         <FilesToolbar
           query={query}
           onChangeQuery={setQuery}
@@ -66,8 +66,8 @@ export const FilesModal: FC = () => {
             await refresh()
           }}
         />
-        <div className="grid min-h-0 flex-1 grid-cols-1 gap-2 p-2 md:grid-cols-3 md:gap-3 md:p-3">
-          <div className="overflow-y-auto rounded-xl bg-surface-2/40 p-2 md:col-span-2">
+        <div className="grid min-h-0 flex-1 grid-cols-1 gap-2 overflow-hidden p-2 md:grid-cols-5 md:gap-3 md:p-3">
+          <div className="smooth-scroll min-h-0 overflow-y-auto rounded-xl bg-surface-2/40 p-2 md:col-span-3">
             {isLoading ? (
               <div className="p-6 text-sm text-ink-muted">Загрузка…</div>
             ) : filtered.length === 0 ? (
@@ -85,11 +85,11 @@ export const FilesModal: FC = () => {
                       onClick={() => setSelected(file)}
                       className={cn(
                         'flex items-center justify-between gap-3 rounded-xl px-3 py-2 text-left text-sm',
-                        isActive ? 'bg-slate-soft text-slate font-medium' : 'text-ink-secondary hover:bg-surface-2 hover:text-ink',
+                        isActive ? 'bg-surface-2/80 text-ink font-medium' : 'text-ink-secondary hover:bg-surface-2/60 hover:text-ink',
                       )}
                     >
                       <div className="flex min-w-0 flex-1 items-center gap-2">
-                        <Icon size={16} className={cn('shrink-0', isActive ? 'text-slate' : tone)} aria-hidden="true" />
+                        <Icon size={16} className={cn('shrink-0', tone)} aria-hidden="true" />
                         <TruncatedText className="min-w-0 flex-1">{file.name}</TruncatedText>
                       </div>
                       <span className="shrink-0 text-xs text-ink-muted">{file.project}</span>
@@ -99,27 +99,29 @@ export const FilesModal: FC = () => {
               </div>
             )}
           </div>
-          <FilePreviewPane
-            file={selected}
-            onOpenInLab={(file) => openLabTab({
-              id: `${file.project ?? 'global'}:${file.path}`, title: file.name, kind: file.kind,
-              ext: file.ext, scope: file.scope, project: file.project, path: file.path,
-            })}
-            onSendTelegram={async (file) => {
-              try {
-                await apiClient.post('/api/files/send-telegram', { scope: file.scope, project: file.project, path: file.path })
-                pushToast({ tone: 'success', message: 'Отправлено в Telegram' })
-              } catch (err: unknown) {
-                pushToast({ tone: 'error', message: err instanceof Error ? err.message : 'Бот не подключён' })
-              }
-            }}
-            onDelete={async (file) => {
-              await apiClient.delete('/api/files', { scope: file.scope, project: file.project, path: file.path })
-              setSelected(null)
-              pushToast({ tone: 'info', message: `Удалено: ${file.name}` })
-              await refresh()
-            }}
-          />
+          <div className="min-h-0 overflow-hidden md:col-span-2">
+            <FilePreviewPane
+              file={selected}
+              onOpenInLab={(file) => openLabTab({
+                id: `${file.project ?? 'global'}:${file.path}`, title: file.name, kind: file.kind,
+                ext: file.ext, scope: file.scope, project: file.project, path: file.path,
+              })}
+              onSendTelegram={async (file) => {
+                try {
+                  await apiClient.post('/api/files/send-telegram', { scope: file.scope, project: file.project, path: file.path })
+                  pushToast({ tone: 'success', message: 'Отправлено в Telegram' })
+                } catch (err: unknown) {
+                  pushToast({ tone: 'error', message: err instanceof Error ? err.message : 'Бот не подключён' })
+                }
+              }}
+              onDelete={async (file) => {
+                await apiClient.delete('/api/files', { scope: file.scope, project: file.project, path: file.path })
+                setSelected(null)
+                pushToast({ tone: 'info', message: `Удалено: ${file.name}` })
+                await refresh()
+              }}
+            />
+          </div>
         </div>
       </div>
     </Modal>

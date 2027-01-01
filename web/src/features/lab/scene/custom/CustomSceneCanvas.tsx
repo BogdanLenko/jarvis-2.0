@@ -10,7 +10,7 @@ import { ScenePlayerBar } from '@/features/lab/scene/ScenePlayerBar'
 import { createStudioStage, type IStudioStage } from '@/features/lab/scene/studio'
 import { createDvrBuffer, createDvrCursor, syncDvrPlayback } from '@/features/lab/scene/timeline'
 import { cn, useT } from '@/lib'
-import { useWorkspaceStore, type ILabTab, type ISceneManifest, type ISceneTelemetry } from '@/store'
+import { useSceneVectorsStore, useWorkspaceStore, type ILabTab, type ISceneManifest, type ISceneTelemetry } from '@/store'
 
 export interface ICustomSceneCanvasProps {
   tab: ILabTab; isActive: boolean; manifest: ISceneManifest; compiledJs: string; verification: IVerificationReport | null
@@ -83,14 +83,14 @@ export const CustomSceneCanvas: FC<ICustomSceneCanvasProps> = ({
     const dvr = dvrRef.current; dvr.clear(); const cursor = createDvrCursor(useWorkspaceStore.getState().sceneTimeline.jumpLiveTick)
     let isReady = false; let isStepping = false; let meta: ICustomWorkerMeta = {}
     let lastSig = ''; let lastObs: ICustomObservation | null = null; let simT = 0
-    let lastPush = 0; let lastTime = performance.now(); let rafId = 0
+    let lastPush = 0; let lastTime = performance.now(); let rafId = 0; let lastRewoundT = -1
 
     worker.onmessage = (event: MessageEvent<TCustomWorkerOutput>) => {
       const msg = event.data
       if (msg.type === 'ready') { meta = msg.meta; isReady = true; const p = readParams(); lastSig = makeParamSig(p, manifestRef.current, meta.structuralParams); worker.postMessage({ type: 'init', params: p }) }
       else if (msg.type === 'frame') {
         isStepping = false; lastObs = msg.obs; simT = msg.simT; const tel: ISceneTelemetry = { t: simT, metrics: extractFiniteMetrics(msg.obs.metrics) }; dvr.record(simT, { obs: msg.obs, telemetry: tel }); const now = performance.now()
-        if (isActiveRef.current && cursor.isLive && now - lastPush > 120) {
+        if (isActiveRef.current && cursor.isLive && !useWorkspaceStore.getState().sceneTimeline.isScrubbing && now - lastPush > 120) {
           lastPush = now; if (msg.obs.regime) setRegime(msg.obs.regime); const st = useWorkspaceStore.getState(); const r = dvr.range(); st.setSceneTelemetry(tel); st.setSceneTimeline({ minT: r.minT, maxT: r.maxT, currentT: r.maxT, isLive: true })
         }
       } else if (msg.type === 'error') { isStepping = false; setRuntimeError(msg.message) }
@@ -106,11 +106,11 @@ export const CustomSceneCanvas: FC<ICustomSceneCanvasProps> = ({
       if (isReady && !isStepping && sig !== lastSig) {
         lastSig = sig; rig.clearTrails(); dvr.clear(); cursor.isLive = true; isStepping = true; worker.postMessage({ type: 'reset', params })
       }
-      const rewound = syncDvrPlayback(dvr, cursor, dt, params.speed ?? 1, store.scenePlaying)
+      const rewound = syncDvrPlayback(dvr, cursor, dt, params.speed ?? 1, store.scenePlaying, now)
       if (rewound) {
         rig.applyVisibility(store.sceneElements, store.sceneToggles.showTrajectory ?? true, store.sceneToggles.showVectors ?? true)
         rig.update(rewound.data.obs, rewound.t, store.keepFullTrail, store.trailSeconds, false)
-        if (now - lastPush > 45) { lastPush = now; store.setSceneTelemetry(rewound.data.telemetry) }
+        if (rewound.t !== lastRewoundT && (now - lastPush > 35 || !store.sceneTimeline.isScrubbing)) { lastRewoundT = rewound.t; lastPush = now; store.setSceneTelemetry(rewound.data.telemetry) }
       } else {
         if (isReady && !isStepping) { isStepping = true; worker.postMessage({ type: 'step', params, dt: dt * Math.max(0.1, params.speed ?? 1), playing: store.scenePlaying }) }
         if (lastObs) { rig.applyVisibility(store.sceneElements, store.sceneToggles.showTrajectory ?? true, store.sceneToggles.showVectors ?? true); rig.update(lastObs, simT, store.keepFullTrail, store.trailSeconds, true) }
@@ -118,7 +118,7 @@ export const CustomSceneCanvas: FC<ICustomSceneCanvasProps> = ({
       controls.update(); stage.render()
     }
     rafId = requestAnimationFrame(loop)
-    return () => { cancelAnimationFrame(rafId); resizeObserver.disconnect(); syncSizeRef.current = null; dispose(); controls.dispose(); rig.dispose(); stage.dispose(); workerRef.current = null; rigRef.current = null; stageRef.current = null }
+    return () => { cancelAnimationFrame(rafId); resizeObserver.disconnect(); syncSizeRef.current = null; dispose(); controls.dispose(); rig.dispose(); stage.dispose(); useSceneVectorsStore.getState().resetSceneVectors(); workerRef.current = null; rigRef.current = null; stageRef.current = null }
   }, [compiledJs, camKey, canvasRef])
 
   const status = runtimeError ? 'fail' : verification?.status ?? 'warn'

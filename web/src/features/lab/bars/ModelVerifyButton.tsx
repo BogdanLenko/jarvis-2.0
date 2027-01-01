@@ -22,7 +22,7 @@ export const ModelVerifyButton: FC<IModelVerifyButtonProps> = ({ status, onClick
       <BookOpen size={14} className={cn('shrink-0', iconTone)} aria-hidden="true" />
       <span
         className="max-w-0 overflow-hidden whitespace-nowrap opacity-0 group-hover:ml-1.5 group-hover:max-w-44 group-hover:opacity-100 group-focus-visible:ml-1.5 group-focus-visible:max-w-44 group-focus-visible:opacity-100"
-        style={{ transition: 'max-width 220ms var(--ease-editorial), opacity 180ms var(--ease-editorial), margin 220ms var(--ease-editorial)' }}
+        style={{ transition: 'max-width 320ms var(--ease-editorial), opacity 280ms var(--ease-editorial), margin 320ms var(--ease-editorial)' }}
       >
         {t('lab.modelLogic')}
       </span>

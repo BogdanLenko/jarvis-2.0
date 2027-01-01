@@ -1,3 +1,4 @@
+export { useSceneVectorsStore, type ISceneVectorItem } from '@/store/use-scene-vectors-store'
 export { useWorkspaceStore } from '@/store/use-workspace-store'
 export {
   DEFAULT_SCENE_ELEMENTS,

@@ -115,6 +115,7 @@ export interface ISceneTimelineState {
   maxT: number
   currentT: number
   isLive: boolean
+  isScrubbing: boolean
   scrubTargetT: number | null
   jumpLiveTick: number
 }
