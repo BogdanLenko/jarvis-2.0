@@ -1,4 +1,5 @@
 export {
+  computeStageBgRgb,
   isDarkTheme,
   readStudioPalette,
   resolveStudioColor,

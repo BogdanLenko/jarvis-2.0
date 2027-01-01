@@ -5,7 +5,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
 import { SMAAPass } from 'three/examples/jsm/postprocessing/SMAAPass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
-import { readStudioPalette, resolveThemeStep1Bg } from '@/features/lab/scene/studio/studio-palette'
+import { computeStageBgRgb, readStudioPalette } from '@/features/lab/scene/studio/studio-palette'
 import type { TThemeMode } from '@/store/workspace-types'
 
 export interface IStudioStage {
@@ -54,10 +54,11 @@ export function createStudioStage(canvas: HTMLCanvasElement, camera: THREE.Persp
   const safeW = Math.max(2, width)
   const safeH = Math.max(2, height)
   const isHeadless = Boolean(options?.headlessCapture)
-  let dark = initialTheme !== 'light'; let lowPower = typeof document !== 'undefined' && document.documentElement.dataset.lowPower === 'true'
-  const palette = readStudioPalette(dark)
-
-  const currentBg = new THREE.Color(resolveThemeStep1Bg(initialTheme))
+  let activeTheme: TThemeMode = initialTheme; let dark = initialTheme !== 'light'
+  let lowPower = typeof document !== 'undefined' && document.documentElement.dataset.lowPower === 'true'
+  const palette = readStudioPalette(dark); const initialExposure = dark ? 1.02 : 1.04
+  const readBgRgb = (theme: TThemeMode, exposure: number): [number, number, number] => computeStageBgRgb(theme, exposure, !isHeadless && !lowPower)
+  const currentBg = new THREE.Color().setRGB(...readBgRgb(initialTheme, initialExposure))
   const startBg = currentBg.clone(); const targetBg = currentBg.clone(); let bgTransitionStart = 0
   const scene = new THREE.Scene(); scene.background = currentBg; scene.fog = new THREE.Fog(currentBg.clone(), 12, 30)
 
@@ -118,13 +119,13 @@ export function createStudioStage(canvas: HTMLCanvasElement, camera: THREE.Persp
     scene, renderer,
     setGridVisible: (visible) => { grid.mesh.visible = visible },
     applyTheme: (theme) => {
-      dark = theme !== 'light'
-      const next = readStudioPalette(dark)
-      const nextBgHex = resolveThemeStep1Bg(theme)
+      activeTheme = theme; dark = theme !== 'light'
+      const next = readStudioPalette(dark); const exposure = dark ? 1.02 : 1.04
+      renderer.toneMappingExposure = exposure
+      const [r, g, b] = readBgRgb(theme, exposure)
       const isInstant = isHeadless || lowPower || (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
-      if (isInstant) { currentBg.set(nextBgHex); targetBg.set(nextBgHex); bgTransitionStart = 0; if (scene.fog instanceof THREE.Fog) scene.fog.color.copy(currentBg) }
-      else { startBg.copy(currentBg); targetBg.set(nextBgHex); bgTransitionStart = performance.now() }
-      renderer.toneMappingExposure = dark ? 1.02 : 1.04
+      if (isInstant) { currentBg.setRGB(r, g, b); targetBg.setRGB(r, g, b); bgTransitionStart = 0; if (scene.fog instanceof THREE.Fog) scene.fog.color.copy(currentBg) }
+      else { startBg.copy(currentBg); targetBg.setRGB(r, g, b); bgTransitionStart = performance.now() }
       scene.environmentIntensity = dark ? 0.56 : 0.72
       hemiLight.groundColor.set(dark ? '#14161C' : '#E6E3DC')
       hemiLight.intensity = dark ? 0.58 : 0.85
@@ -133,7 +134,12 @@ export function createStudioStage(canvas: HTMLCanvasElement, camera: THREE.Persp
       if (bloomPass) bloomPass.enabled = dark
       updateGridTheme(dark, next)
     },
-    applyLowPower: (enabled) => { lowPower = enabled; applySize(curW, curH, true) },
+    applyLowPower: (enabled) => {
+      lowPower = enabled
+      currentBg.setRGB(...readBgRgb(activeTheme, renderer.toneMappingExposure)); targetBg.copy(currentBg); bgTransitionStart = 0
+      if (scene.fog instanceof THREE.Fog) scene.fog.color.copy(currentBg)
+      applySize(curW, curH, true)
+    },
     resize: (nextW, nextH) => applySize(nextW, nextH),
     render: renderNow,
     dispose: () => {

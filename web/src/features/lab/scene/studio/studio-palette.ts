@@ -28,12 +28,19 @@ export function isDarkTheme(): boolean {
   return document.documentElement.dataset.theme !== 'light'
 }
 
-export function resolveThemeStep1Bg(theme: TThemeMode): string {
-  if (typeof document !== 'undefined' && document.documentElement.dataset.theme === theme) {
-    const tokenBg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()
-    if (tokenBg) return tokenBg
-  }
-  return THEME_STEP1_BG[theme]
+export function resolveThemeStep1Bg(theme: TThemeMode): string { return THEME_STEP1_BG[theme] }
+const srgbToLinear = (c: number): number => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
+function invertAcesChannel(y: number, exposure: number): number {
+  const clamped = Math.max(0, Math.min(0.985, y))
+  const a = 1 - 0.983729 * clamped; const b = 0.0245786 - 0.432951 * clamped; const c = -0.000090537 - 0.238081 * clamped
+  return (((-b + Math.sqrt(Math.max(0, b * b - 4 * a * c))) / (2 * a)) * 0.6) / Math.max(0.1, exposure)
+}
+export function computeStageBgRgb(theme: TThemeMode, exposure: number, isToneMapped: boolean): [number, number, number] {
+  const hex = THEME_STEP1_BG[theme]
+  const lr = srgbToLinear(parseInt(hex.slice(1, 3), 16) / 255)
+  const lg = srgbToLinear(parseInt(hex.slice(3, 5), 16) / 255)
+  const lb = srgbToLinear(parseInt(hex.slice(5, 7), 16) / 255)
+  return isToneMapped ? [invertAcesChannel(lr, exposure), invertAcesChannel(lg, exposure), invertAcesChannel(lb, exposure)] : [lr, lg, lb]
 }
 
 export function readStudioPalette(isDark = isDarkTheme()): IStudioPalette {
