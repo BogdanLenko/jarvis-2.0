@@ -1,5 +1,5 @@
 import { useState, type FC } from 'react'
-import { FolderPlus, MoreHorizontal, Plus } from 'lucide-react'
+import { FolderPlus, MoreHorizontal, PanelLeftClose, Plus } from 'lucide-react'
 import { TruncatedText } from '@/components/ui'
 import { ProjectContextMenu, type IProjectContextMenuState } from '@/features/lab/sidebar/menu'
 import { cn, useT } from '@/lib'
@@ -12,9 +12,10 @@ export interface IProjectListProps {
   onCreate: (name: string) => Promise<void>
   onRename: (slug: string, newName: string) => Promise<void>
   onDelete: (slug: string) => Promise<void>
+  onCollapse?: () => void
 }
 
-export const ProjectList: FC<IProjectListProps> = ({ projects, activeSlug, onSelect, onCreate, onRename, onDelete }) => {
+export const ProjectList: FC<IProjectListProps> = ({ projects, activeSlug, onSelect, onCreate, onRename, onDelete, onCollapse }) => {
   const { t } = useT()
   const [isAdding, setIsAdding] = useState(false)
   const [name, setName] = useState('')
@@ -40,14 +41,26 @@ export const ProjectList: FC<IProjectListProps> = ({ projects, activeSlug, onSel
     <div className="flex flex-col gap-2 p-3">
       <div className="flex items-center justify-between px-1 pb-1">
         <span className="text-sm font-semibold text-ink">{t('lab.projects')}</span>
-        <button
-          type="button"
-          onClick={() => setIsAdding((prev) => !prev)}
-          aria-label="Создать проект"
-          className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-secondary hover:bg-surface-2 hover:text-ink"
-        >
-          <Plus size={16} aria-hidden="true" />
-        </button>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => setIsAdding((prev) => !prev)}
+            aria-label="Создать проект"
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-secondary hover:bg-surface-2 hover:text-ink"
+          >
+            <Plus size={16} aria-hidden="true" />
+          </button>
+          {onCollapse && (
+            <button
+              type="button"
+              onClick={onCollapse}
+              aria-label="Свернуть панель файлов"
+              className="hidden h-7 w-7 items-center justify-center rounded-lg text-ink-muted hover:text-ink lg:flex"
+            >
+              <PanelLeftClose size={16} aria-hidden="true" />
+            </button>
+          )}
+        </div>
       </div>
       {isAdding && (
         <form
@@ -108,7 +121,7 @@ export const ProjectList: FC<IProjectListProps> = ({ projects, activeSlug, onSel
                     const rect = event.currentTarget.getBoundingClientRect()
                     setMenu({ project, x: rect.right, y: rect.bottom + 4 })
                   }}
-                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-ink-muted opacity-70 transition-opacity hover:bg-surface hover:text-ink focus:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-ink-muted opacity-70 hover:bg-surface-2 hover:text-ink focus:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
                 >
                   <MoreHorizontal size={16} aria-hidden="true" />
                 </button>

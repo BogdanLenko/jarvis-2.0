@@ -7,7 +7,7 @@ import type { TSceneElementId } from '@/store'
 
 export interface ICustomSceneRig {
   group: THREE.Group
-  update: (obs: ICustomObservation, t: number, keepFullTrail: boolean, trailSeconds: number) => void
+  update: (obs: ICustomObservation, t: number, keepFullTrail: boolean, trailSeconds: number, recordTrail?: boolean) => void
   applyVisibility: (elements: Record<TSceneElementId, boolean>, showTrail: boolean, showVectors: boolean) => void
   applyTheme: (isDark: boolean) => void
   clearTrails: () => void
@@ -48,7 +48,7 @@ export function buildCustomSceneRig(): ICustomSceneRig {
 
   return {
     group,
-    update: (obs, t, keepFullTrail, trailSeconds) => {
+    update: (obs, t, keepFullTrail, trailSeconds, recordTrail = true) => {
       const shapes = obs.shapes ?? []
       shapesLayer.update(shapes); surfacesLayer.update(obs.surfaces ?? [])
       const springSpecs: ISpringSpec[] = []
@@ -61,7 +61,7 @@ export function buildCustomSceneRig(): ICustomSceneRig {
         let entry = bodyEntries.get(body.id)
         if (!entry) {
           const mat = new THREE.MeshStandardMaterial({ roughness: 0.42, metalness: 0.35, envMapIntensity: 0.9 })
-          const mesh = new THREE.Mesh(new THREE.SphereGeometry(body.radius ?? 0.14, 40, 32), mat)
+          const mesh = new THREE.Mesh(new THREE.SphereGeometry(body.radius ?? 0.14, 64, 48), mat)
           entry = { mesh, mat, spec: body }; bodyEntries.set(body.id, entry); bodiesGroup.add(mesh)
         }
         entry.spec = body; applyBodyMaterial(entry.mat, body, dark)
@@ -73,7 +73,7 @@ export function buildCustomSceneRig(): ICustomSceneRig {
         if (body.trail) {
           let tr = trails.get(body.id)
           if (!tr) { tr = { buf: createTrailBuffer(resolveStudioColor(body.color, dark)), color: body.color }; trails.set(body.id, tr); trailsGroup.add(tr.buf.mesh) }
-          tr.buf.setColor(resolveStudioColor(body.color, dark)); tr.buf.push(body.x, body.y, body.z, t); tr.buf.applyWindow(t, keepFullTrail, trailSeconds)
+          tr.buf.setColor(resolveStudioColor(body.color, dark)); if (recordTrail) tr.buf.push(body.x, body.y, body.z, t); tr.buf.applyWindow(t, keepFullTrail, trailSeconds)
         }
       }
       for (const [id, entry] of bodyEntries) { if (!seenBodies.has(id)) entry.mesh.visible = false }
@@ -87,7 +87,7 @@ export function buildCustomSceneRig(): ICustomSceneRig {
           let rod = rodMeshes.get(key)
           if (!rod) {
             const mat = new THREE.MeshStandardMaterial({ color: resolveStudioColor(link.color ?? 'steel', dark), roughness: 0.38, metalness: 0.58 })
-            const mesh = new THREE.Mesh(new THREE.CylinderGeometry(link.radius ?? 0.025, link.radius ?? 0.025, 1, 24), mat)
+            const mesh = new THREE.Mesh(new THREE.CylinderGeometry(link.radius ?? 0.025, link.radius ?? 0.025, 1, 32), mat)
             rod = { mesh, mat, color: link.color ?? 'steel' }; rodMeshes.set(key, rod); linksGroup.add(mesh)
           }
           const dx = link.to[0] - link.from[0]; const dy = link.to[1] - link.from[1]; const dz = link.to[2] - link.from[2]; const len = Math.hypot(dx, dy, dz)

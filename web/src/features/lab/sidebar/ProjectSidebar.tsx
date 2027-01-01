@@ -66,11 +66,11 @@ export const ProjectSidebar: FC<IProjectSidebarProps> = (props) => {
     <aside className={cn('flex w-64 shrink-0 flex-col overflow-hidden rounded-2xl bg-surface shadow-soft', className)}>
       {showProjects || !activeProject ? (
         <div className="flex-1 overflow-y-auto">
-          <ProjectList projects={projects} activeSlug={activeProject} onSelect={(slug) => { onSelectProject(slug); setShowProjects(false) }} onCreate={async (name) => { await onCreateProject(name); setShowProjects(false) }} onRename={onRenameProject} onDelete={onDeleteProject} />
+          <ProjectList projects={projects} activeSlug={activeProject} onCollapse={onCollapse} onSelect={(slug) => { onSelectProject(slug); setShowProjects(false) }} onCreate={async (name) => { await onCreateProject(name); setShowProjects(false) }} onRename={onRenameProject} onDelete={onDeleteProject} />
         </div>
       ) : (
         <>
-          <div className="flex flex-col gap-2 px-3 pt-3 pb-2">
+          <div className="flex flex-col gap-2 px-3 pt-3 pb-1">
             <div className="flex items-center justify-between gap-2">
               <button type="button" onClick={() => setShowProjects(true)} className="inline-flex items-center gap-1 text-xs font-medium text-ink-muted hover:text-ink">
                 <ArrowLeft size={16} aria-hidden="true" /><span>{t('lab.allProjects')}</span>
@@ -114,7 +114,7 @@ export const ProjectSidebar: FC<IProjectSidebarProps> = (props) => {
               const src = event.dataTransfer.getData(DRAG_PATH_MIME)
               if (canDropInto(src, '')) void onMoveNode(src, '')
             }}
-            className={cn('flex-1 overflow-y-auto p-2 transition-colors', isRootDragOver && 'bg-slate-soft/40 ring-1 ring-inset ring-slate')}
+            className={cn('flex-1 overflow-y-auto px-2 pt-1 pb-2 transition-colors', isRootDragOver && 'bg-slate-soft/40 ring-1 ring-inset ring-slate')}
           >
             {isLoading ? (
               <div className="p-4 text-sm text-ink-muted">{t('common.loading')}</div>

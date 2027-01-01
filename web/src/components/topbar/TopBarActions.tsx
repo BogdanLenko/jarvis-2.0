@@ -20,6 +20,7 @@ export const TopBarActions: FC = () => {
 
   const [isOpen, setIsOpen] = useState(false); const [isRendered, setIsRendered] = useState(false)
   const wrapRef = useRef<HTMLDivElement>(null); const isDashboard = activeTab === WorkspaceTabEnum.Dashboard
+  const activeLangIndex = Math.max(0, LANGUAGE_OPTIONS.findIndex((option) => option.id === language))
 
   useEffect(() => {
     if (isOpen) { setIsRendered(true); return }
@@ -78,29 +79,29 @@ export const TopBarActions: FC = () => {
         <div
           role="menu"
           className={cn(
-            'absolute right-0 top-full z-50 mt-2 flex w-60 flex-col gap-1.5 rounded-2xl bg-surface/92 p-2.5 shadow-float backdrop-blur-xl',
+            'absolute right-0 top-full z-50 mt-2 flex w-60 flex-col gap-1.5 rounded-2xl p-2.5 apple-glass-menu',
             isOpen ? 'apple-popover-in' : 'apple-popover-out pointer-events-none',
           )}
         >
-          <div className="flex items-center justify-between gap-2 rounded-xl bg-surface-2/80 p-1">
-            {LANGUAGE_OPTIONS.map((opt) => (
+          <div className="relative grid grid-cols-3 rounded-full bg-surface-2/75 p-1">
+            <span
+              aria-hidden="true"
+              className="lang-pill-thumb pointer-events-none absolute top-1 bottom-1 left-1 rounded-full bg-surface shadow-soft"
+              style={{ width: 'calc((100% - 8px) / 3)', transform: `translateX(${activeLangIndex * 100}%)` }}
+            />
+            {LANGUAGE_OPTIONS.map((option) => (
               <button
-                key={opt.id}
-                type="button"
-                onClick={() => changeLanguage(opt.id)}
-                className={cn(
-                  'h-7 flex-1 rounded-lg text-xs font-medium',
-                  language === opt.id ? 'bg-surface text-ink shadow-soft' : 'text-ink-muted hover:text-ink',
-                )}
+                key={option.id} type="button" onClick={() => changeLanguage(option.id)}
+                className={cn('relative z-10 h-7 rounded-full text-xs font-medium', language === option.id ? 'text-ink' : 'text-ink-muted hover:text-ink')}
               >
-                {opt.id.toUpperCase()}
+                {option.id.toUpperCase()}
               </button>
             ))}
           </div>
 
           <button
             type="button" role="menuitem" onClick={toggleThemeMode}
-            className="flex h-9 items-center justify-between rounded-xl px-3 text-sm text-ink hover:bg-surface-2"
+            className="flex h-9 items-center justify-between rounded-xl px-3 text-sm text-ink hover:bg-surface-2/75"
           >
             <span className="flex items-center gap-2.5">
               {theme === 'dark' ? <Moon size={15} className="text-slate" aria-hidden="true" /> : <Sun size={15} className="text-amber" aria-hidden="true" />}
@@ -112,7 +113,7 @@ export const TopBarActions: FC = () => {
           <button
             type="button" role="menuitem"
             onClick={() => { setIsOpen(false); setFilesOpen(true) }}
-            className="flex h-9 items-center gap-2.5 rounded-xl px-3 text-sm text-ink hover:bg-surface-2"
+            className="flex h-9 items-center gap-2.5 rounded-xl px-3 text-sm text-ink hover:bg-surface-2/75"
           >
             <FolderOpen size={15} className="text-slate" aria-hidden="true" />
             <span>{t('nav.files')}</span>
@@ -121,7 +122,7 @@ export const TopBarActions: FC = () => {
           <button
             type="button" role="menuitem"
             onClick={() => { setIsOpen(false); openPrefsAt('general') }}
-            className="flex h-9 items-center gap-2.5 rounded-xl px-3 text-sm text-ink hover:bg-surface-2"
+            className="flex h-9 items-center gap-2.5 rounded-xl px-3 text-sm text-ink hover:bg-surface-2/75"
           >
             <SlidersHorizontal size={15} className="text-ink-secondary" aria-hidden="true" />
             <span>{t('prefs.title')}</span>

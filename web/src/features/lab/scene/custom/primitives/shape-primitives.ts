@@ -26,10 +26,10 @@ function buildGeometry(shape: ICustomShape): THREE.BufferGeometry {
     return createBeveledCylinder(rTop, rBot, shape.height ?? 1)
   }
   if (shape.kind === 'cone') {
-    return new THREE.ConeGeometry(shape.radius ?? 0.25, shape.height ?? 0.8, 28)
+    return new THREE.ConeGeometry(shape.radius ?? 0.25, shape.height ?? 0.8, 36)
   }
   if (shape.kind === 'torus') {
-    return new THREE.TorusGeometry(shape.radius ?? 0.5, shape.tube ?? 0.08, 18, 48)
+    return new THREE.TorusGeometry(shape.radius ?? 0.5, shape.tube ?? 0.08, 24, 64)
   }
   const [w, h] = shape.size ?? [4, 4]
   return new THREE.PlaneGeometry(w, h)

@@ -31,11 +31,20 @@ export function createTrailBuffer(color = '#4A7EB5'): ITrailBuffer {
   let count = 0
 
   const findStartIndex = (cutoffT: number): number => {
-    let low = 0
-    let high = count - 1
+    let low = 0; let high = count - 1
     while (low < high) {
       const mid = (low + high) >> 1
       if ((timestamps[mid] ?? 0) < cutoffT) low = mid + 1
+      else high = mid
+    }
+    return low
+  }
+
+  const findEndCount = (maxT: number): number => {
+    let low = 0; let high = count
+    while (low < high) {
+      const mid = (low + high) >> 1
+      if ((timestamps[mid] ?? 0) <= maxT + 1e-6) low = mid + 1
       else high = mid
     }
     return low
@@ -67,12 +76,14 @@ export function createTrailBuffer(color = '#4A7EB5'): ITrailBuffer {
         geometry.setDrawRange(0, 0)
         return
       }
+      const end = findEndCount(currentT)
+      if (end <= 0) { geometry.setDrawRange(0, 0); return }
       if (keepFull) {
-        geometry.setDrawRange(0, count)
+        geometry.setDrawRange(0, end)
         return
       }
-      const start = findStartIndex(currentT - Math.max(0.5, windowSeconds))
-      geometry.setDrawRange(start, Math.max(0, count - start))
+      const start = Math.min(end, findStartIndex(currentT - Math.max(0.5, windowSeconds)))
+      geometry.setDrawRange(start, Math.max(0, end - start))
     },
     getLastPoint: () => {
       if (count === 0) return null

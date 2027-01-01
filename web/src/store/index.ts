@@ -11,6 +11,7 @@ export {
   type ISceneMetricSpec,
   type ISceneParamSpec,
   type ISceneTelemetry,
+  type ISceneTimelineState,
   type ISceneToggleSpec,
   type IToastItem,
   type TFileScope,

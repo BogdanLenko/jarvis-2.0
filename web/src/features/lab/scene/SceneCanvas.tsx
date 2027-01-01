@@ -5,11 +5,12 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { MathSymbol } from '@/components/ui'
 import { ModelVerifyButton } from '@/features/lab/bars/ModelVerifyButton'
 import { runBlackburnSelfCheck, type IModelLogicCheck } from '@/features/lab/logic'
-import { buildBlackburnRig, createInitialBlackburnState, evaluateBlackburnRegime, readScenePalette, sampleBlackburn, stepBlackburnRk4, type IBlackburnParams, type IBlackburnRegime } from '@/features/lab/scene/engine'
+import { buildBlackburnRig, createInitialBlackburnState, evaluateBlackburnRegime, readScenePalette, sampleBlackburn, stepBlackburnRk4, type IBlackburnParams, type IBlackburnRegime, type IBlackburnSample } from '@/features/lab/scene/engine'
 import { ScenePlayerBar } from '@/features/lab/scene/ScenePlayerBar'
 import { createStudioStage, type IStudioStage } from '@/features/lab/scene/studio'
+import { createDvrBuffer, createDvrCursor, syncDvrPlayback } from '@/features/lab/scene/timeline'
 import { cn, useT } from '@/lib'
-import { useWorkspaceStore, type ILabTab, type ISceneManifest } from '@/store'
+import { useWorkspaceStore, type ILabTab, type ISceneManifest, type ISceneTelemetry } from '@/store'
 
 export interface ISceneCanvasProps {
   tab: ILabTab; isActive: boolean; manifest: ISceneManifest; canvasRef: React.RefObject<HTMLCanvasElement | null>
@@ -38,6 +39,7 @@ export const SceneCanvas: FC<ISceneCanvasProps> = ({ tab, isActive, manifest, ca
   const [checks, setChecks] = useState<IModelLogicCheck[]>([])
   const [regime, setRegime] = useState<IBlackburnRegime>({ level: 'ok', maxAngleDeg: 0, periodShiftPct: 0, messageKey: 'regime.linear' })
   const stateRef = useRef(createInitialBlackburnState()); const lastSigRef = useRef<string | null>(null); const peakAngleRef = useRef(0)
+  const dvrRef = useRef(createDvrBuffer<{ sample: IBlackburnSample; telemetry: ISceneTelemetry }>())
   const rigRef = useRef<ReturnType<typeof buildBlackburnRig> | null>(null); const stageRef = useRef<IStudioStage | null>(null)
   const isActiveRef = useRef(isActive); const manifestRef = useRef(manifest); manifestRef.current = manifest
   const prevResetRef = useRef(resetTick); const prevClearRef = useRef(clearTrailTick); const prevManifestIdRef = useRef<string | null>(null)
@@ -55,7 +57,7 @@ export const SceneCanvas: FC<ISceneCanvasProps> = ({ tab, isActive, manifest, ca
     if (!isManifestChange && (!isResetBump || !isActiveRef.current)) return
     const p = readParams(); stateRef.current = createInitialBlackburnState(p)
     lastSigRef.current = makeStructuralSig(p, manifest); peakAngleRef.current = Math.max(Math.abs(stateRef.current.theta), Math.abs(stateRef.current.phi))
-    rigRef.current?.clearTrail(); setChecks(runBlackburnSelfCheck(p))
+    rigRef.current?.clearTrail(); dvrRef.current.clear(); setChecks(runBlackburnSelfCheck(p))
   }, [resetTick, manifest.id])
 
   useEffect(() => {
@@ -81,6 +83,7 @@ export const SceneCanvas: FC<ISceneCanvasProps> = ({ tab, isActive, manifest, ca
     const syncSize = (): void => { stage.resize(container.clientWidth, container.clientHeight) }
     syncSizeRef.current = syncSize; const resizeObserver = new ResizeObserver(syncSize); resizeObserver.observe(container)
 
+    const dvr = dvrRef.current; const cursor = createDvrCursor(useWorkspaceStore.getState().sceneTimeline.jumpLiveTick)
     let rafId = 0; let lastTime = performance.now(); let lastTelemetryPush = 0
     const renderLoop = (now: number): void => {
       rafId = requestAnimationFrame(renderLoop)
@@ -88,27 +91,25 @@ export const SceneCanvas: FC<ISceneCanvasProps> = ({ tab, isActive, manifest, ca
       const dt = Math.min(0.04, (now - lastTime) / 1000); lastTime = now
       const store = useWorkspaceStore.getState(); const params = readParams(); const sig = makeStructuralSig(params, manifestRef.current)
       if (lastSigRef.current !== null && lastSigRef.current !== sig) {
-        stateRef.current = createInitialBlackburnState(params); rig.clearTrail(); lastSigRef.current = sig
+        stateRef.current = createInitialBlackburnState(params); rig.clearTrail(); dvr.clear(); cursor.isLive = true; lastSigRef.current = sig
         peakAngleRef.current = Math.max(Math.abs(stateRef.current.theta), Math.abs(stateRef.current.phi)); setChecks(runBlackburnSelfCheck(params))
       }
-      lastSigRef.current ??= sig
-      if (store.scenePlaying) { for (let step = 0; step < 3; step++) stateRef.current = stepBlackburnRk4(stateRef.current, params, dt / 3) }
-      peakAngleRef.current = Math.max(peakAngleRef.current * 0.9995, Math.abs(stateRef.current.theta), Math.abs(stateRef.current.phi))
-      const sample = sampleBlackburn(stateRef.current, params); stage.setGridVisible(store.sceneElements.grid)
+      lastSigRef.current ??= sig; stage.setGridVisible(store.sceneElements.grid)
       rig.applyVisibility(store.sceneElements, store.sceneToggles.showTrajectory ?? true, store.sceneToggles.showVectors ?? true)
-      rig.update(sample, stateRef.current.t, store.keepFullTrail, store.trailSeconds, params.ratio < 1)
-      if (now - lastTelemetryPush > 100) {
-        lastTelemetryPush = now; const nextRegime = evaluateBlackburnRegime(peakAngleRef.current, 0)
-        setRegime((prev) => (prev.level !== nextRegime.level || Math.abs(prev.maxAngleDeg - nextRegime.maxAngleDeg) > 0.2 ? nextRegime : prev))
-        store.setSceneTelemetry({
-          t: stateRef.current.t,
-          metrics: {
-            E: sample.ek + sample.ep, x: sample.x, z: sample.z,
-            vx: sample.vx, vy: sample.vy, vz: sample.vz,
-            maxAngleDeg: nextRegime.maxAngleDeg, ek: sample.ek, ep: sample.ep,
-            lx: sample.lx, lz: sample.lz,
-          },
-        })
+      const rewound = syncDvrPlayback(dvr, cursor, dt, params.speed, store.scenePlaying)
+      if (rewound) { rig.update(rewound.data.sample, rewound.t, store.keepFullTrail, store.trailSeconds, params.ratio < 1, false); if (now - lastTelemetryPush > 45) { lastTelemetryPush = now; store.setSceneTelemetry(rewound.data.telemetry) } }
+      else {
+        if (store.scenePlaying) { for (let step = 0; step < 3; step++) stateRef.current = stepBlackburnRk4(stateRef.current, params, dt / 3) }
+        peakAngleRef.current = Math.max(peakAngleRef.current * 0.9995, Math.abs(stateRef.current.theta), Math.abs(stateRef.current.phi))
+        const sample = sampleBlackburn(stateRef.current, params); const nextRegime = evaluateBlackburnRegime(peakAngleRef.current, 0)
+        const tel: ISceneTelemetry = { t: stateRef.current.t, metrics: { E: sample.ek + sample.ep, x: sample.x, z: sample.z, vx: sample.vx, vy: sample.vy, vz: sample.vz, maxAngleDeg: nextRegime.maxAngleDeg, ek: sample.ek, ep: sample.ep, lx: sample.lx, lz: sample.lz } }
+        dvr.record(stateRef.current.t, { sample, telemetry: tel })
+        rig.update(sample, stateRef.current.t, store.keepFullTrail, store.trailSeconds, params.ratio < 1, true)
+        if (now - lastTelemetryPush > 100) {
+          lastTelemetryPush = now
+          setRegime((prev) => (prev.level !== nextRegime.level || Math.abs(prev.maxAngleDeg - nextRegime.maxAngleDeg) > 0.2 ? nextRegime : prev))
+          store.setSceneTelemetry(tel); const r = dvr.range(); store.setSceneTimeline({ minT: r.minT, maxT: r.maxT, currentT: r.maxT, isLive: true })
+        }
       }
       controls.update(); stage.render()
     }

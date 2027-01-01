@@ -65,6 +65,17 @@
   box-shadow: var(--shadow-float);
 }
 
+.apple-glass-menu {
+  background: color-mix(in srgb, var(--surface) 74%, transparent);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  box-shadow: var(--shadow-float);
+}
+
+.lang-pill-thumb {
+  transition: transform 220ms var(--ease-editorial);
+}
+
 .safe-pt {
   padding-top: max(
     var(--app-safe-top, 0px),
@@ -189,6 +200,8 @@
 @keyframes truncateRevealOut { from { opacity: 1; transform: scale(1.01) translateY(-1px); } to { opacity: 0; transform: scale(0.96) translateY(1px); } }
 @keyframes applePopoverIn { from { opacity: 0; transform: scale(0.86) translateY(-6px); } to { opacity: 1; transform: scale(1) translateY(0); } }
 @keyframes applePopoverOut { from { opacity: 1; transform: scale(1) translateY(0); } to { opacity: 0; transform: scale(0.9) translateY(-4px); } }
+@keyframes timelineUnfoldIn { from { opacity: 0; transform: scaleX(0.45) translateY(6px); } to { opacity: 1; transform: scaleX(1) translateY(0); } }
+@keyframes timelineUnfoldOut { from { opacity: 1; transform: scaleX(1) translateY(0); } to { opacity: 0; transform: scaleX(0.55) translateY(4px); } }
 
 .anim-fade-in { animation: fadeIn 120ms var(--ease-editorial) both; }
 .anim-fade-out { animation: fadeOut 110ms var(--ease-editorial) both; }
@@ -200,6 +213,8 @@
 .anim-panel-right-in { animation: panelRightIn 130ms var(--ease-editorial) both; }
 .apple-popover-in { transform-origin: top right; animation: applePopoverIn 210ms var(--ease-editorial) both; }
 .apple-popover-out { transform-origin: top right; animation: applePopoverOut 140ms var(--ease-editorial) both; }
+.timeline-unfold-in { transform-origin: bottom center; animation: timelineUnfoldIn 210ms var(--ease-editorial) both; }
+.timeline-unfold-out { transform-origin: bottom center; animation: timelineUnfoldOut 160ms var(--ease-editorial) both; }
 .play-btn-press:active { transform: scale(0.96); }
 .sidebar-drawer {
   transition:
@@ -233,12 +248,14 @@
   .collapse-body,
   .flip-card,
   .sidebar-drawer,
+  .lang-pill-thumb,
   .editorial-range::-webkit-slider-thumb {
     transition: none;
   }
   .anim-fade-in, .anim-fade-out, .anim-modal-in, .anim-modal-out,
   .anim-pop-in, .anim-view-in, .anim-panel-in, .anim-panel-right-in,
   .apple-popover-in, .apple-popover-out,
+  .timeline-unfold-in, .timeline-unfold-out,
   .truncate-reveal-enter, .truncate-reveal-exit {
     animation: none;
   }

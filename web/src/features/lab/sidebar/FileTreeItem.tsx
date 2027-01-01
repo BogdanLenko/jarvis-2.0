@@ -85,7 +85,7 @@ export const FileTreeItem: FC<IFileTreeItemProps> = (props) => {
           'group flex h-8 w-full items-center gap-1 rounded-lg pr-1 text-sm transition-colors',
           !isRenaming && 'cursor-pointer',
           isDragOver && 'bg-slate-soft ring-1 ring-slate',
-          !isDragOver && isActive && 'bg-slate-soft text-slate font-medium',
+          !isDragOver && isActive && 'bg-surface-2/75 text-ink font-medium',
           !isDragOver && !isActive && 'text-ink-secondary hover:bg-surface-2 hover:text-ink',
           isCut && 'opacity-50',
         )}
@@ -122,7 +122,7 @@ export const FileTreeItem: FC<IFileTreeItemProps> = (props) => {
         {!isRenaming && (
           <button
             type="button" onClick={openMenuAtButton} aria-label={`Действия для ${node.name}`}
-            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-ink-muted opacity-0 transition-opacity hover:bg-surface hover:text-ink group-hover:opacity-100 focus:opacity-100"
+            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-ink-muted opacity-0 hover:bg-surface-2 hover:text-ink group-hover:opacity-100 focus:opacity-100"
           >
             <MoreHorizontal size={14} aria-hidden="true" />
           </button>

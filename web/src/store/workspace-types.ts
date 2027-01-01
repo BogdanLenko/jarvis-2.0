@@ -109,3 +109,12 @@ export interface ISceneTelemetry {
   t: number
   metrics: Record<string, number>
 }
+
+export interface ISceneTimelineState {
+  minT: number
+  maxT: number
+  currentT: number
+  isLive: boolean
+  scrubTargetT: number | null
+  jumpLiveTick: number
+}

@@ -74,16 +74,14 @@ export function createStudioStage(canvas: HTMLCanvasElement, camera: THREE.Persp
   scene.fog = new THREE.Fog(palette.bgEdge, 12, 30)
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true })
-  const getDpr = (): number => (isHeadless ? 1 : Math.min(window.devicePixelRatio || 1, 2))
-  const initDpr = getDpr()
-  renderer.setPixelRatio(initDpr); renderer.setSize(safeW, safeH, false)
-  renderer.outputColorSpace = THREE.SRGBColorSpace
-  renderer.toneMapping = THREE.ACESFilmicToneMapping
-  renderer.toneMappingExposure = dark ? 1.02 : 1.04
+  const getRenderScale = (w: number, h: number): number => (isHeadless ? 1 : (window.devicePixelRatio || 1) >= 1.5 ? Math.min(window.devicePixelRatio || 1, 2) : w * h <= 2_200_000 ? 2 : 1.5)
+  let curDpr = getRenderScale(safeW, safeH); let curW = safeW; let curH = safeH
+  renderer.setPixelRatio(curDpr); renderer.setSize(safeW, safeH, false); renderer.outputColorSpace = THREE.SRGBColorSpace
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = dark ? 1.02 : 1.04
 
   const pmrem = new THREE.PMREMGenerator(renderer)
   const roomEnv = new RoomEnvironment()
-  const envTarget = pmrem.fromScene(roomEnv, 0.04)
+  const envTarget = pmrem.fromScene(roomEnv, 0.055)
   roomEnv.dispose(); pmrem.dispose()
   scene.environment = envTarget.texture
   scene.environmentIntensity = dark ? 0.56 : 0.72
@@ -98,14 +96,15 @@ export function createStudioStage(canvas: HTMLCanvasElement, camera: THREE.Persp
   const grid = buildStudioGrid(palette.gridMajor, palette.gridMinor, dark)
   scene.add(grid.mesh)
 
-  const rt = isHeadless ? null : new THREE.WebGLRenderTarget(Math.round(safeW * initDpr), Math.round(safeH * initDpr), { type: THREE.HalfFloatType, samples: 4 })
+  const rt = isHeadless ? null : new THREE.WebGLRenderTarget(Math.round(safeW * curDpr), Math.round(safeH * curDpr), { type: THREE.HalfFloatType, samples: 4 })
   const composer = rt ? new EffectComposer(renderer, rt) : null
-  const bloomPass = composer ? new UnrealBloomPass(new THREE.Vector2(Math.round(safeW * initDpr), Math.round(safeH * initDpr)), 0.14, 0.30, 1.08) : null
+  const bloomPass = composer ? new UnrealBloomPass(new THREE.Vector2(Math.round(safeW * curDpr), Math.round(safeH * curDpr)), 0.11, 0.32, 1.24) : null
   const smaaPass = composer ? new SMAAPass() : null
   if (composer && bloomPass && smaaPass) {
-    bloomPass.enabled = dark; composer.setPixelRatio(initDpr); composer.setSize(safeW, safeH)
-    composer.addPass(new RenderPass(scene, camera)); composer.addPass(bloomPass); composer.addPass(smaaPass); composer.addPass(new OutputPass())
+    bloomPass.enabled = dark; composer.setPixelRatio(curDpr); composer.setSize(safeW, safeH)
+    composer.addPass(new RenderPass(scene, camera)); composer.addPass(bloomPass); composer.addPass(new OutputPass()); composer.addPass(smaaPass)
   }
+  const renderNow = (): void => { if (composer) composer.render(); else renderer.render(scene, camera) }
 
   const updateGridTheme = (isDark: boolean, next: ReturnType<typeof readStudioPalette>): void => {
     grid.mat.uniforms.uMajor!.value.set(next.gridMajor); grid.mat.uniforms.uMinor!.value.set(next.gridMinor)
@@ -132,13 +131,16 @@ export function createStudioStage(canvas: HTMLCanvasElement, camera: THREE.Persp
     },
     resize: (nextW, nextH) => {
       if (nextW < 2 || nextH < 2) return
-      const nextDpr = getDpr()
+      const nextDpr = getRenderScale(nextW, nextH)
+      if (nextW === curW && nextH === curH && nextDpr === curDpr) return
+      curW = nextW; curH = nextH; curDpr = nextDpr
       camera.aspect = nextW / nextH; camera.updateProjectionMatrix()
       renderer.setPixelRatio(nextDpr); renderer.setSize(nextW, nextH, false)
       composer?.setPixelRatio(nextDpr); composer?.setSize(nextW, nextH)
       bloomPass?.resolution.set(Math.round(nextW * nextDpr), Math.round(nextH * nextDpr))
+      renderNow()
     },
-    render: () => { if (composer) composer.render(); else renderer.render(scene, camera) },
+    render: renderNow,
     dispose: () => {
       grid.mesh.geometry.dispose(); grid.mat.dispose()
       bgTexture.dispose()

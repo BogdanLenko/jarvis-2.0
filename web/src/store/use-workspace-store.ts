@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import type { IModelLogicDoc } from '@/features/lab/logic/model-logic-types'
 import {
   DEFAULT_SCENE_ELEMENTS,
-  type IBoardMetaItem, type ILabTab, type ISceneManifest, type ISceneTelemetry, type IToastItem,
+  type IBoardMetaItem, type ILabTab, type ISceneManifest, type ISceneTelemetry, type ISceneTimelineState, type IToastItem,
   type TLanguageCode, type TPrefsSection, type TSceneElementId, type TSyncTopic, type TAuthMode, type TThemeMode, type TWorkspaceTab,
 } from '@/store/workspace-types'
 
@@ -14,7 +14,7 @@ interface IWorkspaceState {
   sceneManifest: ISceneManifest | null; sceneParams: Record<string, number>; sceneToggles: Record<string, boolean>
   sceneElements: Record<TSceneElementId, boolean>; keepFullTrail: boolean; trailSeconds: number
   clearTrailTick: number; sceneLogic: IModelLogicDoc | null; scenePlaying: boolean; sceneResetTick: number
-  sceneTelemetry: ISceneTelemetry; plotParams: Record<string, number>; plotSpecTitle: string; plotParamSpecs: ISceneManifest['params']
+  sceneTelemetry: ISceneTelemetry; sceneTimeline: ISceneTimelineState; plotParams: Record<string, number>; plotSpecTitle: string; plotParamSpecs: ISceneManifest['params']
   boards: IBoardMetaItem[]; activeBoardId: string | null; pendingStudyDeck: string | null
   activeStudyDeck: string | null; isLiveConnected: boolean; syncRev: Record<TSyncTopic, number>
   authMode: TAuthMode; sceneRuntimeError: string | null
@@ -32,6 +32,7 @@ interface IWorkspaceState {
   triggerClearTrail: () => void; setSceneLogic: (doc: IModelLogicDoc | null) => void
   setScenePlaying: (isPlaying: boolean) => void; triggerSceneReset: () => void
   setSceneTelemetry: (telemetry: ISceneTelemetry) => void
+  setSceneTimeline: (patch: Partial<ISceneTimelineState>) => void; seekSceneTimeline: (targetT: number) => void; jumpSceneLive: () => void
   setPlotContext: (title: string, params: ISceneManifest['params']) => void; setPlotParam: (id: string, value: number) => void
   setBoardsState: (boards: IBoardMetaItem[], activeBoardId: string | null) => void
   setActiveBoardId: (id: string | null) => void; openStudyDeck: (deckName: string | null) => void
@@ -47,6 +48,8 @@ function readInitialLang(): TLanguageCode {
   return raw === 'de' || raw === 'ru' ? raw : 'en'
 }
 
+const DEFAULT_TIMELINE: ISceneTimelineState = { minT: 0, maxT: 0, currentT: 0, isLive: true, scrubTargetT: null, jumpLiveTick: 0 }
+
 const savedTheme: TThemeMode = (typeof window !== 'undefined' && window.localStorage.getItem('ws-theme') === 'dark') ? 'dark' : 'light'
 
 export const useWorkspaceStore = create<IWorkspaceState>((set) => ({
@@ -57,7 +60,7 @@ export const useWorkspaceStore = create<IWorkspaceState>((set) => ({
   sceneManifest: null, sceneParams: {}, sceneToggles: {},
   sceneElements: { ...DEFAULT_SCENE_ELEMENTS }, keepFullTrail: true, trailSeconds: 12,
   clearTrailTick: 0, sceneLogic: null, scenePlaying: true, sceneResetTick: 0,
-  sceneTelemetry: { t: 0, metrics: {} },
+  sceneTelemetry: { t: 0, metrics: {} }, sceneTimeline: { ...DEFAULT_TIMELINE },
   plotParams: {}, plotSpecTitle: '', plotParamSpecs: [],
   boards: [], activeBoardId: null, pendingStudyDeck: null,
   activeStudyDeck: null, isLiveConnected: false,
@@ -100,12 +103,12 @@ export const useWorkspaceStore = create<IWorkspaceState>((set) => ({
   }),
   dismissToast: (id) => set((state) => ({ toasts: state.toasts.filter((item) => item.id !== id) })),
   setSceneContext: (manifest, saved = {}) => set(() => {
-    if (!manifest) return { sceneManifest: null, sceneParams: {}, sceneToggles: {}, sceneTelemetry: { t: 0, metrics: {} } }
+    if (!manifest) return { sceneManifest: null, sceneParams: {}, sceneToggles: {}, sceneTelemetry: { t: 0, metrics: {} }, sceneTimeline: { ...DEFAULT_TIMELINE } }
     const sceneParams: Record<string, number> = {}
     for (const param of manifest.params) sceneParams[param.id] = typeof saved[param.id] === 'number' ? Number(saved[param.id]) : param.value
     const sceneToggles: Record<string, boolean> = {}
     for (const toggle of manifest.toggles) sceneToggles[toggle.id] = typeof saved[toggle.id] === 'boolean' ? Boolean(saved[toggle.id]) : toggle.value
-    return { sceneManifest: manifest, sceneParams, sceneToggles, sceneTelemetry: { t: 0, metrics: {} } }
+    return { sceneManifest: manifest, sceneParams, sceneToggles, sceneTelemetry: { t: 0, metrics: {} }, sceneTimeline: { ...DEFAULT_TIMELINE } }
   }),
   setSceneParam: (id, value) => set((state) => ({ sceneParams: { ...state.sceneParams, [id]: value } })),
   setSceneToggle: (id, value) => set((state) => ({ sceneToggles: { ...state.sceneToggles, [id]: value } })),
@@ -115,8 +118,11 @@ export const useWorkspaceStore = create<IWorkspaceState>((set) => ({
   triggerClearTrail: () => set((state) => ({ clearTrailTick: state.clearTrailTick + 1 })),
   setSceneLogic: (sceneLogic) => set({ sceneLogic }),
   setScenePlaying: (scenePlaying) => set({ scenePlaying }),
-  triggerSceneReset: () => set((state) => ({ sceneResetTick: state.sceneResetTick + 1 })),
+  triggerSceneReset: () => set((state) => ({ sceneResetTick: state.sceneResetTick + 1, sceneTimeline: { ...DEFAULT_TIMELINE } })),
   setSceneTelemetry: (sceneTelemetry) => set({ sceneTelemetry }),
+  setSceneTimeline: (patch) => set((state) => ({ sceneTimeline: { ...state.sceneTimeline, ...patch } })),
+  seekSceneTimeline: (targetT) => set((state) => ({ sceneTimeline: { ...state.sceneTimeline, currentT: targetT, scrubTargetT: targetT, isLive: false } })),
+  jumpSceneLive: () => set((state) => ({ sceneTimeline: { ...state.sceneTimeline, currentT: state.sceneTimeline.maxT, scrubTargetT: null, isLive: true, jumpLiveTick: state.sceneTimeline.jumpLiveTick + 1 } })),
   setPlotContext: (plotSpecTitle, plotParamSpecs) => set(() => {
     const plotParams: Record<string, number> = {}
     for (const param of plotParamSpecs) plotParams[param.id] = param.value

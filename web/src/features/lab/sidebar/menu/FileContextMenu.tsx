@@ -59,12 +59,12 @@ export const FileContextMenu: FC<IFileContextMenuProps> = ({
       ref={ref}
       role="menu"
       style={{ left: Math.max(8, left), top: Math.max(8, top) }}
-      className="anim-pop-in fixed z-50 flex w-48 flex-col rounded-xl bg-surface/92 p-1.5 shadow-float backdrop-blur-xl"
+      className="anim-pop-in fixed z-50 flex w-48 flex-col rounded-2xl p-1.5 apple-glass-menu"
     >
       <button
         type="button" role="menuitem"
         onClick={() => { onCopy(menu.node); onClose() }}
-        className="flex h-8 items-center gap-2 rounded-lg px-3 text-left text-sm text-ink hover:bg-surface-2"
+        className="flex h-8 items-center gap-2 rounded-lg px-3 text-left text-sm text-ink hover:bg-surface-2/75"
       >
         <Copy size={14} className="text-ink-muted" aria-hidden="true" />
         <span>{t('lab.copy')}</span>
@@ -72,7 +72,7 @@ export const FileContextMenu: FC<IFileContextMenuProps> = ({
       <button
         type="button" role="menuitem"
         onClick={() => { onCut(menu.node); onClose() }}
-        className="flex h-8 items-center gap-2 rounded-lg px-3 text-left text-sm text-ink hover:bg-surface-2"
+        className="flex h-8 items-center gap-2 rounded-lg px-3 text-left text-sm text-ink hover:bg-surface-2/75"
       >
         <Scissors size={14} className="text-ink-muted" aria-hidden="true" />
         <span>{t('lab.cut')}</span>
@@ -90,7 +90,7 @@ export const FileContextMenu: FC<IFileContextMenuProps> = ({
       <button
         type="button" role="menuitem"
         onClick={() => { onRename(menu.node); onClose() }}
-        className="flex h-8 items-center gap-2 rounded-lg px-3 text-left text-sm text-ink hover:bg-surface-2"
+        className="flex h-8 items-center gap-2 rounded-lg px-3 text-left text-sm text-ink hover:bg-surface-2/75"
       >
         <Pencil size={14} className="text-ink-muted" aria-hidden="true" />
         <span>{t('lab.rename')}</span>

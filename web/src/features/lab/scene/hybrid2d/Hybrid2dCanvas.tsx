@@ -9,8 +9,9 @@ import {
   type IHybrid2dWorkerMeta, type IView2d, type TForceKind, type THybrid2dWorkerOutput,
 } from '@/features/lab/scene/hybrid2d/renderer'
 import { ScenePlayerBar } from '@/features/lab/scene/ScenePlayerBar'
+import { createDvrBuffer, createDvrCursor, syncDvrPlayback } from '@/features/lab/scene/timeline'
 import { useT } from '@/lib'
-import { useWorkspaceStore, type ILabTab, type ISceneManifest } from '@/store'
+import { useWorkspaceStore, type ILabTab, type ISceneManifest, type ISceneTelemetry } from '@/store'
 
 export interface IHybrid2dCanvasProps {
   tab: ILabTab; isActive: boolean; manifest: ISceneManifest; compiledJs: string
@@ -51,6 +52,7 @@ export const Hybrid2dCanvas: FC<IHybrid2dCanvasProps> = ({
     )
   }
   const prevResetRef = useRef(resetTick); const prevClearRef = useRef(clearTrailTick); const syncSizeRef = useRef<(() => void) | null>(null)
+  const dvrRef = useRef(createDvrBuffer<{ obs: IHybrid2dObservation; telemetry: ISceneTelemetry; trails: Map<string, Array<[number, number]>> }>(500, 0.05))
   const histRef = useRef<IHybrid2dHistoryPoint[]>([])
 
   useLayoutEffect(() => { isActiveRef.current = isActive }, [isActive])
@@ -60,52 +62,52 @@ export const Hybrid2dCanvas: FC<IHybrid2dCanvasProps> = ({
     useWorkspaceStore.getState().setSceneRuntimeError(runtimeError)
     return () => { useWorkspaceStore.getState().setSceneRuntimeError(null) }
   }, [isActive, runtimeError])
-  useEffect(() => {
-    const bumped = clearTrailTick !== prevClearRef.current; prevClearRef.current = clearTrailTick
-    if (bumped && isActiveRef.current) trailsRef.current.clear()
-  }, [clearTrailTick])
-  useEffect(() => {
-    const bumped = resetTick !== prevResetRef.current; prevResetRef.current = resetTick
-    if (!bumped || !isActiveRef.current) return
-    trailsRef.current.clear(); histRef.current = []; setHistory([])
-    workerRef.current?.postMessage({ type: 'reset', params: readParams() })
-  }, [resetTick])
+  useEffect(() => { const bumped = clearTrailTick !== prevClearRef.current; prevClearRef.current = clearTrailTick; if (bumped && isActiveRef.current) trailsRef.current.clear() }, [clearTrailTick])
+  useEffect(() => { const bumped = resetTick !== prevResetRef.current; prevResetRef.current = resetTick; if (!bumped || !isActiveRef.current) return; trailsRef.current.clear(); dvrRef.current.clear(); histRef.current = []; setHistory([]); workerRef.current?.postMessage({ type: 'reset', params: readParams() }) }, [resetTick])
 
   useEffect(() => {
     const container = containerRef.current; const canvas = canvasRef.current
     if (!container || !canvas || !compiledJs) return
     const ctx = canvas.getContext('2d'); if (!ctx) return
-    let width = 1; let height = 1
+    let width = 1; let height = 1; let lastObs: IHybrid2dObservation | null = null; let lastTrails = trailsRef.current
+    const drawObs = (obs: IHybrid2dObservation, trails: Map<string, Array<[number, number]>>): void => {
+      const st = useWorkspaceStore.getState(); const view = viewOverrideRef.current ?? computeAutoView2d(obs, width, height)
+      lastViewRef.current = view
+      drawHybrid2dFrame(ctx, width, height, view, obs, { showGrid: st.sceneElements.grid, showTrail: st.sceneToggles.showTrajectory ?? true, showVectors: st.sceneToggles.showVectors ?? true, visibleForces: forcesRef.current, trails })
+    }
     const syncSize = (): void => {
       const w = container.clientWidth; const h = container.clientHeight; if (w < 2 || h < 2) return
-      const dpr = Math.min(window.devicePixelRatio || 1, 2)
-      width = w; height = h; canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr)
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      const dpr = Math.min(window.devicePixelRatio || 1, 2); width = w; height = h; canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr)
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); if (lastObs) drawObs(lastObs, lastTrails)
     }
     syncSizeRef.current = syncSize; syncSize()
     const resizeObserver = new ResizeObserver(syncSize); resizeObserver.observe(container)
 
     const { worker, dispose } = createHybrid2dWorker(compiledJs)
     workerRef.current = worker; setRuntimeError(null)
+    const dvr = dvrRef.current; dvr.clear(); const cursor = createDvrCursor(useWorkspaceStore.getState().sceneTimeline.jumpLiveTick)
     let isReady = false; let isStepping = false; let meta: IHybrid2dWorkerMeta = {}
-    let lastObs: IHybrid2dObservation | null = null; let lastSig = ''; let simT = 0; let lastPush = 0; let lastTime = performance.now(); let rafId = 0
+    let lastSig = ''; let simT = 0; let lastPush = 0; let lastTime = performance.now(); let rafId = 0
     const paramSig = (p: Record<string, number>) => (meta.structuralParams ?? Object.keys(p).filter((k) => k !== 'speed').sort()).map((k) => `${k}:${(p[k] ?? 0).toFixed(4)}`).join('|')
+    const cloneTrails = (): Map<string, Array<[number, number]>> => { const m = new Map<string, Array<[number, number]>>(); for (const [k, v] of trailsRef.current) m.set(k, v.slice()); return m }
 
     worker.onmessage = (event: MessageEvent<THybrid2dWorkerOutput>) => {
       const msg = event.data
       if (msg.type === 'ready') { meta = msg.meta; isReady = true; const p = readParams(); lastSig = paramSig(p); worker.postMessage({ type: 'init', params: p }) }
       else if (msg.type === 'frame') {
-        isStepping = false; lastObs = msg.obs; simT = msg.simT
+        isStepping = false; lastObs = msg.obs; lastTrails = trailsRef.current; simT = msg.simT
         for (const b of msg.obs.bodies) { if (!b.trail) continue; const arr = trailsRef.current.get(b.id) ?? []; arr.push([b.x, b.y]); if (arr.length > MAX_TRAIL) arr.shift(); trailsRef.current.set(b.id, arr) }
+        const tel: ISceneTelemetry = { t: simT, metrics: extractFiniteMetrics(msg.obs.metrics) }
+        dvr.record(simT, { obs: msg.obs, telemetry: tel, trails: cloneTrails() })
         const now = performance.now()
-        if (isActiveRef.current && now - lastPush > 120) {
+        if (isActiveRef.current && cursor.isLive && now - lastPush > 120) {
           lastPush = now; if (msg.obs.regime) setRegime(msg.obs.regime); if (msg.obs.phases) setPhases(msg.obs.phases)
           const b0 = msg.obs.bodies.find((b) => !b.fixed) ?? msg.obs.bodies[0]
           const speed = Math.hypot(b0?.vx ?? 0, b0?.vy ?? 0); const tension = Math.max(0, ...(msg.obs.constraints ?? []).map((c) => c.tension ?? 0))
-          const cleanMetrics = extractFiniteMetrics(msg.obs.metrics)
-          const ek = cleanMetrics.ek ?? cleanMetrics.E_k ?? 0; const ep = cleanMetrics.ep ?? cleanMetrics.E_p ?? 0
+          const ek = tel.metrics.ek ?? tel.metrics.E_k ?? 0; const ep = tel.metrics.ep ?? tel.metrics.E_p ?? 0
           histRef.current = [...histRef.current.slice(-(MAX_HIST - 1)), { t: simT, speed, tension, ek, ep }]; setHistory(histRef.current)
-          useWorkspaceStore.getState().setSceneTelemetry({ t: simT, metrics: cleanMetrics })
+          const st = useWorkspaceStore.getState(); const r = dvr.range()
+          st.setSceneTelemetry(tel); st.setSceneTimeline({ minT: r.minT, maxT: r.maxT, currentT: r.maxT, isLive: true })
         }
       } else if (msg.type === 'error') { isStepping = false; setRuntimeError(msg.message) }
     }
@@ -115,17 +117,11 @@ export const Hybrid2dCanvas: FC<IHybrid2dCanvasProps> = ({
       rafId = requestAnimationFrame(loop)
       if (!isActiveRef.current) { lastTime = now; return }
       const dt = Math.min(0.04, (now - lastTime) / 1000); lastTime = now
-      const store = useWorkspaceStore.getState(); const params = readParams()
-      if (isReady && !isStepping) {
-        const sig = paramSig(params)
-        if (sig !== lastSig) { lastSig = sig; trailsRef.current.clear(); histRef.current = []; setHistory([]); isStepping = true; worker.postMessage({ type: 'reset', params }) }
-        else { isStepping = true; worker.postMessage({ type: 'step', params, dt: dt * Math.max(0.1, params.speed ?? 1), playing: store.scenePlaying }) }
-      }
-      if (lastObs) {
-        const view = viewOverrideRef.current ?? computeAutoView2d(lastObs, width, height)
-        lastViewRef.current = view
-        drawHybrid2dFrame(ctx, width, height, view, lastObs, { showGrid: store.sceneElements.grid, showTrail: store.sceneToggles.showTrajectory ?? true, showVectors: store.sceneToggles.showVectors ?? true, visibleForces: forcesRef.current, trails: trailsRef.current })
-      }
+      const store = useWorkspaceStore.getState(); const params = readParams(); const sig = paramSig(params)
+      if (isReady && !isStepping && sig !== lastSig) { lastSig = sig; trailsRef.current.clear(); dvr.clear(); cursor.isLive = true; histRef.current = []; setHistory([]); isStepping = true; worker.postMessage({ type: 'reset', params }) }
+      const rewound = syncDvrPlayback(dvr, cursor, dt, params.speed ?? 1, store.scenePlaying)
+      if (rewound) { lastObs = rewound.data.obs; lastTrails = rewound.data.trails; drawObs(rewound.data.obs, rewound.data.trails); if (now - lastPush > 45) { lastPush = now; store.setSceneTelemetry(rewound.data.telemetry) } }
+      else { if (isReady && !isStepping) { isStepping = true; worker.postMessage({ type: 'step', params, dt: dt * Math.max(0.1, params.speed ?? 1), playing: store.scenePlaying }) }; if (lastObs) { lastTrails = trailsRef.current; drawObs(lastObs, trailsRef.current) } }
     }
     rafId = requestAnimationFrame(loop)
     return () => { cancelAnimationFrame(rafId); resizeObserver.disconnect(); syncSizeRef.current = null; dispose(); workerRef.current = null }

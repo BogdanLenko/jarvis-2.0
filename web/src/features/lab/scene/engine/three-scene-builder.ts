@@ -17,7 +17,7 @@ export function readScenePalette(isDark?: boolean): IScenePalette {
 
 export interface IBlackburnRig {
   group: THREE.Group
-  update: (sample: IBlackburnSample, t: number, keepFullTrail: boolean, trailSeconds: number, isSwapped: boolean) => void
+  update: (sample: IBlackburnSample, t: number, keepFullTrail: boolean, trailSeconds: number, isSwapped: boolean, recordTrail?: boolean) => void
   applyVisibility: (elements: Record<TSceneElementId, boolean>, showTrailToggle: boolean, showVectorsToggle: boolean) => void
   getLastTrailPoint: () => [number, number, number] | null
   clearTrail: () => void
@@ -45,10 +45,10 @@ export function buildBlackburnRig(palette: IScenePalette): IBlackburnRig {
   stringsGroup.add(new THREE.Line(leftStringGeo, lineMat), new THREE.Line(rightStringGeo, lineMat), new THREE.Line(dropStringGeo, lineMat))
 
   const knotMat = new THREE.MeshStandardMaterial({ color: palette.frame, roughness: 0.38, metalness: 0.6 })
-  const knotGeo = new THREE.SphereGeometry(0.052, 20, 16)
+  const knotGeo = new THREE.SphereGeometry(0.052, 28, 20)
   const knot = new THREE.Mesh(knotGeo, knotMat)
   const bobMat = new THREE.MeshStandardMaterial({ color: palette.bob, roughness: 0.38, metalness: 0.45, envMapIntensity: 0.95 })
-  const bobGeo = new THREE.SphereGeometry(0.17, 36, 28)
+  const bobGeo = new THREE.SphereGeometry(0.17, 64, 48)
   const bob = new THREE.Mesh(bobGeo, bobMat)
 
   const shadowGeo = new THREE.CircleGeometry(0.17, 28)
@@ -73,7 +73,7 @@ export function buildBlackburnRig(palette: IScenePalette): IBlackburnRig {
 
   return {
     group,
-    update: (sample, t, keepFullTrail, trailSeconds, isSwapped) => {
+    update: (sample, t, keepFullTrail, trailSeconds, isSwapped, recordTrail = true) => {
       frameGroup.rotation.y = isSwapped ? Math.PI / 2 : 0
       knot.position.set(sample.knotX, sample.knotY, sample.knotZ)
       bob.position.set(sample.x, sample.y, sample.z)
@@ -86,7 +86,7 @@ export function buildBlackburnRig(palette: IScenePalette): IBlackburnRig {
       setPt(dropStringGeo, 0, sample.knotX, sample.knotY, sample.knotZ)
       setPt(dropStringGeo, 1, sample.x, sample.y, sample.z)
 
-      trailBuffer.push(sample.x, sample.y, sample.z, t)
+      if (recordTrail) trailBuffer.push(sample.x, sample.y, sample.z, t)
       trailBuffer.applyWindow(t, keepFullTrail, trailSeconds)
 
       const vLen = Math.hypot(sample.vx, sample.vy, sample.vz)
