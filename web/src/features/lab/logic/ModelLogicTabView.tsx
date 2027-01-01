@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FC } from 'react'
-import { AlertTriangle, RefreshCw, Send, ShieldCheck } from 'lucide-react'
-import { Badge, Button } from '@/components/ui'
+import { AlertTriangle, RefreshCw, Send } from 'lucide-react'
+import { Badge } from '@/components/ui'
 import { buildBlackburnLogicDoc, runBlackburnSelfCheck } from '@/features/lab/logic/blackburn'
 import { LogicCommentBox, LogicStepCard } from '@/features/lab/logic/blocks'
 import { LogicChecksPanel } from '@/features/lab/logic/LogicChecksPanel'
@@ -104,18 +104,8 @@ export const ModelLogicTabView: FC<{ tab: ILabTab }> = ({ tab }) => {
   const hasWarn = doc.checks.some((c) => (c.severity ?? (c.passed ? 'pass' : 'fail')) === 'warn') || (meta?.warnings?.length ?? 0) > 0
 
   return (
-    <div className="flex h-full flex-col overflow-hidden bg-bg">
-      <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-hairline bg-surface px-3 py-2 sm:gap-3 sm:px-6 sm:py-3">
-        <div className="min-w-0 flex items-center gap-3">
-          <ShieldCheck size={20} className={cn(hasFail ? 'text-coral' : hasWarn ? 'text-amber' : 'text-sage')} aria-hidden="true" />
-          <div className="min-w-0"><h2 className="truncate text-base font-semibold text-ink">{doc.title}</h2><div className="truncate tabular-mono text-xs text-ink-muted">{meta ? meta.source : tab.path}</div></div>
-        </div>
-        <div className="flex items-center gap-2">
-          {targetKind === 'scene' && <Button size="sm" variant="ghost" onClick={onRunCheck}><RefreshCw size={14} aria-hidden="true" /><span>{t('logic.recheck')}</span></Button>}
-          <Button size="sm" variant="primary" disabled={commentList.length === 0 || isSending || !tab.project} onClick={onSendReview}><Send size={14} aria-hidden="true" /><span>{isSending ? t('logic.sending') : t('logic.sendReview')}{commentList.length > 0 && !isSending ? ` (${commentList.length})` : ''}</span></Button>
-        </div>
-      </header>
-      <div className="smooth-scroll flex-1 overflow-x-hidden overflow-y-auto p-3 sm:p-6">
+    <div className="relative flex h-full flex-col overflow-hidden bg-bg">
+      <div className="smooth-scroll flex-1 overflow-x-hidden overflow-y-auto p-3 pb-16 sm:p-6 sm:pb-20">
         <div className="mx-auto flex w-full max-w-4xl min-w-0 flex-col gap-3 sm:gap-4">
           <section className={cn('flex min-w-0 flex-col gap-3 overflow-hidden rounded-2xl border bg-surface p-4 shadow-soft sm:p-5', (comments.summary ?? '').trim() ? 'border-plum/40' : 'border-hairline')}>
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -136,6 +126,22 @@ export const ModelLogicTabView: FC<{ tab: ILabTab }> = ({ tab }) => {
           <div className="pt-1 text-sm font-semibold text-ink">{t('logic.steps')}</div>
           {doc.steps.map((step) => <LogicStepCard key={step.id} step={step} comment={comments[`step-${step.id}`] ?? ''} onCommentChange={onCommentChange} />)}
         </div>
+      </div>
+      <div className="absolute bottom-3 right-3 z-20 flex items-center gap-1 rounded-full bg-surface/88 p-1 shadow-float backdrop-blur-md sm:bottom-5 sm:right-5">
+        {targetKind === 'scene' && (
+          <button
+            type="button" onClick={() => void onRunCheck()} title={t('logic.recheck')}
+            className="inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium text-ink-secondary hover:bg-surface-2 hover:text-ink"
+          >
+            <RefreshCw size={13} aria-hidden="true" /><span>{t('logic.recheck')}</span>
+          </button>
+        )}
+        <button
+          type="button" disabled={commentList.length === 0 || isSending || !tab.project} onClick={() => void onSendReview()} title={t('logic.sendReview')}
+          className="inline-flex h-8 items-center gap-1.5 rounded-full bg-slate px-3 text-xs font-medium text-white hover:opacity-95 disabled:opacity-40"
+        >
+          <Send size={13} aria-hidden="true" /><span>{isSending ? t('logic.sending') : t('logic.sendReview')}{commentList.length > 0 && !isSending ? ` (${commentList.length})` : ''}</span>
+        </button>
       </div>
     </div>
   )
