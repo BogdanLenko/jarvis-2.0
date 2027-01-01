@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import {
-  checkStaticSandboxPolicy, checkTelemetryContract, estimateCharPeriod, extractFormulaFnNames,
+  checkParamAdapter, checkStaticSandboxPolicy, checkTelemetryContract, estimateCharPeriod, extractFormulaFnNames,
   instrumentExportedFunctions, measureIntegratorOrder,
   relativeFloat32TrailTolerance, runAdaptiveEnergyAndPotentialChecks, type IManifestMetricRef,
 } from './checks'
@@ -24,7 +24,7 @@ interface IModelMeta {
   forcingParams?: string[]; symmetries?: string[]; units?: Record<string, string>; dimensionalRelations?: string[]
   disclaimer?: string; assumptions?: string[]; constants?: string[]
 }
-interface IModelModule { meta?: IModelMeta; init?: (p: Record<string, number>) => unknown; step?: (s: unknown, p: Record<string, number>, dt: number) => unknown; smoothStep?: (s: unknown, p: Record<string, number>, dt: number) => unknown; observe?: (s: unknown, p: Record<string, number>) => IObs; formulas?: IFormulaSpec[]; invariants?: IInvariantSpec[]; [key: string]: unknown }
+interface IModelModule { meta?: IModelMeta; init?: (p: Record<string, number>) => unknown; step?: (s: unknown, p: Record<string, number>, dt: number) => unknown; smoothStep?: (s: unknown, p: Record<string, number>, dt: number) => unknown; observe?: (s: unknown, p: Record<string, number>) => IObs; onParamChange?: (s: unknown, prev: Record<string, number>, next: Record<string, number>) => unknown; adaptParams?: (s: unknown, prev: Record<string, number>, next: Record<string, number>) => unknown; formulas?: IFormulaSpec[]; invariants?: IInvariantSpec[]; [key: string]: unknown }
 
 function sha256Hex(text: string): string { const h = new Bun.CryptoHasher('sha256'); h.update(text); return h.digest('hex') }
 function failReport(sha256: string, sourcePath: string, error: string, checks: IVerifiedCheck[], domain?: string): IVerificationReport {
@@ -106,6 +106,7 @@ async function runVerification(physicsPath: string, manifestPath: string): Promi
   if (hasLinkCheck) checks.push({ id: 'links', group: 'auto', label: 'Rigid link conservation', expected: '< 1e-6 m', actual: `${maxLinkDiff.toExponential(1)} m`, severity: maxLinkDiff < 1e-6 ? 'pass' : 'fail' })
   if (hasTrailCheck) checks.push({ id: 'trail', group: 'auto', label: 'Trail ↔ body sync (relative Float32)', expected: 'err/tol ≤ 1.0', actual: `${maxTrailRatio.toFixed(3)}× tol`, severity: maxTrailRatio <= 1.0 ? 'pass' : 'fail' })
   checks.push(checkTelemetryContract(manifest.metrics, observedMetricKeys))
+  const adaptCheck = checkParamAdapter(mod.onParamChange ?? mod.adaptParams, init, step, observe, params, paramSpecs); if (adaptCheck) checks.push(adaptCheck)
 
   checks.push(...runDomainProfileChecks(meta?.domain ?? (isHybrid2d ? 'hybrid_2d' : undefined), { init, step, observe, params, substeps, conservative: meta?.conservative }))
   const invariants = Array.isArray(mod.invariants) ? mod.invariants : []

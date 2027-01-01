@@ -73,7 +73,7 @@ Use inline confirmation buttons when appropriate (`Подтвердить деф
 
 ### Step 3 — Generate `manifest.json`, `scene-passport.json`, and `physics2d.ts`
 Save inside `<workspacesDir>/hub/projects/<slug>/<name>.scene/`:
-- `manifest.json` with `"engine": "hybrid2d"`, SI `"unit"` and explicit `"resetsTrajectory": true | false` on every parameter, **AND required `"metrics": [...]`** declaring the 3–8 most relevant live 2D variables (e.g. `t, E, ek, ep, T, a, v, x`), matching the exact finite keys emitted by `observe().metrics`. `verify-scene` warns if `metrics[]` is omitted and **FAILs** if any declared `id` is missing from `observe().metrics`. The Hub renders strictly those variables and never fabricates zeros.
+- `manifest.json` with `"engine": "hybrid2d"`, SI `"unit"` and explicit `"resetsTrajectory": false` on dynamical parameters (default to live adaptation; reserve `true` only for discrete topology changes without `onParamChange`), **AND required `"metrics": [...]`** declaring the 3–8 most relevant live 2D variables (e.g. `t, E, ek, ep, T, a, v, x`), matching the exact finite keys emitted by `observe().metrics`. `verify-scene` warns if `metrics[]` is omitted and **FAILs** if any declared `id` is missing from `observe().metrics`. The Hub renders strictly those variables and never fabricates zeros.
 - `scene-passport.json` with **zero unresolved `null`** values on active body masses or rope/rod lengths.
 - `physics2d.ts` (pure TypeScript — zero DOM/FS/network/env imports):
   - **Event-driven hybrid stepper:**
@@ -84,7 +84,7 @@ Save inside `<workspacesDir>/hub/projects/<slug>/<name>.scene/`:
        - Impact: normal impulse $J$ with $0 \le e \le 1$, conserving momentum ($v_{\text{rel}, n}^+ = -e v_{\text{rel}, n}^-$).
        - Rope jerk (`slack` → `taut`): inelastic impulse ($e = 0$) killing positive stretching rate.
        - Going slack (`taut` → `slack`): remove from active set with zero impulse.
-  - Export `meta` (`domain: 'pulley_2d' | 'rigid_2d' | 'particles_2d' | 'hybrid_2d'`, `integrator: 'RK4 + Event Bisection'`, `substeps`), `init`, `step`, optional `smoothStep`, `observe`, `formulas[]`, and `>= 3` `invariants[]`.
+  - Export `meta` (`domain: 'pulley_2d' | 'rigid_2d' | 'particles_2d' | 'hybrid_2d'`, `integrator: 'RK4 + Event Bisection'`, `substeps`), `init`, `step`, optional `smoothStep`, optional `onParamChange(state, prevParams, nextParams)` (to morph geometric/initial-condition parameters live without resetting `t`), `observe`, `formulas[]`, and `>= 3` `invariants[]`.
   - `observe(state, params)` returns:
     - `bodies`: `{ id, x, y, vx, vy, mass, shape, w?, h?, r?, angle?, points?, label?, fixed?, color?, trail? }`
     - `constraints`: `{ id, type, points?, center?, radius?, unilateral?, phase?, restLength?, currentLength?, tension? }`

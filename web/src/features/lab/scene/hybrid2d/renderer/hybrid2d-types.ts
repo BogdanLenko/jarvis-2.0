@@ -33,7 +33,7 @@ export interface IHybrid2dObservation {
 }
 
 export interface IHybrid2dHistoryPoint { t: number; speed: number; tension: number; ek: number; ep: number }
-export interface IHybrid2dWorkerMeta { title?: string; integrator?: string; substeps?: number; structuralParams?: string[] }
+export interface IHybrid2dWorkerMeta { title?: string; integrator?: string; substeps?: number; structuralParams?: string[]; hasParamAdapter?: boolean }
 
 export type THybrid2dWorkerOutput =
   | { type: 'ready'; meta: IHybrid2dWorkerMeta }
@@ -55,7 +55,8 @@ export function createHybrid2dWorker(compiledJs: string): { worker: Worker; disp
     `      self.postMessage({ type: 'error', message: 'physics2d.ts must export init, step, observe' }); return;`,
     `    }`,
     `    substeps = Math.max(1, Math.min(8, mod.meta?.substeps ?? 3));`,
-    `    self.postMessage({ type: 'ready', meta: mod.meta ?? {} });`,
+    `    const hasParamAdapter = typeof mod.onParamChange === 'function' || typeof mod.adaptParams === 'function';`,
+    `    self.postMessage({ type: 'ready', meta: { ...(mod.meta ?? {}), hasParamAdapter } });`,
     `  } catch (err) { self.postMessage({ type: 'error', message: String(err?.message ?? err) }); }`,
     `}`,
     `self.onmessage = (event) => {`,
@@ -63,6 +64,13 @@ export function createHybrid2dWorker(compiledJs: string): { worker: Worker; disp
     `  try {`,
     `    if (msg.type === 'init' || msg.type === 'reset') {`,
     `      state = mod.init(msg.params); simT = 0;`,
+    `      self.postMessage({ type: 'frame', obs: mod.observe(state, msg.params), simT });`,
+    `    } else if (msg.type === 'adapt') {`,
+    `      if (state === null) state = mod.init(msg.params);`,
+    `      else {`,
+    `        const adaptFn = typeof mod.onParamChange === 'function' ? mod.onParamChange : mod.adaptParams;`,
+    `        if (typeof adaptFn === 'function') state = adaptFn(state, msg.prevParams, msg.params) ?? state;`,
+    `      }`,
     `      self.postMessage({ type: 'frame', obs: mod.observe(state, msg.params), simT });`,
     `    } else if (msg.type === 'step') {`,
     `      if (state === null) state = mod.init(msg.params);`,

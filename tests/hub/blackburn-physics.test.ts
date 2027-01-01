@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import {
+  adaptBlackburnState,
   computeEffectiveLengths,
   createInitialBlackburnState,
   evaluateBlackburnRegime,
@@ -7,6 +8,8 @@ import {
   stepBlackburnRk4,
   type IBlackburnParams,
 } from '../../web/src/features/lab/scene/engine/blackburn-physics'
+import { classifyParamChange, paramsEqual } from '../../web/src/features/lab/scene/timeline/live-params'
+import type { ISceneManifest } from '../../web/src/store/workspace-types'
 import { buildBlackburnLogicDoc, runBlackburnSelfCheck } from '../../web/src/features/lab/logic/blackburn'
 
 describe('Blackburn 3D Lagrangian physics & deterministic invariants', () => {
@@ -67,5 +70,35 @@ describe('Blackburn 3D Lagrangian physics & deterministic invariants', () => {
     expect(doc.runtimeMeta?.regime?.level).toBe('warn')
     expect(doc.steps.every((step) => Boolean(step.sourceCode && step.sourceCode.length > 20))).toBe(true)
     expect(doc.steps.some((step) => step.sourceCode?.includes('blackburnDerivatives'))).toBe(true)
+  })
+
+  it('adapts Blackburn phase live without resetting t, phi, omegaZ, or X-mode energy', () => {
+    const prev: IBlackburnParams = { ratio: 1.5, speed: 1.0, damping: 0, gravity: 9.81, noise: 0, mass: 1.2, phase: 45 }
+    const next: IBlackburnParams = { ...prev, phase: 110 }
+    let state = createInitialBlackburnState(prev)
+    for (let i = 0; i < 40; i++) state = stepBlackburnRk4(state, prev, 0.01)
+    const { lx } = computeEffectiveLengths(next.ratio)
+    const wx = Math.sqrt(next.gravity / lx)
+    const eBefore = 0.5 * (state.omegaX * state.omegaX + wx * wx * state.theta * state.theta)
+    const adapted = adaptBlackburnState(state, prev, next)
+    const eAfter = 0.5 * (adapted.omegaX * adapted.omegaX + wx * wx * adapted.theta * adapted.theta)
+    expect(adapted.t).toBe(state.t)
+    expect(adapted.phi).toBe(state.phi)
+    expect(adapted.omegaZ).toBe(state.omegaZ)
+    expect(eAfter).toBeCloseTo(eBefore, 10)
+    expect(adapted.theta).not.toBeCloseTo(state.theta, 4)
+  })
+
+  it('classifies live parameter changes cleanly across adapter and reset flags', () => {
+    const makeManifest = (resets?: boolean): ISceneManifest => ({
+      id: 'm', title: 'm', description: '', engine: 'custom', toggles: [], metrics: [],
+      camera: { position: [0, 0, 1], target: [0, 0, 0] }, durationSec: 1,
+      params: [{ id: 'e', label: 'e', min: 0, max: 0.9, step: 0.05, value: 0.2, ...(typeof resets === 'boolean' ? { resetsTrajectory: resets } : {}) }],
+    })
+    expect(paramsEqual({ e: 0.2 }, { e: 0.2000001 })).toBe(true)
+    expect(classifyParamChange({ e: 0.2 }, { e: 0.5 }, makeManifest(true), { hasParamAdapter: true })).toBe('adapt')
+    expect(classifyParamChange({ e: 0.2 }, { e: 0.5 }, makeManifest(true), { hasParamAdapter: false })).toBe('reset')
+    expect(classifyParamChange({ e: 0.2 }, { e: 0.5 }, makeManifest(false), { hasParamAdapter: false })).toBe('none')
+    expect(classifyParamChange({ e: 0.2 }, { e: 0.5 }, makeManifest(undefined), { hasParamAdapter: false })).toBe('none')
   })
 })

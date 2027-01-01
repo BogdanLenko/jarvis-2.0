@@ -71,7 +71,7 @@ export interface ICustomObservation {
   shapes?: ICustomShape[]; surfaces?: ICustomSurface[]
   metrics: Record<string, number>; regime?: { level: 'ok' | 'warn' | 'danger'; note: string }
 }
-export interface ICustomWorkerMeta { title?: string; integrator?: string; substeps?: number; structuralParams?: string[] }
+export interface ICustomWorkerMeta { title?: string; integrator?: string; substeps?: number; structuralParams?: string[]; hasParamAdapter?: boolean }
 export type TCustomWorkerOutput =
   | { type: 'ready'; meta: ICustomWorkerMeta }
   | { type: 'frame'; obs: ICustomObservation; simT: number }
@@ -92,7 +92,8 @@ export function createCustomPhysicsWorker(compiledJs: string): { worker: Worker;
     `      self.postMessage({ type: 'error', message: 'physics.ts must export init, step, observe' }); return;`,
     `    }`,
     `    substeps = Math.max(1, Math.min(8, mod.meta?.substeps ?? 3));`,
-    `    self.postMessage({ type: 'ready', meta: mod.meta ?? {} });`,
+    `    const hasParamAdapter = typeof mod.onParamChange === 'function' || typeof mod.adaptParams === 'function';`,
+    `    self.postMessage({ type: 'ready', meta: { ...(mod.meta ?? {}), hasParamAdapter } });`,
     `  } catch (err) { self.postMessage({ type: 'error', message: String(err?.message ?? err) }); }`,
     `}`,
     `self.onmessage = (event) => {`,
@@ -101,6 +102,13 @@ export function createCustomPhysicsWorker(compiledJs: string): { worker: Worker;
     `  try {`,
     `    if (msg.type === 'init' || msg.type === 'reset') {`,
     `      state = mod.init(msg.params); simT = 0;`,
+    `      self.postMessage({ type: 'frame', obs: mod.observe(state, msg.params), simT });`,
+    `    } else if (msg.type === 'adapt') {`,
+    `      if (state === null) state = mod.init(msg.params);`,
+    `      else {`,
+    `        const adaptFn = typeof mod.onParamChange === 'function' ? mod.onParamChange : mod.adaptParams;`,
+    `        if (typeof adaptFn === 'function') state = adaptFn(state, msg.prevParams, msg.params) ?? state;`,
+    `      }`,
     `      self.postMessage({ type: 'frame', obs: mod.observe(state, msg.params), simT });`,
     `    } else if (msg.type === 'step') {`,
     `      if (state === null) state = mod.init(msg.params);`,

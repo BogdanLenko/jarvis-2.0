@@ -9,7 +9,7 @@ import {
   type IHybrid2dWorkerMeta, type IView2d, type TForceKind, type THybrid2dWorkerOutput,
 } from '@/features/lab/scene/hybrid2d/renderer'
 import { ScenePlayerBar } from '@/features/lab/scene/ScenePlayerBar'
-import { createDvrBuffer, createDvrCursor, syncDvrPlayback } from '@/features/lab/scene/timeline'
+import { classifyParamChange, createDvrBuffer, createDvrCursor, paramsEqual, syncDvrPlayback } from '@/features/lab/scene/timeline'
 import { useT } from '@/lib'
 import { useWorkspaceStore, type ILabTab, type ISceneManifest, type ISceneTelemetry } from '@/store'
 
@@ -38,7 +38,7 @@ export const Hybrid2dCanvas: FC<IHybrid2dCanvasProps> = ({
   const [phases, setPhases] = useState<Record<string, string>>({})
   const [visibleForces, setVisibleForces] = useState<Record<TForceKind, boolean>>({ gravity: true, normal: true, tension: true, friction: true, spring: true, external: true })
 
-  const isActiveRef = useRef(isActive); const themeRef = useRef(theme); themeRef.current = theme
+  const isActiveRef = useRef(isActive); const manifestRef = useRef(manifest); manifestRef.current = manifest; const themeRef = useRef(theme); themeRef.current = theme
   const forcesRef = useRef(visibleForces); forcesRef.current = visibleForces
   const workerRef = useRef<Worker | null>(null); const trailsRef = useRef(new Map<string, Array<[number, number]>>())
   const viewOverrideRef = useRef<IView2d | null>(null); const lastViewRef = useRef<IView2d>({ cx: 0, cy: 1.5, scale: 80 })
@@ -87,13 +87,12 @@ export const Hybrid2dCanvas: FC<IHybrid2dCanvasProps> = ({
     workerRef.current = worker; setRuntimeError(null)
     const dvr = dvrRef.current; dvr.clear(); const cursor = createDvrCursor(useWorkspaceStore.getState().sceneTimeline.jumpLiveTick)
     let isReady = false; let isStepping = false; let meta: IHybrid2dWorkerMeta = {}
-    let lastSig = ''; let simT = 0; let lastPush = 0; let lastTime = performance.now(); let rafId = 0; let lastRewoundT = -1
-    const paramSig = (p: Record<string, number>) => (meta.structuralParams ?? Object.keys(p).filter((k) => k !== 'speed').sort()).map((k) => `${k}:${(p[k] ?? 0).toFixed(4)}`).join('|')
-    const cloneTrails = (): Map<string, Array<[number, number]>> => { const m = new Map<string, Array<[number, number]>>(); for (const [k, v] of trailsRef.current) m.set(k, v.slice()); return m }
+    let lastParams: Record<string, number> = {}; let simT = 0; let lastPush = 0; let lastTime = performance.now(); let rafId = 0; let lastRewoundT = -1
+    const cloneTrails = (): Map<string, Array<[number, number]>> => { const map = new Map<string, Array<[number, number]>>(); for (const [key, val] of trailsRef.current) map.set(key, val.slice()); return map }
 
     worker.onmessage = (event: MessageEvent<THybrid2dWorkerOutput>) => {
       const msg = event.data
-      if (msg.type === 'ready') { meta = msg.meta; isReady = true; const p = readParams(); lastSig = paramSig(p); worker.postMessage({ type: 'init', params: p }) }
+      if (msg.type === 'ready') { meta = msg.meta; isReady = true; const nextParams = readParams(); lastParams = nextParams; worker.postMessage({ type: 'init', params: nextParams }) }
       else if (msg.type === 'frame') {
         isStepping = false; lastObs = msg.obs; lastTrails = trailsRef.current; simT = msg.simT
         for (const b of msg.obs.bodies) { if (!b.trail) continue; const arr = trailsRef.current.get(b.id) ?? []; arr.push([b.x, b.y]); if (arr.length > MAX_TRAIL) arr.shift(); trailsRef.current.set(b.id, arr) }
@@ -117,8 +116,13 @@ export const Hybrid2dCanvas: FC<IHybrid2dCanvasProps> = ({
       rafId = requestAnimationFrame(loop)
       if (!isActiveRef.current) { lastTime = now; return }
       const dt = Math.min(0.04, (now - lastTime) / 1000); lastTime = now
-      const store = useWorkspaceStore.getState(); const params = readParams(); const sig = paramSig(params)
-      if (isReady && !isStepping && sig !== lastSig) { lastSig = sig; trailsRef.current.clear(); dvr.clear(); cursor.isLive = true; histRef.current = []; setHistory([]); isStepping = true; worker.postMessage({ type: 'reset', params }) }
+      const store = useWorkspaceStore.getState(); const params = readParams()
+      if (isReady && !isStepping && !paramsEqual(lastParams, params)) {
+        const action = classifyParamChange(lastParams, params, manifestRef.current, meta)
+        const prevParams = lastParams; lastParams = params; cursor.isLive = true
+        if (action === 'reset') { trailsRef.current.clear(); dvr.clear(); histRef.current = []; setHistory([]); isStepping = true; worker.postMessage({ type: 'reset', params }) }
+        else if (action === 'adapt') { isStepping = true; worker.postMessage({ type: 'adapt', prevParams, params }) }
+      }
       const rewound = syncDvrPlayback(dvr, cursor, dt, params.speed ?? 1, store.scenePlaying, now)
       if (rewound) { lastObs = rewound.data.obs; lastTrails = rewound.data.trails; drawObs(rewound.data.obs, rewound.data.trails); if (rewound.t !== lastRewoundT && (now - lastPush > 35 || !store.sceneTimeline.isScrubbing)) { lastRewoundT = rewound.t; lastPush = now; store.setSceneTelemetry(rewound.data.telemetry) } }
       else { if (isReady && !isStepping) { isStepping = true; worker.postMessage({ type: 'step', params, dt: dt * Math.max(0.1, params.speed ?? 1), playing: store.scenePlaying }) }; if (lastObs) { lastTrails = trailsRef.current; drawObs(lastObs, trailsRef.current) } }

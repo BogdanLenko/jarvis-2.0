@@ -47,6 +47,22 @@ export function createInitialBlackburnState(params?: Partial<IBlackburnParams>):
   return { theta: theta0 * Math.sin(delta), omegaX: theta0 * wx * Math.cos(delta), phi: 0, omegaZ: phi0 * wz, t: 0 }
 }
 
+export function adaptBlackburnState(state: IBlackburnState, prev: IBlackburnParams, next: IBlackburnParams): IBlackburnState {
+  const deltaDeg = (next.phase ?? 45) - (prev.phase ?? 45)
+  if (Math.abs(deltaDeg) <= 1e-6) return state
+  const { lx } = computeEffectiveLengths(next.ratio)
+  const wx = Math.sqrt(Math.max(0.5, next.gravity) / lx)
+  const deltaRad = (deltaDeg * Math.PI) / 180
+  const cosD = Math.cos(deltaRad)
+  const sinD = Math.sin(deltaRad)
+  const scaledOmegaX = state.omegaX / wx
+  return {
+    ...state,
+    theta: state.theta * cosD + scaledOmegaX * sinD,
+    omegaX: (-state.theta * sinD + scaledOmegaX * cosD) * wx,
+  }
+}
+
 export function blackburnDerivatives(
   theta: number, phi: number, omegaX: number, omegaZ: number, params: IBlackburnParams,
 ): { dTheta: number; dPhi: number; dOmegaX: number; dOmegaZ: number } {

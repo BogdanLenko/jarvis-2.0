@@ -62,7 +62,7 @@ All workspace projects live under `<workspacesDir>/hub/projects/<slug>/` (`proje
    - **REQUIRED `manifest.json` schema (`params[]` AND `metrics[]`):** just like you choose the scene's sliders in `params[]` (with SI `"unit"` and `"resetsTrajectory": true | false`), you **MUST** explicitly choose the 3–8 most physically relevant live variables for *this specific scene* in `metrics[]`:
      ```json
      "params": [
-       { "id": "k", "label": "Spring constant k", "min": 1, "max": 40, "step": 1, "value": 10, "unit": "N/m", "accent": "slate", "resetsTrajectory": true },
+       { "id": "k", "label": "Spring constant k", "min": 1, "max": 40, "step": 1, "value": 10, "unit": "N/m", "accent": "slate", "resetsTrajectory": false },
        { "id": "speed", "label": "Time speed", "min": 0.2, "max": 2.5, "step": 0.1, "value": 1.0, "unit": "×", "accent": "teal", "resetsTrajectory": false }
      ],
      "metrics": [
@@ -85,7 +85,6 @@ export const meta = {
   title: '3D Harmonic Oscillator',
   integrator: 'RK4 (3 substeps/frame)',
   substeps: 3,
-  structuralParams: ['k', 'mass', 'damping'],
   assumptions: ['Linear Hooke force F = -kx', 'Zero-mean noise only'],
 }
 export function acceleration(x: number, v: number, p: Record<string, number>) {
@@ -112,6 +111,13 @@ export const invariants = [
   { label: 'Analytical period T = 2π√(m/k)', expected: '< 0.5%', run: ({ init, step, observe, params }) => { /* real numerical test */ return { passed: true, actual: '0.02%' } } },
 ]
 ```
+
+### Live Parameter Adaptation (No-Reset Sliders)
+- Default `"resetsTrajectory": false` on **all** dynamical parameters (`k`, `m`, `g`, `damping`, `L`, `B`, `E`, `omega`, `speed`) because `step(state, params, dt)` already reads `params` on every frame.
+- For orbital, geometric, or initial-condition parameters that only enter `init()` (such as Kepler eccentricity `e`, semi-major axis `a`, initial phase or amplitude), export an optional `onParamChange(state, prevParams, nextParams)` function that smoothly morphs the running state **without resetting `t` or clearing trails**:
+  - Example (Kepler orbit when `e` or `a` changes): compute current true anomaly `nu = Math.atan2(s.z, s.x)` and orbital sense `sense = (s.x * s.vz - s.z * s.vx) >= 0 ? 1 : -1`, then reproject onto the new ellipse: `p = a * (1 - e * e)`, `r = p / (1 + e * Math.cos(nu))`, `h = Math.sqrt(mu * p)`, `vr = (mu / h) * e * Math.sin(nu) * sense`, `vt = (h / r) * sense`, returning `{ ...s, x: r * Math.cos(nu), z: r * Math.sin(nu), vx: vr * Math.cos(nu) - vt * Math.sin(nu), vz: vr * Math.sin(nu) + vt * Math.cos(nu) }`.
+- Reserve `"resetsTrajectory": true` **only** for discrete topology changes (such as changing the number of bodies/balls) when `onParamChange` is not provided.
+- `verify-scene` automatically checks `onParamChange` (check id `live-param-adapter`) across live parameter perturbations.
 
 ## Forbidden Anti-Patterns (Sandbox Will Reject)
 - Explicit Euler for conservative oscillatory/orbital systems (energy explodes).

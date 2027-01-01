@@ -5,7 +5,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { MathSymbol } from '@/components/ui'
 import { ModelVerifyButton } from '@/features/lab/bars/ModelVerifyButton'
 import { runBlackburnSelfCheck, type IModelLogicCheck } from '@/features/lab/logic'
-import { buildBlackburnRig, createInitialBlackburnState, evaluateBlackburnRegime, readScenePalette, sampleBlackburn, stepBlackburnRk4, type IBlackburnParams, type IBlackburnRegime, type IBlackburnSample } from '@/features/lab/scene/engine'
+import { adaptBlackburnState, buildBlackburnRig, createInitialBlackburnState, evaluateBlackburnRegime, readScenePalette, sampleBlackburn, stepBlackburnRk4, type IBlackburnParams, type IBlackburnRegime, type IBlackburnSample } from '@/features/lab/scene/engine'
 import { ScenePlayerBar } from '@/features/lab/scene/ScenePlayerBar'
 import { createStudioStage, type IStudioStage } from '@/features/lab/scene/studio'
 import { createDvrBuffer, createDvrCursor, syncDvrPlayback } from '@/features/lab/scene/timeline'
@@ -21,12 +21,8 @@ function readParams(): IBlackburnParams {
   const s = useWorkspaceStore.getState().sceneParams
   return { ratio: s.ratio ?? 1.5, speed: s.speed ?? 1.0, damping: s.damping ?? 0.005, gravity: s.gravity ?? 9.81, noise: s.noise ?? 0.0, mass: s.mass ?? 1.2, phase: s.phase ?? 45 }
 }
-const DEFAULT_RESET_KEYS = ['ratio', 'phase', 'gravity']
-function makeStructuralSig(p: IBlackburnParams, manifest: ISceneManifest): string {
-  const hasFlag = manifest.params.some((item) => typeof item.resetsTrajectory === 'boolean')
-  const keys = hasFlag ? manifest.params.filter((item) => item.resetsTrajectory).map((item) => item.id) : DEFAULT_RESET_KEYS
-  const map: Record<string, number> = { ratio: p.ratio, phase: p.phase ?? 45, gravity: p.gravity, damping: p.damping, speed: p.speed, noise: p.noise, mass: p.mass }
-  return keys.map((key) => `${key}:${(map[key] ?? 0).toFixed(4)}`).join('|')
+function didParamChange(prev: IBlackburnParams, next: IBlackburnParams): boolean {
+  return Math.abs((prev.phase ?? 45) - (next.phase ?? 45)) > 1e-6 || Math.abs(prev.ratio - next.ratio) > 1e-6 || Math.abs(prev.gravity - next.gravity) > 1e-6 || Math.abs(prev.damping - next.damping) > 1e-6 || Math.abs(prev.speed - next.speed) > 1e-6 || Math.abs(prev.noise - next.noise) > 1e-6 || Math.abs(prev.mass - next.mass) > 1e-6
 }
 
 export const SceneCanvas: FC<ISceneCanvasProps> = ({ tab, isActive, manifest, canvasRef, onExportPng, isExporting }) => {
@@ -38,7 +34,7 @@ export const SceneCanvas: FC<ISceneCanvasProps> = ({ tab, isActive, manifest, ca
   const openLabTab = useWorkspaceStore((state) => state.openLabTab)
   const [checks, setChecks] = useState<IModelLogicCheck[]>([])
   const [regime, setRegime] = useState<IBlackburnRegime>({ level: 'ok', maxAngleDeg: 0, periodShiftPct: 0, messageKey: 'regime.linear' })
-  const stateRef = useRef(createInitialBlackburnState()); const lastSigRef = useRef<string | null>(null); const peakAngleRef = useRef(0)
+  const stateRef = useRef(createInitialBlackburnState()); const prevParamsRef = useRef<IBlackburnParams | null>(null); const peakAngleRef = useRef(0)
   const dvrRef = useRef(createDvrBuffer<{ sample: IBlackburnSample; telemetry: ISceneTelemetry }>())
   const rigRef = useRef<ReturnType<typeof buildBlackburnRig> | null>(null); const stageRef = useRef<IStudioStage | null>(null)
   const isActiveRef = useRef(isActive); const manifestRef = useRef(manifest); manifestRef.current = manifest
@@ -56,7 +52,7 @@ export const SceneCanvas: FC<ISceneCanvasProps> = ({ tab, isActive, manifest, ca
     prevManifestIdRef.current = manifest.id; prevResetRef.current = resetTick
     if (!isManifestChange && (!isResetBump || !isActiveRef.current)) return
     const p = readParams(); stateRef.current = createInitialBlackburnState(p)
-    lastSigRef.current = makeStructuralSig(p, manifest); peakAngleRef.current = Math.max(Math.abs(stateRef.current.theta), Math.abs(stateRef.current.phi))
+    prevParamsRef.current = p; peakAngleRef.current = Math.max(Math.abs(stateRef.current.theta), Math.abs(stateRef.current.phi))
     rigRef.current?.clearTrail(); dvrRef.current.clear(); setChecks(runBlackburnSelfCheck(p))
   }, [resetTick, manifest.id])
 
@@ -86,12 +82,13 @@ export const SceneCanvas: FC<ISceneCanvasProps> = ({ tab, isActive, manifest, ca
       rafId = requestAnimationFrame(renderLoop)
       if (!isActiveRef.current) { lastTime = now; return }
       const dt = Math.min(0.04, (now - lastTime) / 1000); lastTime = now
-      const store = useWorkspaceStore.getState(); const params = readParams(); const sig = makeStructuralSig(params, manifestRef.current)
-      if (lastSigRef.current !== null && lastSigRef.current !== sig) {
-        stateRef.current = createInitialBlackburnState(params); rig.clearTrail(); dvr.clear(); cursor.isLive = true; lastSigRef.current = sig
-        peakAngleRef.current = Math.max(Math.abs(stateRef.current.theta), Math.abs(stateRef.current.phi)); setChecks(runBlackburnSelfCheck(params))
+      const store = useWorkspaceStore.getState(); const params = readParams(); const prev = prevParamsRef.current
+      if (prev === null) prevParamsRef.current = params
+      else if (didParamChange(prev, params)) {
+        stateRef.current = adaptBlackburnState(stateRef.current, prev, params); prevParamsRef.current = params; cursor.isLive = true
+        if (Math.abs(prev.ratio - params.ratio) > 1e-6 || Math.abs(prev.gravity - params.gravity) > 1e-6 || Math.abs((prev.phase ?? 45) - (params.phase ?? 45)) > 1e-6) setChecks(runBlackburnSelfCheck(params))
       }
-      lastSigRef.current ??= sig; stage.setGridVisible(store.sceneElements.grid)
+      stage.setGridVisible(store.sceneElements.grid)
       rig.applyVisibility(store.sceneElements, store.sceneToggles.showTrajectory ?? true, store.sceneToggles.showVectors ?? true)
       const rewound = syncDvrPlayback(dvr, cursor, dt, params.speed, store.scenePlaying, now)
       if (rewound) { rig.update(rewound.data.sample, rewound.t, store.keepFullTrail, store.trailSeconds, params.ratio < 1, false); if (rewound.t !== lastRewoundT && (now - lastTelemetryPush > 35 || !store.sceneTimeline.isScrubbing)) { lastRewoundT = rewound.t; lastTelemetryPush = now; store.setSceneTelemetry(rewound.data.telemetry) } }

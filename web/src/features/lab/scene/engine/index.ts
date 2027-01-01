@@ -1,4 +1,5 @@
 export {
+  adaptBlackburnState,
   BLACKBURN_CONSTANTS,
   blackburnDerivatives,
   computeEffectiveLengths,

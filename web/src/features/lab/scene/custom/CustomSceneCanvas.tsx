@@ -8,7 +8,7 @@ import { buildCustomSceneRig } from '@/features/lab/scene/custom/custom-scene-bu
 import { createCustomPhysicsWorker, type ICustomObservation, type ICustomWorkerMeta, type IVerificationReport, type TCustomWorkerOutput } from '@/features/lab/scene/custom/custom-scene-runtime'
 import { ScenePlayerBar } from '@/features/lab/scene/ScenePlayerBar'
 import { createStudioStage, type IStudioStage } from '@/features/lab/scene/studio'
-import { createDvrBuffer, createDvrCursor, syncDvrPlayback } from '@/features/lab/scene/timeline'
+import { classifyParamChange, createDvrBuffer, createDvrCursor, paramsEqual, syncDvrPlayback } from '@/features/lab/scene/timeline'
 import { cn, useT } from '@/lib'
 import { useSceneVectorsStore, useWorkspaceStore, type ILabTab, type ISceneManifest, type ISceneTelemetry } from '@/store'
 
@@ -17,15 +17,7 @@ export interface ICustomSceneCanvasProps {
   canvasRef: React.RefObject<HTMLCanvasElement | null>; onExportPng: () => void; isExporting: boolean
 }
 
-const DEFAULT_LIVE_PARAMS = new Set(['speed', 'damping', 'gamma'])
 const readParams = (): Record<string, number> => ({ ...useWorkspaceStore.getState().sceneParams })
-function makeParamSig(params: Record<string, number>, manifest: ISceneManifest, structural?: string[]): string {
-  const hasFlag = manifest.params.some((item) => typeof item.resetsTrajectory === 'boolean')
-  const keys = hasFlag
-    ? manifest.params.filter((item) => item.resetsTrajectory).map((item) => item.id)
-    : structural ?? Object.keys(params).filter((key) => !DEFAULT_LIVE_PARAMS.has(key)).sort()
-  return keys.map((key) => `${key}:${(params[key] ?? 0).toFixed(4)}`).join('|')
-}
 
 export const CustomSceneCanvas: FC<ICustomSceneCanvasProps> = ({
   tab, isActive, manifest, compiledJs, verification, canvasRef, onExportPng, isExporting,
@@ -79,12 +71,12 @@ export const CustomSceneCanvas: FC<ICustomSceneCanvasProps> = ({
     workerRef.current = worker; setRuntimeError(null)
     const dvr = dvrRef.current; dvr.clear(); const cursor = createDvrCursor(useWorkspaceStore.getState().sceneTimeline.jumpLiveTick)
     let isReady = false; let isStepping = false; let meta: ICustomWorkerMeta = {}
-    let lastSig = ''; let lastObs: ICustomObservation | null = null; let simT = 0
+    let lastParams: Record<string, number> = {}; let lastObs: ICustomObservation | null = null; let simT = 0
     let lastPush = 0; let lastTime = performance.now(); let rafId = 0; let lastRewoundT = -1
 
     worker.onmessage = (event: MessageEvent<TCustomWorkerOutput>) => {
       const msg = event.data
-      if (msg.type === 'ready') { meta = msg.meta; isReady = true; const p = readParams(); lastSig = makeParamSig(p, manifestRef.current, meta.structuralParams); worker.postMessage({ type: 'init', params: p }) }
+      if (msg.type === 'ready') { meta = msg.meta; isReady = true; const nextParams = readParams(); lastParams = nextParams; worker.postMessage({ type: 'init', params: nextParams }) }
       else if (msg.type === 'frame') {
         isStepping = false; lastObs = msg.obs; simT = msg.simT; const tel: ISceneTelemetry = { t: simT, metrics: extractFiniteMetrics(msg.obs.metrics) }; dvr.record(simT, { obs: msg.obs, telemetry: tel }); const now = performance.now()
         if (isActiveRef.current && cursor.isLive && !useWorkspaceStore.getState().sceneTimeline.isScrubbing && now - lastPush > 120) {
@@ -99,9 +91,11 @@ export const CustomSceneCanvas: FC<ICustomSceneCanvasProps> = ({
       if (!isActiveRef.current) { lastTime = now; return }
       const dt = Math.min(0.04, (now - lastTime) / 1000); lastTime = now
       const store = useWorkspaceStore.getState(); const params = readParams(); stage.setGridVisible(store.sceneElements.grid)
-      const sig = makeParamSig(params, manifestRef.current, meta.structuralParams)
-      if (isReady && !isStepping && sig !== lastSig) {
-        lastSig = sig; rig.clearTrails(); dvr.clear(); cursor.isLive = true; isStepping = true; worker.postMessage({ type: 'reset', params })
+      if (isReady && !isStepping && !paramsEqual(lastParams, params)) {
+        const action = classifyParamChange(lastParams, params, manifestRef.current, meta)
+        const prevParams = lastParams; lastParams = params; cursor.isLive = true
+        if (action === 'reset') { rig.clearTrails(); dvr.clear(); isStepping = true; worker.postMessage({ type: 'reset', params }) }
+        else if (action === 'adapt') { isStepping = true; worker.postMessage({ type: 'adapt', prevParams, params }) }
       }
       const rewound = syncDvrPlayback(dvr, cursor, dt, params.speed ?? 1, store.scenePlaying, now)
       if (rewound) {

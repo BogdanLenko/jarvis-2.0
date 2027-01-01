@@ -130,4 +130,54 @@ describe('Hardened universal scene verifier sandbox', () => {
     expect(bundle.sha256).toHaveLength(64)
     expect(bundle.verification?.status).toBe('pass')
   })
+
+  it('verifies Kepler onParamChange live adapter preserves true anomaly and vis-viva energy', async () => {
+    const keplerManifest = JSON.stringify({
+      id: 'kepler-live', title: 'Kepler Live', description: 'Live eccentricity morph', engine: 'custom',
+      params: [{ id: 'a', label: 'a', min: 1, max: 3, step: 0.1, value: 2 }, { id: 'e', label: 'e', min: 0, max: 0.8, step: 0.05, value: 0.2 }],
+      toggles: [], metrics: [{ id: 't' }, { id: 'E' }, { id: 'ek' }, { id: 'ep' }],
+      camera: { position: [0, 4, 4], target: [0, 0, 0] }, durationSec: 10,
+    })
+    const keplerPhysics = `
+      const MU = 4
+      export const meta = { title: 'Kepler', domain: 'orbital', integrator: 'RK4 (4 substeps)', substeps: 4, assumptions: ['Two-body point mass'] }
+      export function accel(x: number, z: number) { const r2 = x * x + z * z; const inv = -MU / (r2 * Math.sqrt(r2)); return [inv * x, inv * z] }
+      export function init(p: Record<string, number>) { const r = p.a * (1 - p.e); const v = Math.sqrt(MU * (1 + p.e) / r); return { x: r, z: 0, vx: 0, vz: v } }
+      export function onParamChange(s: { x: number; z: number; vx: number; vz: number }, _prev: Record<string, number>, next: Record<string, number>) {
+        const nu = Math.atan2(s.z, s.x); const sense = (s.x * s.vz - s.z * s.vx) >= 0 ? 1 : -1
+        const p = next.a * (1 - next.e * next.e); const r = p / (1 + next.e * Math.cos(nu)); const h = Math.sqrt(MU * p)
+        const vr = (MU / h) * next.e * Math.sin(nu) * sense; const vt = (h / r) * sense
+        const c = Math.cos(nu); const sn = Math.sin(nu)
+        return { x: r * c, z: r * sn, vx: vr * c - vt * sn, vz: vr * sn + vt * c }
+      }
+      export function step(s: { x: number; z: number; vx: number; vz: number }, _p: Record<string, number>, dt: number) {
+        const f = (st: typeof s) => { const [ax, az] = accel(st.x, st.z); return { x: st.vx, z: st.vz, vx: ax, vz: az } }
+        const add = (a: typeof s, b: typeof s, k: number) => ({ x: a.x + b.x * k, z: a.z + b.z * k, vx: a.vx + b.vx * k, vz: a.vz + b.vz * k })
+        const k1 = f(s), k2 = f(add(s, k1, 0.5 * dt)), k3 = f(add(s, k2, 0.5 * dt)), k4 = f(add(s, k3, dt))
+        return { x: s.x + (dt / 6) * (k1.x + 2 * k2.x + 2 * k3.x + k4.x), z: s.z + (dt / 6) * (k1.z + 2 * k2.z + 2 * k3.z + k4.z), vx: s.vx + (dt / 6) * (k1.vx + 2 * k2.vx + 2 * k3.vx + k4.vx), vz: s.vz + (dt / 6) * (k1.vz + 2 * k2.vz + 2 * k3.vz + k4.vz) }
+      }
+      export function observe(s: { x: number; z: number; vx: number; vz: number }) {
+        const r = Math.hypot(s.x, s.z); const ek = 0.5 * (s.vx * s.vx + s.vz * s.vz); const ep = -MU / r
+        return { bodies: [{ id: 'p', x: s.x, y: 0, z: s.z, vx: s.vx, vy: 0, vz: s.vz, mass: 1, trail: true }], metrics: { ek, ep } }
+      }
+      export const formulas = [{ title: 'Gravity', description: 'Inverse square', formula: 'a=-μr/r^3', fnName: 'accel' }]
+      export const invariants = [{ label: 'Vis-viva energy', expected: '< 1e-4', run: ({ init, observe, params }: { init: (p: Record<string, number>) => unknown; observe: (s: unknown) => { metrics: { ek: number; ep: number } }; params: Record<string, number> }) => { const m = observe(init(params)).metrics; const err = Math.abs((m.ek + m.ep) - (-MU / (2 * params.a))); return { passed: err < 1e-4, actual: err.toExponential(1) } } }]
+    `
+    const dir = await makeTempScene('kepler.scene', keplerPhysics, keplerManifest)
+    const report = await verifySceneBundle(dir)
+    expect(report.status).toBe('pass')
+    expect(report.checks.find((check) => check.id === 'live-param-adapter')?.severity).toBe('pass')
+    const mod = (await import(`data:text/javascript;base64,${Buffer.from(new Bun.Transpiler({ loader: 'ts' }).transformSync(keplerPhysics), 'utf8').toString('base64')}`)) as {
+      init: (p: Record<string, number>) => { x: number; z: number; vx: number; vz: number }
+      step: (s: { x: number; z: number; vx: number; vz: number }, p: Record<string, number>, dt: number) => { x: number; z: number; vx: number; vz: number }
+      onParamChange: (s: { x: number; z: number; vx: number; vz: number }, prev: Record<string, number>, next: Record<string, number>) => { x: number; z: number; vx: number; vz: number }
+    }
+    const prev = { a: 2, e: 0.2 }; const next = { a: 2, e: 0.65 }
+    let s = mod.init(prev); for (let i = 0; i < 60; i++) s = mod.step(s, prev, 0.02)
+    const nuBefore = Math.atan2(s.z, s.x)
+    const morphed = mod.onParamChange(s, prev, next)
+    expect(Math.atan2(morphed.z, morphed.x)).toBeCloseTo(nuBefore, 10)
+    const energy = 0.5 * (morphed.vx * morphed.vx + morphed.vz * morphed.vz) - 4 / Math.hypot(morphed.x, morphed.z)
+    expect(energy).toBeCloseTo(-4 / (2 * next.a), 10)
+  })
 })

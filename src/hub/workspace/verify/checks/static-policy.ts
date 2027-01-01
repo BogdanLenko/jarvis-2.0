@@ -110,3 +110,37 @@ export function checkTelemetryContract(
     severity: missing.length === 0 ? 'pass' : 'fail',
   }
 }
+
+interface IAdaptParamSpec { id: string; min: number; max: number; step: number; value: number }
+interface IAdaptObs { bodies: Array<{ x: number; y: number; z?: number }>; metrics: Record<string, number> }
+
+export function checkParamAdapter(
+  adaptFn: ((state: unknown, prev: Record<string, number>, next: Record<string, number>) => unknown) | undefined,
+  init: (params: Record<string, number>) => unknown,
+  step: (state: unknown, params: Record<string, number>, dt: number) => unknown,
+  observe: (state: unknown, params: Record<string, number>) => IAdaptObs,
+  params: Record<string, number>,
+  paramSpecs: IAdaptParamSpec[],
+): IVerifiedCheck | null {
+  if (typeof adaptFn !== 'function') return null
+  const targets = paramSpecs.filter((spec) => spec.id !== 'speed' && spec.max > spec.min).slice(0, 4)
+  try {
+    let state = init(params)
+    for (let i = 0; i < 10; i++) state = step(state, params, 0.01)
+    for (const spec of targets) {
+      const mid = (spec.min + spec.max) / 2
+      const alt = Math.abs(spec.value - mid) > spec.step ? mid : Math.min(spec.max, spec.value + spec.step)
+      const nextParams = { ...params, [spec.id]: alt }
+      const adapted = adaptFn(state, params, nextParams) ?? state
+      const obs = observe(step(adapted, nextParams, 0.01), nextParams)
+      const isFiniteBodies = obs.bodies.every((body) => Number.isFinite(body.x) && Number.isFinite(body.y) && Number.isFinite(body.z ?? 0))
+      const isFiniteMetrics = Object.values(obs.metrics).every((value) => Number.isFinite(value))
+      if (!isFiniteBodies || !isFiniteMetrics) {
+        return { id: 'live-param-adapter', group: 'auto', label: 'Live parameter adaptation (onParamChange)', expected: 'finite state across live slider changes', actual: `non-finite state after changing ${spec.id}`, severity: 'fail' }
+      }
+    }
+    return { id: 'live-param-adapter', group: 'auto', label: 'Live parameter adaptation (onParamChange)', expected: 'finite state across live slider changes', actual: `verified ${targets.length} param(s)`, severity: 'pass' }
+  } catch (err: unknown) {
+    return { id: 'live-param-adapter', group: 'auto', label: 'Live parameter adaptation (onParamChange)', expected: 'finite state across live slider changes', actual: err instanceof Error ? err.message : String(err), severity: 'fail' }
+  }
+}
