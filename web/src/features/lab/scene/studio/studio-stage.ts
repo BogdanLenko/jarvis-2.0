@@ -38,7 +38,7 @@ function buildStudioGrid(major: string, minor: string, isDark: boolean): { mesh:
     uniforms: {
       uMajor: { value: new THREE.Color(major) },
       uMinor: { value: new THREE.Color(minor) },
-      uOpacity: { value: isDark ? 0.42 : 0.52 },
+      uOpacity: { value: isDark ? 0.42 : 0.76 },
     },
     transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
   })
@@ -113,7 +113,7 @@ export function createStudioStage(canvas: HTMLCanvasElement, camera: THREE.Persp
 
   const updateGridTheme = (isDark: boolean, next: ReturnType<typeof readStudioPalette>): void => {
     grid.mat.uniforms.uMajor!.value.set(next.gridMajor); grid.mat.uniforms.uMinor!.value.set(next.gridMinor)
-    grid.mat.uniforms.uOpacity!.value = isDark ? 0.42 : 0.52
+    grid.mat.uniforms.uOpacity!.value = isDark ? 0.42 : 0.76
   }
   return {
     scene, renderer,

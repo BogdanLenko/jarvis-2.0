@@ -7,7 +7,7 @@ export interface IStudioPalette {
 }
 
 const LIGHT_PALETTE: IStudioPalette = {
-  bg: '#F4F4F1', bgCenter: '#FAFAF7', bgEdge: '#ECECE6', gridMajor: '#C2C6CE', gridMinor: '#D8DBE0',
+  bg: '#f0f0f3', bgCenter: '#FAFAF7', bgEdge: '#ECECE6', gridMajor: '#3e4654', gridMinor: '#6a7282',
   frame: '#9BA3AE', stringColor: '#5B6270', bob: '#3B6FA8', trail: '#4A7EB5', velocity: '#1F9D8B', accel: '#D95F43',
   brass: '#D99B38', anodizedBlue: '#3B6FA8', slateIndigo: '#5C5682', sage: '#3F8F6B', steel: '#8E97A4',
 }
@@ -21,7 +21,7 @@ const DARK_PALETTE: IStudioPalette = {
 const THEME_STEP1_BG: Record<TThemeMode, string> = {
   graphite: '#111111',
   slate: '#111113',
-  light: '#fcfcfd',
+  light: '#f0f0f3',
 }
 
 export function isDarkTheme(): boolean {

@@ -95,6 +95,10 @@
   box-shadow: var(--shadow-float);
 }
 
+[data-theme="light"] .apple-glass-menu {
+  background: color-mix(in srgb, var(--surface-popup, var(--surface)) 86%, transparent);
+}
+
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation-duration: 240ms;
