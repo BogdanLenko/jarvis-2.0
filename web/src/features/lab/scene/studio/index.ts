@@ -10,6 +10,8 @@ export {
 export {
   createBeveledBox,
   createBeveledCylinder,
+  createStudioLineSegments,
+  type IStudioLineSegments,
 } from '@/features/lab/scene/studio/studio-primitives'
 export {
   createStudioVector,
