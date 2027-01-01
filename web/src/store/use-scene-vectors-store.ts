@@ -10,10 +10,12 @@ export interface ISceneVectorItem {
 interface ISceneVectorsState {
   vectors: ISceneVectorItem[]
   hiddenIds: Record<string, boolean>
+  resetParamIds: string[] | null
   showLabels: boolean
   showValues: boolean
   setVectors: (items: ISceneVectorItem[]) => void
   setVectorVisible: (id: string, visible: boolean) => void
+  setResetParamIds: (ids: string[] | null) => void
   setShowLabels: (show: boolean) => void
   setShowValues: (show: boolean) => void
   resetSceneVectors: () => void
@@ -24,10 +26,12 @@ function buildVectorsSignature(items: ISceneVectorItem[]): string {
 }
 
 let lastSignature = ''
+let lastResetSig = '__null__'
 
 export const useSceneVectorsStore = create<ISceneVectorsState>((set) => ({
   vectors: [],
   hiddenIds: {},
+  resetParamIds: null,
   showLabels: true,
   showValues: false,
   setVectors: (items) => {
@@ -42,10 +46,17 @@ export const useSceneVectorsStore = create<ISceneVectorsState>((set) => ({
     else nextHidden[id] = true
     return { hiddenIds: nextHidden }
   }),
+  setResetParamIds: (ids) => {
+    const nextSig = ids ? ids.join('|') : '__null__'
+    if (nextSig === lastResetSig) return
+    lastResetSig = nextSig
+    set({ resetParamIds: ids })
+  },
   setShowLabels: (showLabels) => set({ showLabels }),
   setShowValues: (showValues) => set({ showValues }),
   resetSceneVectors: () => {
     lastSignature = ''
-    set({ vectors: [], hiddenIds: {} })
+    lastResetSig = '__null__'
+    set({ vectors: [], hiddenIds: {}, resetParamIds: null })
   },
 }))

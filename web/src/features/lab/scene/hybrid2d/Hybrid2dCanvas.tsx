@@ -9,9 +9,9 @@ import {
   type IHybrid2dWorkerMeta, type IView2d, type TForceKind, type THybrid2dWorkerOutput,
 } from '@/features/lab/scene/hybrid2d/renderer'
 import { ScenePlayerBar } from '@/features/lab/scene/ScenePlayerBar'
-import { classifyParamChange, createDvrBuffer, createDvrCursor, paramsEqual, syncDvrPlayback } from '@/features/lab/scene/timeline'
+import { classifyParamChange, createDvrBuffer, createDvrCursor, paramsEqual, resolveResetParamIds, syncDvrPlayback } from '@/features/lab/scene/timeline'
 import { useT } from '@/lib'
-import { useWorkspaceStore, type ILabTab, type ISceneManifest, type ISceneTelemetry } from '@/store'
+import { useSceneVectorsStore, useWorkspaceStore, type ILabTab, type ISceneManifest, type ISceneTelemetry } from '@/store'
 
 export interface IHybrid2dCanvasProps {
   tab: ILabTab; isActive: boolean; manifest: ISceneManifest; compiledJs: string
@@ -38,7 +38,7 @@ export const Hybrid2dCanvas: FC<IHybrid2dCanvasProps> = ({
   const [phases, setPhases] = useState<Record<string, string>>({})
   const [visibleForces, setVisibleForces] = useState<Record<TForceKind, boolean>>({ gravity: true, normal: true, tension: true, friction: true, spring: true, external: true })
 
-  const isActiveRef = useRef(isActive); const manifestRef = useRef(manifest); manifestRef.current = manifest; const themeRef = useRef(theme); themeRef.current = theme
+  const isActiveRef = useRef(isActive); const manifestRef = useRef(manifest); manifestRef.current = manifest; const metaRef = useRef<IHybrid2dWorkerMeta>({}); const themeRef = useRef(theme); themeRef.current = theme
   const forcesRef = useRef(visibleForces); forcesRef.current = visibleForces
   const workerRef = useRef<Worker | null>(null); const trailsRef = useRef(new Map<string, Array<[number, number]>>())
   const viewOverrideRef = useRef<IView2d | null>(null); const lastViewRef = useRef<IView2d>({ cx: 0, cy: 1.5, scale: 80 })
@@ -56,7 +56,7 @@ export const Hybrid2dCanvas: FC<IHybrid2dCanvasProps> = ({
   const histRef = useRef<IHybrid2dHistoryPoint[]>([])
 
   useLayoutEffect(() => { isActiveRef.current = isActive }, [isActive])
-  useEffect(() => { if (isActive) syncSizeRef.current?.() }, [isActive])
+  useEffect(() => { if (isActive) { syncSizeRef.current?.(); useSceneVectorsStore.getState().setResetParamIds(resolveResetParamIds(manifestRef.current, metaRef.current)) } }, [isActive, manifest])
   useEffect(() => {
     if (!isActive) return
     useWorkspaceStore.getState().setSceneRuntimeError(runtimeError)
@@ -92,7 +92,7 @@ export const Hybrid2dCanvas: FC<IHybrid2dCanvasProps> = ({
 
     worker.onmessage = (event: MessageEvent<THybrid2dWorkerOutput>) => {
       const msg = event.data
-      if (msg.type === 'ready') { meta = msg.meta; isReady = true; const nextParams = readParams(); lastParams = nextParams; worker.postMessage({ type: 'init', params: nextParams }) }
+      if (msg.type === 'ready') { meta = msg.meta; metaRef.current = msg.meta; isReady = true; const nextParams = readParams(); lastParams = nextParams; if (isActiveRef.current) useSceneVectorsStore.getState().setResetParamIds(resolveResetParamIds(manifestRef.current, msg.meta)); worker.postMessage({ type: 'init', params: nextParams }) }
       else if (msg.type === 'frame') {
         isStepping = false; lastObs = msg.obs; lastTrails = trailsRef.current; simT = msg.simT
         for (const b of msg.obs.bodies) { if (!b.trail) continue; const arr = trailsRef.current.get(b.id) ?? []; arr.push([b.x, b.y]); if (arr.length > MAX_TRAIL) arr.shift(); trailsRef.current.set(b.id, arr) }
@@ -128,7 +128,7 @@ export const Hybrid2dCanvas: FC<IHybrid2dCanvasProps> = ({
       else { if (isReady && !isStepping) { isStepping = true; worker.postMessage({ type: 'step', params, dt: dt * Math.max(0.1, params.speed ?? 1), playing: store.scenePlaying }) }; if (lastObs) { lastTrails = trailsRef.current; drawObs(lastObs, trailsRef.current) } }
     }
     rafId = requestAnimationFrame(loop)
-    return () => { cancelAnimationFrame(rafId); resizeObserver.disconnect(); syncSizeRef.current = null; dispose(); workerRef.current = null }
+    return () => { cancelAnimationFrame(rafId); resizeObserver.disconnect(); syncSizeRef.current = null; dispose(); useSceneVectorsStore.getState().setResetParamIds(null); workerRef.current = null }
   }, [compiledJs, canvasRef])
 
   const status = runtimeError ? 'fail' : verification?.status ?? 'warn'

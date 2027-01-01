@@ -10,6 +10,7 @@ export const EN_DICT = {
   'lab.pickFile': 'Select a file in the project', 'lab.pickFileHint': 'Open a .scene, .plot, CSV table, Markdown note, or PDF.',
   'lab.inspector': 'Inspector', 'lab.inspectorEmpty': 'Open a file to inspect its parameters.', 'lab.viewPane': 'View',
   'lab.parameters': 'Parameters', 'lab.variables': 'Variables', 'lab.elements': 'Elements',
+  'lab.paramLive': 'Updates live without restarting', 'lab.paramResets': 'Restarts simulation on change',
   'lab.trajectory': 'Trajectory', 'lab.export': 'Export', 'lab.keepFullTrail': 'Keep full trail from start',
   'lab.trailSeconds': 'Keep trail window', 'lab.clearTrail': 'Clear trail',
   'lab.exportPng': 'Export PNG', 'lab.exportMp4': 'Export MP4', 'lab.encodingMp4': 'Encoding MP4…',

@@ -11,6 +11,7 @@ export interface ISliderControlProps {
   step: number
   unit?: string
   accent?: string
+  title?: string
   onChange: (value: number) => void
 }
 
@@ -28,6 +29,7 @@ export const SliderControl: FC<ISliderControlProps> = ({
   step,
   unit,
   accent = 'slate',
+  title,
   onChange,
 }) => {
   const displayUnit = formatDisplayUnit(unit)
@@ -39,7 +41,7 @@ export const SliderControl: FC<ISliderControlProps> = ({
   } as CSSProperties
 
   return (
-    <label className="flex flex-col gap-2">
+    <label title={title} className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-2 text-sm">
         <TruncatedText className="text-ink-secondary"><MathSymbol text={label} /></TruncatedText>
         <span className="tabular-mono text-ink shrink-0">

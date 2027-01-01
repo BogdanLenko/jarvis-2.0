@@ -8,7 +8,7 @@ import { buildCustomSceneRig } from '@/features/lab/scene/custom/custom-scene-bu
 import { createCustomPhysicsWorker, type ICustomObservation, type ICustomWorkerMeta, type IVerificationReport, type TCustomWorkerOutput } from '@/features/lab/scene/custom/custom-scene-runtime'
 import { ScenePlayerBar } from '@/features/lab/scene/ScenePlayerBar'
 import { createStudioStage, type IStudioStage } from '@/features/lab/scene/studio'
-import { classifyParamChange, createDvrBuffer, createDvrCursor, paramsEqual, syncDvrPlayback } from '@/features/lab/scene/timeline'
+import { classifyParamChange, createDvrBuffer, createDvrCursor, paramsEqual, resolveResetParamIds, syncDvrPlayback } from '@/features/lab/scene/timeline'
 import { cn, useT } from '@/lib'
 import { useSceneVectorsStore, useWorkspaceStore, type ILabTab, type ISceneManifest, type ISceneTelemetry } from '@/store'
 
@@ -33,12 +33,12 @@ export const CustomSceneCanvas: FC<ICustomSceneCanvasProps> = ({
   const dvrRef = useRef(createDvrBuffer<{ obs: ICustomObservation; telemetry: ISceneTelemetry }>())
   const rigRef = useRef<ReturnType<typeof buildCustomSceneRig> | null>(null)
   const stageRef = useRef<IStudioStage | null>(null); const workerRef = useRef<Worker | null>(null)
-  const isActiveRef = useRef(isActive); const manifestRef = useRef(manifest); manifestRef.current = manifest
+  const isActiveRef = useRef(isActive); const manifestRef = useRef(manifest); manifestRef.current = manifest; const metaRef = useRef<ICustomWorkerMeta>({})
   const prevResetRef = useRef(resetTick); const prevClearRef = useRef(clearTrailTick); const syncSizeRef = useRef<(() => void) | null>(null)
   const camKey = `${manifest.camera.position.join(',')}|${manifest.camera.target.join(',')}`
 
   useLayoutEffect(() => { isActiveRef.current = isActive }, [isActive])
-  useEffect(() => { if (isActive) syncSizeRef.current?.() }, [isActive])
+  useEffect(() => { if (isActive) { syncSizeRef.current?.(); useSceneVectorsStore.getState().setResetParamIds(resolveResetParamIds(manifestRef.current, metaRef.current)) } }, [isActive, manifest])
   useEffect(() => {
     const isClearBump = clearTrailTick !== prevClearRef.current; prevClearRef.current = clearTrailTick
     if (isClearBump && isActiveRef.current) rigRef.current?.clearTrails()
@@ -76,7 +76,7 @@ export const CustomSceneCanvas: FC<ICustomSceneCanvasProps> = ({
 
     worker.onmessage = (event: MessageEvent<TCustomWorkerOutput>) => {
       const msg = event.data
-      if (msg.type === 'ready') { meta = msg.meta; isReady = true; const nextParams = readParams(); lastParams = nextParams; worker.postMessage({ type: 'init', params: nextParams }) }
+      if (msg.type === 'ready') { meta = msg.meta; metaRef.current = msg.meta; isReady = true; const nextParams = readParams(); lastParams = nextParams; if (isActiveRef.current) useSceneVectorsStore.getState().setResetParamIds(resolveResetParamIds(manifestRef.current, msg.meta)); worker.postMessage({ type: 'init', params: nextParams }) }
       else if (msg.type === 'frame') {
         isStepping = false; lastObs = msg.obs; simT = msg.simT; const tel: ISceneTelemetry = { t: simT, metrics: extractFiniteMetrics(msg.obs.metrics) }; dvr.record(simT, { obs: msg.obs, telemetry: tel }); const now = performance.now()
         if (isActiveRef.current && cursor.isLive && !useWorkspaceStore.getState().sceneTimeline.isScrubbing && now - lastPush > 120) {

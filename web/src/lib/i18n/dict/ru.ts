@@ -12,6 +12,7 @@ export const RU_DICT: Record<TTranslationKey, string> = {
   'lab.pickFile': 'Выберите файл в проекте', 'lab.pickFileHint': 'Откройте .scene, .plot, CSV, Markdown или PDF.',
   'lab.inspector': 'Инспектор', 'lab.inspectorEmpty': 'Откройте файл, чтобы увидеть параметры.', 'lab.viewPane': 'Сцена',
   'lab.parameters': 'Параметры', 'lab.variables': 'Переменные', 'lab.elements': 'Элементы',
+  'lab.paramLive': 'Меняется на лету без перезапуска', 'lab.paramResets': 'Перезапускает симуляцию при изменении',
   'lab.trajectory': 'Траектория', 'lab.export': 'Экспорт', 'lab.keepFullTrail': 'Сохранять с самого начала',
   'lab.trailSeconds': 'Хранить след', 'lab.clearTrail': 'Очистить след',
   'lab.exportPng': 'Экспорт PNG', 'lab.exportMp4': 'Экспорт MP4', 'lab.encodingMp4': 'Кодирование MP4…',

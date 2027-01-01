@@ -12,6 +12,7 @@ export const DE_DICT: Record<TTranslationKey, string> = {
   'lab.pickFile': 'Datei im Projekt auswählen', 'lab.pickFileHint': 'Öffne .scene, .plot, CSV, Markdown oder PDF.',
   'lab.inspector': 'Inspektor', 'lab.inspectorEmpty': 'Datei öffnen, um Parameter zu sehen.', 'lab.viewPane': 'Ansicht',
   'lab.parameters': 'Parameter', 'lab.variables': 'Variablen', 'lab.elements': 'Elemente',
+  'lab.paramLive': 'Passt sich live ohne Neustart an', 'lab.paramResets': 'Startet Simulation bei Änderung neu',
   'lab.trajectory': 'Trajektorie', 'lab.export': 'Export', 'lab.keepFullTrail': 'Gesamte Spur behalten',
   'lab.trailSeconds': 'Spur-Zeitfenster', 'lab.clearTrail': 'Spur leeren',
   'lab.exportPng': 'PNG exportieren', 'lab.exportMp4': 'MP4 exportieren', 'lab.encodingMp4': 'MP4 wird kodiert…',

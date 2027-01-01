@@ -44,7 +44,7 @@ export const SceneCanvas: FC<ISceneCanvasProps> = ({ tab, isActive, manifest, ca
   const runCheckNow = (trailDiffM?: number): void => { setChecks(runBlackburnSelfCheck(readParams(), trailDiffM)) }
 
   useLayoutEffect(() => { isActiveRef.current = isActive }, [isActive])
-  useEffect(() => { if (isActive) syncSizeRef.current?.() }, [isActive])
+  useEffect(() => { if (isActive) { syncSizeRef.current?.(); useSceneVectorsStore.getState().setResetParamIds([]) } }, [isActive])
 
   useEffect(() => {
     const isManifestChange = prevManifestIdRef.current !== manifest.id

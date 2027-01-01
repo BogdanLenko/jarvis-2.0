@@ -5,10 +5,9 @@ import { SceneElementsSection } from '@/features/lab/inspector/scene/elements'
 import { buildTelemetryRows } from '@/features/lab/inspector/scene/scene-telemetry'
 import { SceneVideoExportPanel } from '@/features/lab/inspector/scene/SceneVideoExportPanel'
 import type { IVideoExportOptions } from '@/features/lab/scene/scene-export'
+import { resolveResetParamIds } from '@/features/lab/scene/timeline'
 import { useT } from '@/lib'
-import { useWorkspaceStore } from '@/store'
-
-const TIME_PARAM_RE = /^(speed|time.?speed|time.?scale|rate|dt|fps)$/i
+import { useSceneVectorsStore, useWorkspaceStore } from '@/store'
 
 export interface ISceneInspectorContentProps {
   onExportMp4: (options: IVideoExportOptions) => Promise<void>
@@ -24,6 +23,7 @@ export const SceneInspectorContent: FC<ISceneInspectorContentProps> = ({
   const manifest = useWorkspaceStore((state) => state.sceneManifest)
   const params = useWorkspaceStore((state) => state.sceneParams)
   const telemetry = useWorkspaceStore((state) => state.sceneTelemetry)
+  const runtimeResetIds = useSceneVectorsStore((state) => state.resetParamIds)
   const elements = useWorkspaceStore((state) => state.sceneElements)
   const keepFullTrail = useWorkspaceStore((state) => state.keepFullTrail)
   const trailSeconds = useWorkspaceStore((state) => state.trailSeconds)
@@ -50,13 +50,30 @@ export const SceneInspectorContent: FC<ISceneInspectorContentProps> = ({
   }
 
   const rows = buildTelemetryRows(manifest, telemetry)
+  const resetParamSet = new Set(
+    runtimeResetIds ?? (manifest.engine === 'blackburn' ? [] : resolveResetParamIds(manifest, {})),
+  )
 
   return (
     <div className="flex flex-col">
       <CollapsibleSection title={t('lab.parameters')} defaultOpen badge={String(manifest.params.length)}>
-        {manifest.params.map((spec) => (
-          <SliderControl key={spec.id} label={spec.label} value={params[spec.id] ?? spec.value} min={spec.min} max={spec.max} step={spec.step} unit={spec.unit} accent={TIME_PARAM_RE.test(spec.id) || spec.accent === 'teal' ? 'teal' : 'slate'} onChange={(value) => setSceneParam(spec.id, value)} />
-        ))}
+        {manifest.params.map((spec) => {
+          const isResetParam = resetParamSet.has(spec.id)
+          return (
+            <SliderControl
+              key={spec.id}
+              label={spec.label}
+              value={params[spec.id] ?? spec.value}
+              min={spec.min}
+              max={spec.max}
+              step={spec.step}
+              unit={spec.unit}
+              accent={isResetParam ? 'teal' : 'slate'}
+              title={isResetParam ? t('lab.paramResets') : t('lab.paramLive')}
+              onChange={(value) => setSceneParam(spec.id, value)}
+            />
+          )
+        })}
       </CollapsibleSection>
 
       <CollapsibleSection title={t('lab.variables')} defaultOpen>
