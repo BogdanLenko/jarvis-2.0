@@ -112,7 +112,7 @@ export const BoardSwitcherPill: FC = () => {
               type="submit"
               disabled={!newName.trim() || isCreating}
               aria-label={t('board.newBoard')}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate text-surface transition-opacity disabled:opacity-40"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate text-white transition-opacity disabled:opacity-40"
             >
               <Plus size={16} aria-hidden="true" />
             </button>

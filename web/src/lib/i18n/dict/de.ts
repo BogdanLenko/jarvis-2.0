@@ -17,6 +17,7 @@ export const DE_DICT: Record<TTranslationKey, string> = {
   'lab.exportPng': 'PNG exportieren', 'lab.exportMp4': 'MP4 exportieren', 'lab.encodingMp4': 'MP4 wird kodiert…',
   'lab.exportHint': 'Speichert Bild oder Video aus aktueller Kamerasicht in output/.',
   'lab.snapshot': 'Foto', 'lab.quickScreenshot': 'Schneller Szenen-Screenshot (PNG)',
+  'lab.play': 'Abspielen', 'lab.pause': 'Pause', 'lab.timeline': 'Zeitleiste',
   'lab.exportVideo': 'Video exportieren', 'lab.duration': 'Dauer', 'lab.fps': 'Bildrate',
   'lab.resolution': 'Auflösung', 'lab.resolutionSource': 'Original', 'lab.outputFolder': 'Speichert in output/',
   'lab.fileProps': 'Dateieigenschaften', 'lab.propName': 'Name', 'lab.propPath': 'Pfad', 'lab.propFormat': 'Format',

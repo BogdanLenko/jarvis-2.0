@@ -18,10 +18,7 @@ export interface IProjectContextMenuProps {
 }
 
 export const ProjectContextMenu: FC<IProjectContextMenuProps> = ({
-  menu,
-  onClose,
-  onRename,
-  onDelete,
+  menu, onClose, onRename, onDelete,
 }) => {
   const { t } = useT()
   const ref = useRef<HTMLDivElement>(null)
@@ -34,15 +31,10 @@ export const ProjectContextMenu: FC<IProjectContextMenuProps> = ({
     const onDown = (event: MouseEvent): void => {
       if (ref.current && !ref.current.contains(event.target as Node)) onClose()
     }
-    const onKey = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') onClose()
-    }
+    const onKey = (event: KeyboardEvent): void => { if (event.key === 'Escape') onClose() }
     document.addEventListener('mousedown', onDown)
     window.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('mousedown', onDown)
-      window.removeEventListener('keydown', onKey)
-    }
+    return () => { document.removeEventListener('mousedown', onDown); window.removeEventListener('keydown', onKey) }
   }, [menu, onClose])
 
   if (!menu) return null
@@ -57,13 +49,9 @@ export const ProjectContextMenu: FC<IProjectContextMenuProps> = ({
       ref={ref}
       role="menu"
       style={{ left: Math.max(8, left), top: Math.max(8, top) }}
-      className="anim-pop-in fixed z-50 flex w-52 flex-col rounded-2xl p-1.5 apple-glass-menu"
+      className="anim-pop-in fixed z-50 flex w-52 flex-col gap-0.5 rounded-2xl p-1.5 apple-glass-menu"
     >
-      <button
-        type="button" role="menuitem"
-        onClick={() => { onRename(menu.project); onClose() }}
-        className="flex h-8 items-center gap-2 rounded-lg px-3 text-left text-sm text-ink hover:bg-surface-2/75"
-      >
+      <button type="button" role="menuitem" onClick={() => { onRename(menu.project); onClose() }} className="flex h-8 items-center gap-2 rounded-lg px-3 text-left text-sm text-ink hover:bg-surface-2/75">
         <Pencil size={14} className="shrink-0 text-ink-muted" aria-hidden="true" />
         <span>{t('lab.rename')}</span>
       </button>
@@ -75,8 +63,8 @@ export const ProjectContextMenu: FC<IProjectContextMenuProps> = ({
           onClose()
         }}
         className={cn(
-          'mt-1.5 flex h-8 items-center gap-2 rounded-lg px-3 text-left text-sm',
-          confirming ? 'bg-coral text-surface font-medium' : 'text-coral hover:bg-coral-soft',
+          'flex h-8 items-center gap-2 rounded-lg px-3 text-left text-sm',
+          confirming ? 'bg-coral text-white font-medium' : 'text-coral hover:bg-coral-soft',
         )}
       >
         <Trash2 size={14} className="shrink-0" aria-hidden="true" />

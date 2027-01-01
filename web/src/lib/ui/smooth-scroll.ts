@@ -5,7 +5,10 @@ interface ISmoothScrollState {
   lastApplied: number
 }
 
-const DECAY_RATE = 13
+const DECAY_RATE = 8.5
+const WHEEL_SCALE = 0.55
+const MAX_IMPULSE_PX = 64
+const MAX_QUEUE_PX = 200
 const EPSILON_PX = 0.5
 const TRACKPAD_THRESHOLD = 28
 
@@ -23,9 +26,9 @@ function findScrollableContainer(start: EventTarget | null, deltaY: number): HTM
 }
 
 function normalizeDeltaY(event: WheelEvent, container: HTMLElement): number {
-  if (event.deltaMode === 1) return event.deltaY * 20
-  if (event.deltaMode === 2) return event.deltaY * container.clientHeight * 0.85
-  return event.deltaY
+  const raw = event.deltaMode === 1 ? event.deltaY * 20 : event.deltaMode === 2 ? event.deltaY * container.clientHeight * 0.85 : event.deltaY
+  const scaled = raw * WHEEL_SCALE
+  return Math.max(-MAX_IMPULSE_PX, Math.min(MAX_IMPULSE_PX, scaled))
 }
 
 export function installSmoothWheelScroll(): () => void {
@@ -51,7 +54,9 @@ export function installSmoothWheelScroll(): () => void {
       state.target = container.scrollTop
     }
 
-    state.target = Math.max(0, Math.min(maxScroll, state.target + step))
+    const unclamped = state.target + step
+    const capped = Math.max(container.scrollTop - MAX_QUEUE_PX, Math.min(container.scrollTop + MAX_QUEUE_PX, unclamped))
+    state.target = Math.max(0, Math.min(maxScroll, capped))
     if (state.rafId !== 0) return
 
     state.lastMs = performance.now()

@@ -17,6 +17,7 @@ export const RU_DICT: Record<TTranslationKey, string> = {
   'lab.exportPng': 'Экспорт PNG', 'lab.exportMp4': 'Экспорт MP4', 'lab.encodingMp4': 'Кодирование MP4…',
   'lab.exportHint': 'Сохраняет кадр или видео в output/ с текущего ракурса камеры.',
   'lab.snapshot': 'Снимок', 'lab.quickScreenshot': 'Быстрый снимок сцены (PNG)',
+  'lab.play': 'Запустить', 'lab.pause': 'Пауза', 'lab.timeline': 'Таймлайн',
   'lab.exportVideo': 'Экспорт видео', 'lab.duration': 'Длительность', 'lab.fps': 'Кадры в сек',
   'lab.resolution': 'Разрешение', 'lab.resolutionSource': 'Исходное', 'lab.outputFolder': 'Сохранение в папку output/',
   'lab.fileProps': 'Свойства файла', 'lab.propName': 'Имя', 'lab.propPath': 'Путь', 'lab.propFormat': 'Формат',

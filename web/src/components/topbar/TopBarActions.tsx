@@ -131,7 +131,7 @@ export const TopBarActions: FC = () => {
           {authMode === 'session' && (
             <button
               type="button" role="menuitem" onClick={() => { void handleLogout() }}
-              className="mt-1 flex h-9 items-center gap-2.5 rounded-xl px-3 text-sm text-coral hover:bg-coral-soft"
+              className="flex h-9 items-center gap-2.5 rounded-xl px-3 text-sm text-coral hover:bg-coral-soft"
             >
               <LogOut size={15} aria-hidden="true" />
               <span>{t('auth.logout')}</span>

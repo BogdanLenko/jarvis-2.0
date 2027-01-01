@@ -86,7 +86,7 @@ export const CircuitViewer: FC<ICircuitViewerProps> = ({ rawJson, onSave }) => {
             <span className="tabular-mono text-ink-muted">{solution?.kclResidualA.toExponential(1) ?? '0'} A</span>
           </div>
           {isDirty && (
-            <button type="button" onClick={() => { void saveNow() }} className="inline-flex h-9 items-center gap-2 rounded-full border border-slate bg-slate px-4 text-xs font-medium text-surface shadow-soft">
+            <button type="button" onClick={() => { void saveNow() }} className="inline-flex h-9 items-center gap-2 rounded-full border border-slate bg-slate px-4 text-xs font-medium text-white shadow-soft">
               <Save size={14} aria-hidden="true" /><span>{t('common.save')}</span>
             </button>
           )}
@@ -124,7 +124,7 @@ export const CircuitViewer: FC<ICircuitViewerProps> = ({ rawJson, onSave }) => {
         </svg>
 
         <div className="absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 rounded-full border border-hairline bg-surface px-3 py-2 shadow-float">
-          <button type="button" onClick={() => setPlaying(!isPlaying)} aria-label={isPlaying ? 'Pause' : 'Play'} className="flex h-8 w-8 items-center justify-center rounded-full bg-slate text-surface">
+          <button type="button" onClick={() => setPlaying(!isPlaying)} aria-label={isPlaying ? 'Pause' : 'Play'} className="flex h-8 w-8 items-center justify-center rounded-full bg-slate text-white">
             {isPlaying ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}
           </button>
           <span className="px-2 tabular-mono text-xs text-ink-secondary">t = {(simTime * 1000).toFixed(0)} ms</span>

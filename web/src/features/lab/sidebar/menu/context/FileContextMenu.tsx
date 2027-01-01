@@ -17,15 +17,7 @@ export interface IFileContextMenuProps {
 }
 
 export const FileContextMenu: FC<IFileContextMenuProps> = ({
-  menu,
-  clipboard,
-  onClose,
-  onCopy,
-  onCut,
-  onPaste,
-  onRename,
-  onSendTelegram,
-  onDelete,
+  menu, clipboard, onClose, onCopy, onCut, onPaste, onRename, onSendTelegram, onDelete,
 }) => {
   const { t } = useT()
   const ref = useRef<HTMLDivElement>(null)
@@ -35,15 +27,10 @@ export const FileContextMenu: FC<IFileContextMenuProps> = ({
     const onDown = (event: MouseEvent): void => {
       if (ref.current && !ref.current.contains(event.target as Node)) onClose()
     }
-    const onKey = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') onClose()
-    }
+    const onKey = (event: KeyboardEvent): void => { if (event.key === 'Escape') onClose() }
     document.addEventListener('mousedown', onDown)
     window.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('mousedown', onDown)
-      window.removeEventListener('keydown', onKey)
-    }
+    return () => { document.removeEventListener('mousedown', onDown); window.removeEventListener('keydown', onKey) }
   }, [menu, onClose])
 
   if (!menu) return null
@@ -59,57 +46,33 @@ export const FileContextMenu: FC<IFileContextMenuProps> = ({
       ref={ref}
       role="menu"
       style={{ left: Math.max(8, left), top: Math.max(8, top) }}
-      className="anim-pop-in fixed z-50 flex w-48 flex-col rounded-2xl p-1.5 apple-glass-menu"
+      className="anim-pop-in fixed z-50 flex w-48 flex-col gap-0.5 rounded-2xl p-1.5 apple-glass-menu"
     >
-      <button
-        type="button" role="menuitem"
-        onClick={() => { onCopy(menu.node); onClose() }}
-        className="flex h-8 items-center gap-2 rounded-lg px-3 text-left text-sm text-ink hover:bg-surface-2/75"
-      >
+      <button type="button" role="menuitem" onClick={() => { onCopy(menu.node); onClose() }} className="flex h-8 items-center gap-2 rounded-lg px-3 text-left text-sm text-ink hover:bg-surface-2/75">
         <Copy size={14} className="text-ink-muted" aria-hidden="true" />
         <span>{t('lab.copy')}</span>
       </button>
-      <button
-        type="button" role="menuitem"
-        onClick={() => { onCut(menu.node); onClose() }}
-        className="flex h-8 items-center gap-2 rounded-lg px-3 text-left text-sm text-ink hover:bg-surface-2/75"
-      >
+      <button type="button" role="menuitem" onClick={() => { onCut(menu.node); onClose() }} className="flex h-8 items-center gap-2 rounded-lg px-3 text-left text-sm text-ink hover:bg-surface-2/75">
         <Scissors size={14} className="text-ink-muted" aria-hidden="true" />
         <span>{t('lab.cut')}</span>
       </button>
       {clipboard && (
-        <button
-          type="button" role="menuitem"
-          onClick={() => { onPaste(menu.node); onClose() }}
-          className="flex h-8 items-center gap-2 rounded-lg px-3 text-left text-sm text-slate hover:bg-slate-soft"
-        >
+        <button type="button" role="menuitem" onClick={() => { onPaste(menu.node); onClose() }} className="flex h-8 items-center gap-2 rounded-lg px-3 text-left text-sm text-slate hover:bg-slate-soft">
           <ClipboardPaste size={14} aria-hidden="true" />
           <span className="truncate">{t('lab.pasteHere')}</span>
         </button>
       )}
-      <button
-        type="button" role="menuitem"
-        onClick={() => { onRename(menu.node); onClose() }}
-        className="flex h-8 items-center gap-2 rounded-lg px-3 text-left text-sm text-ink hover:bg-surface-2/75"
-      >
+      <button type="button" role="menuitem" onClick={() => { onRename(menu.node); onClose() }} className="flex h-8 items-center gap-2 rounded-lg px-3 text-left text-sm text-ink hover:bg-surface-2/75">
         <Pencil size={14} className="text-ink-muted" aria-hidden="true" />
         <span>{t('lab.rename')}</span>
       </button>
       {canSendTg && (
-        <button
-          type="button" role="menuitem"
-          onClick={() => { onSendTelegram(menu.node); onClose() }}
-          className="flex h-8 items-center gap-2 rounded-lg px-3 text-left text-sm text-slate hover:bg-slate-soft"
-        >
+        <button type="button" role="menuitem" onClick={() => { onSendTelegram(menu.node); onClose() }} className="flex h-8 items-center gap-2 rounded-lg px-3 text-left text-sm text-slate hover:bg-slate-soft">
           <Send size={14} aria-hidden="true" />
           <span className="truncate">{t('common.sendTg')}</span>
         </button>
       )}
-      <button
-        type="button" role="menuitem"
-        onClick={() => { onDelete(menu.node); onClose() }}
-        className="mt-1.5 flex h-8 items-center gap-2 rounded-lg px-3 text-left text-sm text-coral hover:bg-coral-soft"
-      >
+      <button type="button" role="menuitem" onClick={() => { onDelete(menu.node); onClose() }} className="flex h-8 items-center gap-2 rounded-lg px-3 text-left text-sm text-coral hover:bg-coral-soft">
         <Trash2 size={14} aria-hidden="true" />
         <span>{t('common.delete')}</span>
       </button>

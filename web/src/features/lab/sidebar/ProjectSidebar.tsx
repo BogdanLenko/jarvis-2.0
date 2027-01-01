@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState, type FC } from 'react'
+import { useRef, useState, type FC } from 'react'
 import { ArrowLeft, ClipboardPaste, FolderPlus, PanelLeftClose, Upload } from 'lucide-react'
 import { TruncatedText } from '@/components/ui'
 import { FileTreeItem } from '@/features/lab/sidebar/FileTreeItem'
-import { canDropInto, DRAG_PATH_MIME, FileContextMenu, getParentFolder, type IContextMenuState, type IFileClipboard } from '@/features/lab/sidebar/menu'
+import { canDropInto, CreateNamePopover, DRAG_PATH_MIME, FileContextMenu, getParentFolder, type IContextMenuState, type IFileClipboard } from '@/features/lab/sidebar/menu'
 import { ProjectList } from '@/features/lab/sidebar/ProjectList'
 import { cn, useT } from '@/lib'
 import type { IHubFileNode, IHubProject } from '@/store'
@@ -25,36 +25,13 @@ export const ProjectSidebar: FC<IProjectSidebarProps> = (props) => {
   const { t } = useT()
   const { projects, activeProject, tree, activePath, isLoading, onSelectProject, onCreateProject, onRenameProject, onDeleteProject, onOpenNode, onCreateFolder, onUploadFile, onCollapse, onMoveNode, onCopyNode, onRenameNode, onSendTelegramNode, onDeleteNode, className } = props
   const [showProjects, setShowProjects] = useState(!activeProject)
-  const [isAddingFolder, setIsAddingFolder] = useState(false)
-  const [folderName, setFolderName] = useState('')
+  const [folderAnchor, setFolderAnchor] = useState<{ x: number; y: number } | null>(null)
   const [menu, setMenu] = useState<IContextMenuState | null>(null)
   const [clipboard, setClipboard] = useState<IFileClipboard | null>(null)
   const [renamingPath, setRenamingPath] = useState<string | null>(null)
   const [isRootDragOver, setIsRootDragOver] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const newFolderRef = useRef<HTMLFormElement>(null)
   const currentProject = projects.find((project) => project.slug === activeProject)
-
-  useEffect(() => {
-    if (!isAddingFolder) return
-    const onDown = (event: MouseEvent): void => {
-      if (newFolderRef.current && !newFolderRef.current.contains(event.target as Node)) {
-        setIsAddingFolder(false); setFolderName('')
-      }
-    }
-    const onKey = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') { setIsAddingFolder(false); setFolderName('') }
-    }
-    document.addEventListener('mousedown', onDown)
-    window.addEventListener('keydown', onKey)
-    return () => { document.removeEventListener('mousedown', onDown); window.removeEventListener('keydown', onKey) }
-  }, [isAddingFolder])
-
-  const handleCreateFolder = async (): Promise<void> => {
-    const trimmed = folderName.trim()
-    if (!trimmed) return
-    await onCreateFolder(trimmed); setFolderName(''); setIsAddingFolder(false)
-  }
 
   const handlePaste = async (targetFolder: string): Promise<void> => {
     if (!clipboard) return
@@ -87,21 +64,15 @@ export const ProjectSidebar: FC<IProjectSidebarProps> = (props) => {
                     <ClipboardPaste size={16} aria-hidden="true" />
                   </button>
                 )}
-                <button type="button" onMouseDown={(event) => event.stopPropagation()} onClick={() => setIsAddingFolder((prev) => !prev)} aria-label="Создать папку" className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-secondary hover:bg-surface-2 hover:text-ink">
+                <button type="button" onClick={(event) => { const rect = event.currentTarget.getBoundingClientRect(); setFolderAnchor((prev) => (prev ? null : { x: rect.left, y: rect.bottom + 6 })) }} aria-label={t('lab.folderName')} title={t('lab.folderName')} className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-secondary hover:bg-surface-2 hover:text-ink">
                   <FolderPlus size={16} aria-hidden="true" />
                 </button>
-                <button type="button" onClick={() => fileInputRef.current?.click()} aria-label="Загрузить файл" className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-secondary hover:bg-surface-2 hover:text-ink">
+                <button type="button" onClick={() => fileInputRef.current?.click()} aria-label={t('common.upload')} title={t('common.upload')} className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-secondary hover:bg-surface-2 hover:text-ink">
                   <Upload size={16} aria-hidden="true" />
                 </button>
                 <input ref={fileInputRef} type="file" className="hidden" onChange={(event) => { const file = event.target.files?.[0]; if (file) void onUploadFile(file); event.target.value = '' }} />
               </div>
             </div>
-            {isAddingFolder && (
-              <form ref={newFolderRef} onSubmit={(event) => { event.preventDefault(); void handleCreateFolder() }} className="anim-pop-in flex gap-1 pt-1">
-                <input type="text" value={folderName} onChange={(event) => setFolderName(event.target.value)} placeholder={t('lab.folderName')} autoFocus className="h-8 min-w-0 flex-1 rounded-lg border border-hairline bg-surface-2 px-2 text-sm text-ink" />
-                <button type="submit" className="h-8 rounded-lg bg-slate px-3 text-xs font-medium text-surface">{t('common.ok')}</button>
-              </form>
-            )}
           </div>
           <div
             onDragOver={(event) => {
@@ -134,6 +105,14 @@ export const ProjectSidebar: FC<IProjectSidebarProps> = (props) => {
           </div>
         </>
       )}
+      <CreateNamePopover
+        anchor={folderAnchor}
+        title={t('lab.folderName')}
+        placeholder={t('lab.folderName')}
+        submitLabel={t('common.create')}
+        onSubmit={onCreateFolder}
+        onClose={() => setFolderAnchor(null)}
+      />
       <FileContextMenu
         menu={menu} clipboard={clipboard} onClose={() => setMenu(null)}
         onCopy={(node) => setClipboard({ mode: 'copy', path: node.path, name: node.name })}

@@ -15,6 +15,7 @@ export const EN_DICT = {
   'lab.exportPng': 'Export PNG', 'lab.exportMp4': 'Export MP4', 'lab.encodingMp4': 'Encoding MP4…',
   'lab.exportHint': 'Saves frame or video to output/ from the current camera angle.',
   'lab.snapshot': 'Snapshot', 'lab.quickScreenshot': 'Quick scene screenshot (PNG)',
+  'lab.play': 'Play', 'lab.pause': 'Pause', 'lab.timeline': 'Timeline',
   'lab.exportVideo': 'Export video', 'lab.duration': 'Duration', 'lab.fps': 'Frame rate',
   'lab.resolution': 'Resolution', 'lab.resolutionSource': 'Source', 'lab.outputFolder': 'Saves to output/ folder',
   'lab.fileProps': 'File properties', 'lab.propName': 'Name', 'lab.propPath': 'Path', 'lab.propFormat': 'Format',

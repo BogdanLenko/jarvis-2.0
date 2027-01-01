@@ -81,12 +81,12 @@ export const FilePreviewMedia: FC<IFilePreviewMediaProps> = ({ file }) => {
   }
   if (isCsv && csvData && csvData.headers.length > 0) {
     return (
-      <div className="smooth-scroll flex min-h-0 flex-1 flex-col overflow-auto rounded-xl bg-surface p-2">
+      <div className="smooth-scroll flex min-h-0 flex-1 flex-col overflow-auto rounded-xl bg-surface">
         <table className="w-full border-collapse tabular-mono text-xs">
-          <thead className="sticky top-0 bg-surface-2">
+          <thead className="sticky top-0 z-10 bg-surface-2">
             <tr>
               {csvData.headers.map((header, idx) => (
-                <th key={idx} className="border-b border-hairline px-2 py-1 text-left font-medium text-ink-secondary">{header}</th>
+                <th key={idx} className="border-b border-hairline px-2.5 py-1.5 text-left font-medium text-ink-secondary first:rounded-tl-xl last:rounded-tr-xl">{header}</th>
               ))}
             </tr>
           </thead>
@@ -94,14 +94,14 @@ export const FilePreviewMedia: FC<IFilePreviewMediaProps> = ({ file }) => {
             {csvData.rows.map((row, rowIdx) => (
               <tr key={rowIdx}>
                 {csvData.headers.map((_, colIdx) => (
-                  <td key={colIdx} className="border-b border-hairline/60 px-2 py-1 text-ink truncate max-w-24">{row[colIdx] ?? ''}</td>
+                  <td key={colIdx} className="border-b border-hairline/60 px-2.5 py-1 text-ink truncate max-w-24">{row[colIdx] ?? ''}</td>
                 ))}
               </tr>
             ))}
           </tbody>
         </table>
         {(csvData.extraRows > 0 || csvData.extraCols > 0) && (
-          <div className="px-2 pt-1.5 text-xs text-ink-muted">
+          <div className="px-2.5 py-1.5 text-xs text-ink-muted">
             {csvData.extraRows > 0 ? `+${csvData.extraRows} rows` : ''}{csvData.extraRows > 0 && csvData.extraCols > 0 ? ' · ' : ''}{csvData.extraCols > 0 ? `+${csvData.extraCols} cols` : ''}
           </div>
         )}

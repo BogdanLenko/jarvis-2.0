@@ -1,7 +1,7 @@
 import { useState, type FC } from 'react'
-import { FolderPlus, MoreHorizontal, PanelLeftClose, Plus } from 'lucide-react'
+import { MoreHorizontal, PanelLeftClose, Plus } from 'lucide-react'
 import { TruncatedText } from '@/components/ui'
-import { ProjectContextMenu, type IProjectContextMenuState } from '@/features/lab/sidebar/menu'
+import { CreateNamePopover, ProjectContextMenu, type IProjectContextMenuState } from '@/features/lab/sidebar/menu'
 import { cn, useT } from '@/lib'
 import type { IHubProject } from '@/store'
 
@@ -17,19 +17,10 @@ export interface IProjectListProps {
 
 export const ProjectList: FC<IProjectListProps> = ({ projects, activeSlug, onSelect, onCreate, onRename, onDelete, onCollapse }) => {
   const { t } = useT()
-  const [isAdding, setIsAdding] = useState(false)
-  const [name, setName] = useState('')
+  const [createAnchor, setCreateAnchor] = useState<{ x: number; y: number } | null>(null)
   const [menu, setMenu] = useState<IProjectContextMenuState | null>(null)
   const [renamingSlug, setRenamingSlug] = useState<string | null>(null)
   const [renameDraft, setRenameDraft] = useState('')
-
-  const handleSubmit = async (): Promise<void> => {
-    const trimmed = name.trim()
-    if (!trimmed) return
-    await onCreate(trimmed)
-    setName('')
-    setIsAdding(false)
-  }
 
   const commitRename = (slug: string, origName: string): void => {
     const trimmed = renameDraft.trim()
@@ -44,8 +35,9 @@ export const ProjectList: FC<IProjectListProps> = ({ projects, activeSlug, onSel
         <div className="flex items-center gap-1">
           <button
             type="button"
-            onClick={() => setIsAdding((prev) => !prev)}
-            aria-label="Создать проект"
+            onClick={(event) => { const rect = event.currentTarget.getBoundingClientRect(); setCreateAnchor((prev) => (prev ? null : { x: rect.left, y: rect.bottom + 6 })) }}
+            aria-label={t('lab.projectName')}
+            title={t('lab.projectName')}
             className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-secondary hover:bg-surface-2 hover:text-ink"
           >
             <Plus size={16} aria-hidden="true" />
@@ -62,22 +54,6 @@ export const ProjectList: FC<IProjectListProps> = ({ projects, activeSlug, onSel
           )}
         </div>
       </div>
-      {isAdding && (
-        <form
-          onSubmit={(event) => { event.preventDefault(); void handleSubmit() }}
-          className="flex flex-col gap-2 rounded-xl border border-hairline bg-surface-2 p-2"
-        >
-          <input
-            type="text" value={name} onChange={(event) => setName(event.target.value)}
-            placeholder={t('lab.projectName')} autoFocus
-            className="h-8 rounded-lg border border-hairline bg-surface px-2 text-sm text-ink"
-          />
-          <button type="submit" className="inline-flex h-8 items-center justify-center gap-1 rounded-lg bg-slate text-sm font-medium text-surface">
-            <FolderPlus size={16} aria-hidden="true" />
-            <span>{t('common.create')}</span>
-          </button>
-        </form>
-      )}
       <div className="flex flex-col gap-1">
         {projects.map((project) => {
           const isRenaming = renamingSlug === project.slug
@@ -130,6 +106,14 @@ export const ProjectList: FC<IProjectListProps> = ({ projects, activeSlug, onSel
           )
         })}
       </div>
+      <CreateNamePopover
+        anchor={createAnchor}
+        title={t('lab.projectName')}
+        placeholder={t('lab.projectName')}
+        submitLabel={t('common.create')}
+        onSubmit={onCreate}
+        onClose={() => setCreateAnchor(null)}
+      />
       <ProjectContextMenu
         menu={menu}
         onClose={() => setMenu(null)}

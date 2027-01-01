@@ -84,7 +84,7 @@ export const BoardToolbar: FC<IBoardToolbarProps> = ({
             onClick={onDeleteSelected}
             aria-label={t('common.delete')}
             title={t('common.delete')}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-coral text-surface transition-transform active:scale-95 md:h-9 md:w-auto md:gap-1.5 md:px-3 md:text-sm md:font-medium"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-coral text-white transition-transform active:scale-95 md:h-9 md:w-auto md:gap-1.5 md:px-3 md:text-sm md:font-medium"
           >
             <Trash2 size={14} aria-hidden="true" />
             <span className="hidden md:inline">{t('common.delete')}</span>

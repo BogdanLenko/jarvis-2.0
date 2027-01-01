@@ -7,5 +7,5 @@ export {
   type IContextMenuState,
   type IFileClipboard,
 } from '@/features/lab/sidebar/menu/file-clipboard'
-export { FileContextMenu } from '@/features/lab/sidebar/menu/FileContextMenu'
-export { ProjectContextMenu, type IProjectContextMenuState } from '@/features/lab/sidebar/menu/ProjectContextMenu'
+export { CreateNamePopover, type ICreateNamePopoverProps } from '@/features/lab/sidebar/menu/CreateNamePopover'
+export { FileContextMenu, ProjectContextMenu, type IProjectContextMenuState } from '@/features/lab/sidebar/menu/context'
