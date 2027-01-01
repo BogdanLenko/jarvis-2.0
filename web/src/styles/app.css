@@ -89,10 +89,16 @@
 }
 
 .apple-glass-menu {
-  background: color-mix(in srgb, var(--surface) 64%, transparent);
+  background: color-mix(in srgb, var(--surface-popup, var(--surface-2)) 74%, transparent);
   -webkit-backdrop-filter: blur(24px) saturate(180%);
   backdrop-filter: blur(24px) saturate(180%);
   box-shadow: var(--shadow-float);
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 240ms;
+  animation-timing-function: var(--ease-editorial);
 }
 
 .lang-pill-thumb {
@@ -282,6 +288,15 @@
   .truncate-reveal-enter, .truncate-reveal-exit {
     animation: none;
   }
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
+}
+
+html[data-low-power="true"]::view-transition-old(root),
+html[data-low-power="true"]::view-transition-new(root) {
+  animation-duration: 0.001ms !important;
 }
 
 html[data-low-power="true"] *,

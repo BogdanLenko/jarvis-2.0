@@ -139,6 +139,6 @@ export interface IStudyData {
   quizResults?: IStudyQuizResult[]; matchRecords?: IStudyMatchRecord[]; updatedAt: string
 }
 export interface IHubPreferences {
-  theme: 'light' | 'dark'; language?: 'en' | 'de' | 'ru'; exportFps: number; exportDurationSec: number
+  theme: 'graphite' | 'slate' | 'light' | 'dark'; language?: 'en' | 'de' | 'ru'; exportFps: number; exportDurationSec: number
   defaultProject: string; memoryNotes: string
 }

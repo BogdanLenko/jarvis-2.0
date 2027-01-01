@@ -85,6 +85,8 @@ export const DE_DICT: Record<TTranslationKey, string> = {
   'prefs.memory': 'Speicher', 'prefs.system': 'System', 'prefs.appearance': 'Darstellung & Sprache',
   'prefs.appearanceHint': 'Sprache, Design und Videoexport.', 'prefs.language': 'Sprache',
   'prefs.darkMode': 'Dunkles Design', 'prefs.fps': 'MP4-Bildrate (FPS)', 'prefs.duration': 'MP4-Dauer',
+  'prefs.theme': 'Design', 'prefs.themeGraphite': 'Graphite', 'prefs.themeGraphiteDesc': 'Neutral dunkel',
+  'prefs.themeSlate': 'Slate', 'prefs.themeSlateDesc': 'Kühl blaugrau', 'prefs.themeLight': 'Light', 'prefs.themeLightDesc': 'Helles Studio',
   'prefs.performance': 'Leistung', 'prefs.performanceHint': 'Hält die Oberfläche auf schwächeren Geräten flüssig.',
   'prefs.lowPower': 'Für schwache Geräte optimieren',
   'prefs.lowPowerHint': 'Deaktiviert alle Animationen, Übergänge, Weichzeichner, weiches Scrollen und 3D-Nachbearbeitung. Die Simulation läuft normal weiter.',

@@ -3,6 +3,7 @@ export {
   readStudioPalette,
   resolveStudioColor,
   resolveStudioMaterial,
+  resolveThemeStep1Bg,
   resolveVectorColor,
   type IStudioMaterialPreset,
   type IStudioPalette,

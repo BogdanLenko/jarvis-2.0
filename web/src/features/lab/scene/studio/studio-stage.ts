@@ -5,11 +5,12 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
 import { SMAAPass } from 'three/examples/jsm/postprocessing/SMAAPass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
-import { readStudioPalette } from '@/features/lab/scene/studio/studio-palette'
+import { readStudioPalette, resolveThemeStep1Bg } from '@/features/lab/scene/studio/studio-palette'
+import type { TThemeMode } from '@/store/workspace-types'
 
 export interface IStudioStage {
   scene: THREE.Scene; renderer: THREE.WebGLRenderer
-  setGridVisible: (visible: boolean) => void; applyTheme: (isDark: boolean) => void; applyLowPower: (enabled: boolean) => void
+  setGridVisible: (visible: boolean) => void; applyTheme: (theme: TThemeMode) => void; applyLowPower: (enabled: boolean) => void
   resize: (width: number, height: number) => void; render: () => void; dispose: () => void
 }
 
@@ -46,32 +47,19 @@ function buildStudioGrid(major: string, minor: string, isDark: boolean): { mesh:
   return { mesh, mat }
 }
 
-function buildStudioBackdropTexture(centerHex: string, edgeHex: string): THREE.CanvasTexture {
-  const size = 512; const canvas = document.createElement('canvas')
-  canvas.width = size; canvas.height = size
-  const ctx = canvas.getContext('2d')
-  if (ctx) {
-    const grad = ctx.createRadialGradient(size * 0.5, size * 0.46, size * 0.04, size * 0.5, size * 0.5, size * 0.68)
-    grad.addColorStop(0, centerHex); grad.addColorStop(1, edgeHex)
-    ctx.fillStyle = grad; ctx.fillRect(0, 0, size, size)
-  }
-  const tex = new THREE.CanvasTexture(canvas)
-  tex.colorSpace = THREE.SRGBColorSpace
-  return tex
-}
+const BG_TRANSITION_MS = 280
 
 export interface IStudioStageOptions { headlessCapture?: boolean }
-export function createStudioStage(canvas: HTMLCanvasElement, camera: THREE.PerspectiveCamera, width: number, height: number, initialIsDark: boolean, options?: IStudioStageOptions): IStudioStage {
+export function createStudioStage(canvas: HTMLCanvasElement, camera: THREE.PerspectiveCamera, width: number, height: number, initialTheme: TThemeMode, options?: IStudioStageOptions): IStudioStage {
   const safeW = Math.max(2, width)
   const safeH = Math.max(2, height)
   const isHeadless = Boolean(options?.headlessCapture)
-  let dark = initialIsDark; let lowPower = typeof document !== 'undefined' && document.documentElement.dataset.lowPower === 'true'
+  let dark = initialTheme !== 'light'; let lowPower = typeof document !== 'undefined' && document.documentElement.dataset.lowPower === 'true'
   const palette = readStudioPalette(dark)
 
-  let bgTexture = buildStudioBackdropTexture(palette.bgCenter, palette.bgEdge)
-  const scene = new THREE.Scene()
-  scene.background = bgTexture
-  scene.fog = new THREE.Fog(palette.bgEdge, 12, 30)
+  const currentBg = new THREE.Color(resolveThemeStep1Bg(initialTheme))
+  const startBg = currentBg.clone(); const targetBg = currentBg.clone(); let bgTransitionStart = 0
+  const scene = new THREE.Scene(); scene.background = currentBg; scene.fog = new THREE.Fog(currentBg.clone(), 12, 30)
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true })
   const getRenderScale = (w: number, h: number): number => (isHeadless || lowPower ? 1 : (window.devicePixelRatio || 1) >= 1.5 ? Math.min(window.devicePixelRatio || 1, 2) : w * h <= 2_200_000 ? 2 : 1.5)
@@ -104,7 +92,16 @@ export function createStudioStage(canvas: HTMLCanvasElement, camera: THREE.Persp
     bloomPass.enabled = dark; composer.setPixelRatio(curDpr); composer.setSize(safeW, safeH)
     composer.addPass(new RenderPass(scene, camera)); composer.addPass(bloomPass); composer.addPass(new OutputPass()); composer.addPass(smaaPass)
   }
-  const renderNow = (): void => { if (composer && !lowPower) composer.render(); else renderer.render(scene, camera) }
+  const renderNow = (): void => {
+    if (bgTransitionStart > 0) {
+      const raw = Math.min(1, (performance.now() - bgTransitionStart) / BG_TRANSITION_MS)
+      const eased = 1 - Math.pow(1 - raw, 3)
+      currentBg.copy(startBg).lerp(targetBg, eased)
+      if (scene.fog instanceof THREE.Fog) scene.fog.color.copy(currentBg)
+      if (raw >= 1) bgTransitionStart = 0
+    }
+    if (composer && !lowPower) composer.render(); else renderer.render(scene, camera)
+  }
   const applySize = (nextW: number, nextH: number, force = false): void => {
     if (nextW < 2 || nextH < 2) return
     const nextDpr = getRenderScale(nextW, nextH); if (!force && nextW === curW && nextH === curH && nextDpr === curDpr) return
@@ -120,13 +117,13 @@ export function createStudioStage(canvas: HTMLCanvasElement, camera: THREE.Persp
   return {
     scene, renderer,
     setGridVisible: (visible) => { grid.mesh.visible = visible },
-    applyTheme: (isDark) => {
-      dark = isDark
+    applyTheme: (theme) => {
+      dark = theme !== 'light'
       const next = readStudioPalette(dark)
-      bgTexture.dispose()
-      bgTexture = buildStudioBackdropTexture(next.bgCenter, next.bgEdge)
-      scene.background = bgTexture
-      scene.fog = new THREE.Fog(next.bgEdge, 12, 30)
+      const nextBgHex = resolveThemeStep1Bg(theme)
+      const isInstant = isHeadless || lowPower || (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+      if (isInstant) { currentBg.set(nextBgHex); targetBg.set(nextBgHex); bgTransitionStart = 0; if (scene.fog instanceof THREE.Fog) scene.fog.color.copy(currentBg) }
+      else { startBg.copy(currentBg); targetBg.set(nextBgHex); bgTransitionStart = performance.now() }
       renderer.toneMappingExposure = dark ? 1.02 : 1.04
       scene.environmentIntensity = dark ? 0.56 : 0.72
       hemiLight.groundColor.set(dark ? '#14161C' : '#E6E3DC')
@@ -141,7 +138,6 @@ export function createStudioStage(canvas: HTMLCanvasElement, camera: THREE.Persp
     render: renderNow,
     dispose: () => {
       grid.mesh.geometry.dispose(); grid.mat.dispose()
-      bgTexture.dispose()
       composer?.dispose(); rt?.dispose(); envTarget.dispose(); renderer.dispose()
     },
   }

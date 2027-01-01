@@ -1,25 +1,33 @@
-:root {
-  --bg: #F4F4F1;
-  --viewport-center: #F9F9F6;
-  --surface: #FFFFFF;
-  --surface-2: #EEEEEA;
-  --ink: #191B1F;
-  --ink-secondary: #525760;
-  --ink-muted: #848B96;
-  --hairline: rgba(25, 27, 31, 0.08);
-  --hairline-strong: rgba(25, 27, 31, 0.14);
+@import "@radix-ui/colors/slate.css";
+@import "@radix-ui/colors/blue.css";
+@import "@radix-ui/colors/gray-dark.css";
+@import "@radix-ui/colors/slate-dark.css";
+@import "@radix-ui/colors/blue-dark.css";
+
+:root,
+[data-theme="light"] {
+  --bg: var(--slate-1);
+  --viewport-center: var(--slate-2);
+  --surface: var(--slate-2);
+  --surface-2: var(--slate-3);
+  --surface-popup: var(--slate-3);
+  --ink: var(--slate-12);
+  --ink-secondary: var(--slate-11);
+  --ink-muted: var(--slate-10);
+  --hairline: var(--slate-6);
+  --hairline-strong: var(--slate-7);
   --shadow-soft: 0 4px 20px rgba(25, 27, 31, 0.045);
   --shadow-float: 0 8px 32px rgba(25, 27, 31, 0.075);
   --backdrop: rgba(25, 27, 31, 0.28);
 
-  --slate: #2964CC;
+  --slate: var(--blue-9);
   --sage: #3F8F6B;
   --coral: #D95F43;
   --amber: #D99B38;
   --plum: #5C5682;
   --teal: #1F9D8B;
 
-  --slate-soft: rgba(41, 100, 204, 0.12);
+  --slate-soft: color-mix(in srgb, var(--blue-9) 14%, transparent);
   --sage-soft: rgba(63, 143, 107, 0.12);
   --coral-soft: rgba(217, 95, 67, 0.12);
   --amber-soft: rgba(217, 155, 56, 0.14);
@@ -29,28 +37,59 @@
   --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-html[data-theme="dark"] {
-  --bg: #0D0F14;
-  --viewport-center: #12151B;
-  --surface: #181B21;
-  --surface-2: #21252E;
-  --ink: #F0F2F5;
-  --ink-secondary: #A4ABB7;
-  --ink-muted: #6F7785;
-  --hairline: rgba(240, 242, 245, 0.08);
-  --hairline-strong: rgba(240, 242, 245, 0.16);
+[data-theme="graphite"] {
+  --bg: var(--gray-1);
+  --viewport-center: var(--gray-2);
+  --surface: var(--gray-2);
+  --surface-2: var(--gray-3);
+  --surface-popup: var(--gray-3);
+  --ink: var(--gray-12);
+  --ink-secondary: var(--gray-11);
+  --ink-muted: var(--gray-10);
+  --hairline: var(--gray-6);
+  --hairline-strong: var(--gray-7);
   --shadow-soft: 0 4px 24px rgba(0, 0, 0, 0.30);
   --shadow-float: 0 12px 36px rgba(0, 0, 0, 0.45);
   --backdrop: rgba(0, 0, 0, 0.58);
 
-  --slate: #2F70E1;
+  --slate: var(--blue-9);
   --sage: #55B689;
   --coral: #EE7458;
   --amber: #F2B44B;
   --plum: #877FB5;
   --teal: #38C9B4;
 
-  --slate-soft: rgba(47, 112, 225, 0.18);
+  --slate-soft: color-mix(in srgb, var(--blue-9) 20%, transparent);
+  --sage-soft: rgba(85, 182, 137, 0.16);
+  --coral-soft: rgba(238, 116, 88, 0.16);
+  --amber-soft: rgba(242, 180, 75, 0.16);
+  --plum-soft: rgba(135, 127, 181, 0.16);
+  --teal-soft: rgba(56, 201, 180, 0.16);
+}
+
+[data-theme="slate"] {
+  --bg: var(--slate-1);
+  --viewport-center: var(--slate-2);
+  --surface: var(--slate-2);
+  --surface-2: var(--slate-3);
+  --surface-popup: var(--slate-3);
+  --ink: var(--slate-12);
+  --ink-secondary: var(--slate-11);
+  --ink-muted: var(--slate-10);
+  --hairline: var(--slate-6);
+  --hairline-strong: var(--slate-7);
+  --shadow-soft: 0 4px 24px rgba(0, 0, 0, 0.30);
+  --shadow-float: 0 12px 36px rgba(0, 0, 0, 0.45);
+  --backdrop: rgba(0, 0, 0, 0.58);
+
+  --slate: var(--blue-9);
+  --sage: #55B689;
+  --coral: #EE7458;
+  --amber: #F2B44B;
+  --plum: #877FB5;
+  --teal: #38C9B4;
+
+  --slate-soft: color-mix(in srgb, var(--blue-9) 20%, transparent);
   --sage-soft: rgba(85, 182, 137, 0.16);
   --coral-soft: rgba(238, 116, 88, 0.16);
   --amber-soft: rgba(242, 180, 75, 0.16);

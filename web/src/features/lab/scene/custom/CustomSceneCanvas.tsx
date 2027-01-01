@@ -9,7 +9,7 @@ import { createCustomPhysicsWorker, type ICustomObservation, type ICustomWorkerM
 import { ScenePlayerBar } from '@/features/lab/scene/ScenePlayerBar'
 import { createStudioStage, type IStudioStage } from '@/features/lab/scene/studio'
 import { classifyParamChange, createDvrBuffer, createDvrCursor, paramsEqual, resolveResetParamIds, syncDvrPlayback } from '@/features/lab/scene/timeline'
-import { cn, useT } from '@/lib'
+import { cn, isDarkThemeMode, useT } from '@/lib'
 import { useSceneVectorsStore, useWorkspaceStore, type ILabTab, type ISceneManifest, type ISceneTelemetry } from '@/store'
 
 export interface ICustomSceneCanvasProps {
@@ -43,7 +43,7 @@ export const CustomSceneCanvas: FC<ICustomSceneCanvasProps> = ({
     const isClearBump = clearTrailTick !== prevClearRef.current; prevClearRef.current = clearTrailTick
     if (isClearBump && isActiveRef.current) rigRef.current?.clearTrails()
   }, [clearTrailTick])
-  useEffect(() => { const isDark = theme === 'dark'; stageRef.current?.applyTheme(isDark); rigRef.current?.applyTheme(isDark) }, [theme])
+  useEffect(() => { const isDark = isDarkThemeMode(theme); stageRef.current?.applyTheme(theme); rigRef.current?.applyTheme(isDark) }, [theme])
   useEffect(() => { stageRef.current?.applyLowPower(lowPowerMode) }, [lowPowerMode])
   useEffect(() => {
     if (!isActive) return
@@ -59,9 +59,9 @@ export const CustomSceneCanvas: FC<ICustomSceneCanvasProps> = ({
   useEffect(() => {
     const container = containerRef.current; const canvas = canvasRef.current
     if (!container || !canvas || !compiledJs) return
-    const isDark = useWorkspaceStore.getState().theme === 'dark'; const m = manifestRef.current
+    const initialTheme = useWorkspaceStore.getState().theme; const m = manifestRef.current
     const camera = new THREE.PerspectiveCamera(42, container.clientWidth / Math.max(1, container.clientHeight), 0.1, 100); camera.position.set(...m.camera.position)
-    const stage = createStudioStage(canvas, camera, container.clientWidth, container.clientHeight, isDark); stageRef.current = stage
+    const stage = createStudioStage(canvas, camera, container.clientWidth, container.clientHeight, initialTheme); stageRef.current = stage
     const controls = new OrbitControls(camera, canvas); controls.enableDamping = true; controls.target.set(...m.camera.target); controls.update()
     const rig = buildCustomSceneRig(); rigRef.current = rig; stage.scene.add(rig.group)
     const syncSize = (): void => { stage.resize(container.clientWidth, container.clientHeight) }

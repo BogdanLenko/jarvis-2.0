@@ -85,6 +85,8 @@ export const RU_DICT: Record<TTranslationKey, string> = {
   'prefs.memory': 'Память', 'prefs.system': 'Система', 'prefs.appearance': 'Язык, тема и экспорт',
   'prefs.appearanceHint': 'Параметры интерфейса и рендера видео.', 'prefs.language': 'Язык интерфейса',
   'prefs.darkMode': 'Тёмная тема', 'prefs.fps': 'Частота кадров MP4 (FPS)', 'prefs.duration': 'Длительность MP4',
+  'prefs.theme': 'Тема', 'prefs.themeGraphite': 'Graphite', 'prefs.themeGraphiteDesc': 'Нейтральная тёмная',
+  'prefs.themeSlate': 'Slate', 'prefs.themeSlateDesc': 'Холодная синяя', 'prefs.themeLight': 'Light', 'prefs.themeLightDesc': 'Светлая студия',
   'prefs.performance': 'Производительность', 'prefs.performanceHint': 'Сделай интерфейс максимально лёгким на слабых устройствах.',
   'prefs.lowPower': 'Оптимизировать под слабые устройства',
   'prefs.lowPowerHint': 'Отключает все анимации, переходы, блюр, плавный скролл и 3D постобработку. Сама симуляция продолжает работать.',

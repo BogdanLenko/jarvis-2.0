@@ -1,3 +1,5 @@
+import type { TThemeMode } from '@/store/workspace-types'
+
 export interface IStudioPalette {
   bg: string; bgCenter: string; bgEdge: string; gridMajor: string; gridMinor: string
   frame: string; stringColor: string; bob: string; trail: string; velocity: string; accel: string
@@ -16,8 +18,22 @@ const DARK_PALETTE: IStudioPalette = {
   brass: '#F2B44B', anodizedBlue: '#5B93CF', slateIndigo: '#877FB5', sage: '#55B689', steel: '#94A0B2',
 }
 
+const THEME_STEP1_BG: Record<TThemeMode, string> = {
+  graphite: '#111111',
+  slate: '#111113',
+  light: '#fcfcfd',
+}
+
 export function isDarkTheme(): boolean {
-  return document.documentElement.dataset.theme === 'dark'
+  return document.documentElement.dataset.theme !== 'light'
+}
+
+export function resolveThemeStep1Bg(theme: TThemeMode): string {
+  if (typeof document !== 'undefined' && document.documentElement.dataset.theme === theme) {
+    const tokenBg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()
+    if (tokenBg) return tokenBg
+  }
+  return THEME_STEP1_BG[theme]
 }
 
 export function readStudioPalette(isDark = isDarkTheme()): IStudioPalette {

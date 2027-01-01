@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import type { IModelLogicDoc } from '@/features/lab/logic/model-logic-types'
+import { applyDomTheme, normalizeTheme } from '@/lib/ui/theme'
 import {
   DEFAULT_SCENE_ELEMENTS,
   type IBoardMetaItem, type ILabTab, type ISceneManifest, type ISceneTelemetry, type ISceneTimelineState, type IToastItem,
@@ -50,9 +51,9 @@ function readInitialLang(): TLanguageCode {
 
 const DEFAULT_TIMELINE: ISceneTimelineState = { minT: 0, maxT: 0, currentT: 0, isLive: true, isScrubbing: false, scrubTargetT: null, jumpLiveTick: 0 }
 
-const savedTheme: TThemeMode = (typeof window !== 'undefined' && window.localStorage.getItem('ws-theme') === 'dark') ? 'dark' : 'light'
+const savedTheme: TThemeMode = typeof window !== 'undefined' ? normalizeTheme(window.localStorage.getItem('ws-theme')) : 'light'
 const savedLowPower: boolean = typeof window !== 'undefined' && window.localStorage.getItem('ws-low-power') === 'true'
-if (typeof document !== 'undefined') document.documentElement.dataset.lowPower = savedLowPower ? 'true' : 'false'
+if (typeof document !== 'undefined') { applyDomTheme(savedTheme); document.documentElement.dataset.lowPower = savedLowPower ? 'true' : 'false' }
 
 export const useWorkspaceStore = create<IWorkspaceState>((set) => ({
   activeTab: 'lab', theme: savedTheme, language: readInitialLang(), lowPowerMode: savedLowPower,
@@ -70,12 +71,12 @@ export const useWorkspaceStore = create<IWorkspaceState>((set) => ({
 
   setActiveTab: (activeTab) => set({ activeTab }),
   toggleTheme: () => set((state) => {
-    const next: TThemeMode = state.theme === 'light' ? 'dark' : 'light'
-    window.localStorage.setItem('ws-theme', next); document.documentElement.dataset.theme = next
+    const next: TThemeMode = state.theme === 'light' ? 'graphite' : 'light'
+    window.localStorage.setItem('ws-theme', next); applyDomTheme(next)
     return { theme: next }
   }),
   setTheme: (theme) => set(() => {
-    window.localStorage.setItem('ws-theme', theme); document.documentElement.dataset.theme = theme
+    window.localStorage.setItem('ws-theme', theme); applyDomTheme(theme)
     return { theme }
   }),
   setLanguage: (language) => set(() => { window.localStorage.setItem('ws-lang', language); document.documentElement.lang = language; return { language } }),

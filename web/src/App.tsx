@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FC } from 'react'
 import { LoginView } from '@/features/auth'
-import { apiClient, useT } from '@/lib'
+import { apiClient, applyDomTheme, useT } from '@/lib'
 import { useWorkspaceStore, type TAuthMode } from '@/store'
 import { WorkspaceShell } from '@/WorkspaceShell'
 
@@ -33,7 +33,7 @@ export const App: FC = () => {
   }, [setAuthMode])
 
   useEffect(() => {
-    document.documentElement.dataset.theme = theme
+    applyDomTheme(theme)
     document.documentElement.lang = language
     document.documentElement.dataset.lowPower = lowPowerMode ? 'true' : 'false'
   }, [theme, language, lowPowerMode])

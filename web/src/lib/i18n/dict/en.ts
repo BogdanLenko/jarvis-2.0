@@ -83,6 +83,8 @@ export const EN_DICT = {
   'prefs.memory': 'Memory', 'prefs.system': 'System', 'prefs.appearance': 'Appearance & language',
   'prefs.appearanceHint': 'Language, theme, and video export defaults.', 'prefs.language': 'Interface language',
   'prefs.darkMode': 'Dark theme', 'prefs.fps': 'MP4 frame rate (FPS)', 'prefs.duration': 'MP4 duration',
+  'prefs.theme': 'Theme', 'prefs.themeGraphite': 'Graphite', 'prefs.themeGraphiteDesc': 'Neutral dark',
+  'prefs.themeSlate': 'Slate', 'prefs.themeSlateDesc': 'Cool blue-dark', 'prefs.themeLight': 'Light', 'prefs.themeLightDesc': 'Bright studio',
   'prefs.performance': 'Performance', 'prefs.performanceHint': 'Keep the UI fast on older phones and laptops.',
   'prefs.lowPower': 'Optimize for low-end devices',
   'prefs.lowPowerHint': 'Disables all UI animations, transitions, frosted blur, smooth scroll, and 3D post-processing. The simulation itself stays live.',

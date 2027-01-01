@@ -1,6 +1,6 @@
 import type { FC } from 'react'
 import { NavPill } from '@/components/topbar/NavPill'
-import { TopBarActions } from '@/components/topbar/TopBarActions'
+import { TopBarActions } from '@/components/topbar/menu'
 import { BoardSwitcherPill } from '@/features/board/controls'
 
 export const TopBar: FC = () => {

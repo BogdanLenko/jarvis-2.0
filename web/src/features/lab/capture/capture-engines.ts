@@ -8,6 +8,7 @@ import {
 } from '@/features/lab/scene/engine'
 import { computeAutoView2d, drawHybrid2dFrame, type IHybrid2dObservation } from '@/features/lab/scene/hybrid2d/renderer'
 import { createStudioStage } from '@/features/lab/scene/studio'
+import { applyDomTheme, isDarkThemeMode, normalizeTheme } from '@/lib/ui/theme'
 import type { TSceneElementId } from '@/store'
 
 const ALL_ELEMENTS: Record<TSceneElementId, boolean> = {
@@ -47,13 +48,14 @@ async function importPhysicsModule<TObs>(compiledJs: string): Promise<{ mod: IPh
 }
 
 function setupThree(canvas: HTMLCanvasElement, bundle: ICaptureBundle) {
-  const isDark = bundle.theme === 'dark'
-  document.documentElement.dataset.theme = isDark ? 'dark' : 'light'
+  const resolvedTheme = normalizeTheme(bundle.theme)
+  const isDark = isDarkThemeMode(resolvedTheme)
+  applyDomTheme(resolvedTheme)
   const palette = readScenePalette(isDark)
   const camera = new THREE.PerspectiveCamera(42, bundle.width / Math.max(1, bundle.height), 0.1, 100)
   camera.position.set(...(bundle.camera?.position ?? bundle.manifest.camera.position))
   camera.lookAt(...(bundle.camera?.target ?? bundle.manifest.camera.target))
-  const stage = createStudioStage(canvas, camera, bundle.width, bundle.height, isDark, { headlessCapture: true })
+  const stage = createStudioStage(canvas, camera, bundle.width, bundle.height, resolvedTheme, { headlessCapture: true })
   return { palette, stage, camera }
 }
 
