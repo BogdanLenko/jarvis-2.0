@@ -1,6 +1,7 @@
 services:
   opencode:
     image: jarvis-2:latest
+    profiles: ["opencode"]
     build: .
     command: ["opencode"]
     environment:
@@ -39,14 +40,22 @@ services:
 
   jarvis:
     image: jarvis-2:latest
-    pull_policy: never
+    build: .
     command: ["bot"]
-    depends_on:
-      opencode:
-        condition: service_healthy
     env_file: .env
     environment:
       BOT_CLONE_MODE: "false"
+      AGENT_BACKEND: "${AGENT_BACKEND:-antigravity}"
+      ANTIGRAVITY_MODEL: "${ANTIGRAVITY_MODEL:-}"
+      ANTIGRAVITY_SANDBOX: "${ANTIGRAVITY_SANDBOX:-false}"
+      HOME: "/data/antigravity/home"
+      SANDBOX_DIR: "/data/sandbox"
+      UV_CACHE_DIR: "/data/sandbox/uv-cache"
+      UV_PYTHON_INSTALL_DIR: "/data/sandbox/python"
+      PIP_CACHE_DIR: "/data/sandbox/pip-cache"
+      BUN_INSTALL_CACHE_DIR: "/data/sandbox/bun-cache"
+      VIRTUAL_ENV: "/data/sandbox/venv"
+      PATH: "/data/sandbox/venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
       DATABASE_PATH: /data/db/jarvis.db
       WORKSPACES_DIR: /data/workspaces
       OPEN_CODE_BASE_URL: http://opencode:4096
@@ -58,6 +67,7 @@ services:
       - "127.0.0.1:${HUB_PORT:-4098}:4098"
     volumes:
       - jarvis_data:/data
+      - jarvis_sandbox:/data/sandbox
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS --max-time 2 http://127.0.0.1:4098/api/health || exit 1"]
       interval: 5s

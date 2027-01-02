@@ -29,10 +29,14 @@ export async function syncJarvisSkills(repoRoot: string, workspacesDir: string):
     throw error
   }
 
-  const targetOpencodeDir = join(resolve(workspacesDir), '.opencode')
-  const targetSkillsDir = join(targetOpencodeDir, 'skills')
-  await assertNotSymlink(targetOpencodeDir)
-  await assertNotSymlink(targetSkillsDir)
+  const targetRoots = [
+    join(resolve(workspacesDir), '.opencode'),
+    join(resolve(workspacesDir), '.agents'),
+  ]
+  for (const targetRoot of targetRoots) {
+    await assertNotSymlink(targetRoot)
+    await assertNotSymlink(join(targetRoot, 'skills'))
+  }
 
   const synced: string[] = []
   for (const entry of entries) {
@@ -50,13 +54,15 @@ export async function syncJarvisSkills(repoRoot: string, workspacesDir: string):
       throw error
     }
 
-    const destDir = join(targetSkillsDir, entry.name)
-    const destFile = join(destDir, SKILL_FILE_NAME)
-    await mkdir(destDir, { recursive: true, mode: DIR_MODE })
-    await assertNotSymlink(destDir)
-    await assertNotSymlink(destFile)
-    await writeFile(destFile, content, { encoding: 'utf8', mode: FILE_MODE })
-    await chmod(destFile, FILE_MODE)
+    for (const targetRoot of targetRoots) {
+      const destDir = join(targetRoot, 'skills', entry.name)
+      const destFile = join(destDir, SKILL_FILE_NAME)
+      await mkdir(destDir, { recursive: true, mode: DIR_MODE })
+      await assertNotSymlink(destDir)
+      await assertNotSymlink(destFile)
+      await writeFile(destFile, content, { encoding: 'utf8', mode: FILE_MODE })
+      await chmod(destFile, FILE_MODE)
+    }
     synced.push(entry.name)
   }
   return synced.sort()

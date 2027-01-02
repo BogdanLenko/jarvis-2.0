@@ -1,3 +1,15 @@
+export type TAgentBackend = 'antigravity' | 'opencode'
+
+export interface IAntigravityConfig {
+  binary: string
+  model?: string
+  timeoutMs: number
+  geminiDir?: string
+  appDataDir?: string
+  extraDirs: string[]
+  sandbox: boolean
+}
+
 export interface IOpenCodeModelConfig {
   providerID: string
   id: string
@@ -36,6 +48,8 @@ export interface IConfig {
   inboxTopicName: string
   daemonTopicName: string
   timezone: string
+  agentBackend: TAgentBackend
+  antigravity: IAntigravityConfig
   opencode: IOpenCodeConfig
   voice: IVoiceConfig
 }

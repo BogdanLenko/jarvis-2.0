@@ -1,4 +1,5 @@
 import { resolve, sep } from 'node:path'
+import { loadAgentBackend, loadAntigravityConfig } from '@/antigravity/load-antigravity-config'
 import type { IConfig, IOpenCodeConfig, IVoiceConfig, TEnvironment, TSttProtocol, TVoiceMode } from '@/config/config-types'
 
 const DEFAULT_PROD_OPENCODE_URL = 'http://127.0.0.1:4096'
@@ -139,6 +140,8 @@ export function loadConfig(environment: TEnvironment, root = process.cwd()): ICo
     inboxTopicName: environment.INBOX_TOPIC_NAME?.trim() || 'Inbox',
     daemonTopicName: environment.DAEMON_TOPIC_NAME?.trim() || 'Daemon',
     timezone: resolveTimezone(environment),
+    agentBackend: loadAgentBackend(environment),
+    antigravity: loadAntigravityConfig(environment, workspacesDir),
     opencode: loadOpenCodeConfig(environment, isClone, root),
     voice: loadVoiceConfig(environment),
   }

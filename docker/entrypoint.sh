@@ -8,13 +8,14 @@ OC_ROOT="/data/opencode"
 OC_CONFIG_DIR="${OC_ROOT}/xdg-config/opencode"
 OC_CONFIG_FILE="${OPENCODE_CONFIG_PATH:-${OC_CONFIG_DIR}/opencode.json}"
 OC_URL="${OPEN_CODE_BASE_URL:-http://opencode:4096}"
+AGY_HOME="/data/antigravity/home"
 SANDBOX_DIR="${SANDBOX_DIR:-/data/sandbox}"
 
 init_common_dirs() {
-  mkdir -p "$WS_DIR" \
+  mkdir -p "$WS_DIR" "$AGY_HOME" \
     "${OC_ROOT}/home" "$OC_CONFIG_DIR" \
     "${OC_ROOT}/xdg-data" "${OC_ROOT}/xdg-cache" "${OC_ROOT}/tmp"
-  chmod 700 "$WS_DIR" "$OC_ROOT" "${OC_ROOT}/home" "$OC_CONFIG_DIR" \
+  chmod 700 "$WS_DIR" "$AGY_HOME" "$OC_ROOT" "${OC_ROOT}/home" "$OC_CONFIG_DIR" \
     "${OC_ROOT}/xdg-data" "${OC_ROOT}/xdg-cache" "${OC_ROOT}/tmp" || true
   if [ ! -f "$OC_CONFIG_FILE" ]; then
     mkdir -p "$(dirname "$OC_CONFIG_FILE")"
@@ -97,8 +98,17 @@ case "$MODE" in
   bot)
     mkdir -p "$(dirname "$DB_PATH")"
     init_common_dirs
+    init_sandbox
     run_migrations
-    wait_for_opencode
+    if [ "${AGENT_BACKEND:-opencode}" = "opencode" ]; then
+      wait_for_opencode
+    else
+      if command -v agy >/dev/null 2>&1 && HOME="$AGY_HOME" agy login --status >/dev/null 2>&1; then
+        echo "[jarvis] Antigravity CLI authenticated."
+      else
+        echo "[jarvis] Antigravity CLI is not signed in yet. Run: docker compose exec -it jarvis agy login --no-browser"
+      fi
+    fi
     exec bun run /app/dist/main.js
     ;;
   *)

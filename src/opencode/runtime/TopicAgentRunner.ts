@@ -74,7 +74,7 @@ export class TopicAgentRunner {
           return
         }
         if (result.status === 'failed') {
-          await draft.fail(result.errorMessage ? `Ошибка OpenCode: ${result.errorMessage}` : 'Не удалось выполнить запрос.')
+          await draft.fail(result.errorMessage ? `Ошибка агента: ${result.errorMessage}` : 'Не удалось выполнить запрос.')
           return
         }
         const hubTargets = this.deps.getRecentHubTargets?.(turnStartedAt)

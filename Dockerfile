@@ -48,8 +48,13 @@ RUN set -eux; \
     fi; \
     chmod +x /usr/local/bin/opencode
 
+# Google Antigravity CLI (native linux/amd64 and linux/arm64)
+RUN set -eux; \
+    curl -fsSL https://antigravity.google/cli/install.sh | bash -s -- --dir /usr/local/bin; \
+    chmod +x /usr/local/bin/agy
+
 RUN useradd -m -u 10001 -s /bin/bash jarvis \
-  && mkdir -p /app /data/db /data/workspaces /data/opencode /data/sandbox \
+  && mkdir -p /app /data/db /data/workspaces /data/opencode /data/antigravity/home /data/sandbox \
   && chown -R jarvis:jarvis /data
 
 FROM oven/bun:1-debian AS deps-backend

@@ -1,4 +1,5 @@
 import { join } from 'node:path'
+import { createAgentBackend, type IAgentBackendBundle } from '@/antigravity/create-agent-backend'
 import { loadConfig } from '@/config/load-config'
 import { assertIsolatedStorage } from '@/config/isolation'
 import type { TEnvironment } from '@/config/config-types'
@@ -6,15 +7,12 @@ import { syncJarvisSkills } from '@/opencode/sync-skills'
 import { createHubServer, loadHubConfig, type IHubServerHandle } from '@/hub'
 import { buildHubContextSnapshot } from '@/hub/sync'
 import { createOpenCodeClient, type IOpenCodeBridge } from '@/opencode/client'
-import { ensureDefaultCompactionConfig, SessionContextService } from '@/opencode/context'
-import { FavoriteModelsStore, OpenCodeProviderService, resolveOpenRouterApiKey, type IOpenCodeProviderService } from '@/opencode/providers'
-import { OpenCodeBridge } from '@/opencode/runner'
-import { DEFAULT_SYSTEM_INSTRUCTIONS, TopicAgentRunner } from '@/opencode/runtime'
+import { FavoriteModelsStore, resolveOpenRouterApiKey, type IOpenCodeProviderService } from '@/opencode/providers'
+import { TopicAgentRunner } from '@/opencode/runtime'
 import { openStorage } from '@/storage/open-storage'
 import { TaskController, TaskWorker } from '@/tasks'
 import { createTelegramApi } from '@/telegram/api/create-telegram-api'
 import type { ITelegramApi } from '@/telegram/api/types'
-import { ApprovalController } from '@/telegram/approvals'
 import { ClarifyController } from '@/telegram/clarify'
 import { ContextCommandsController } from '@/telegram/context'
 import { createDelivery } from '@/telegram/delivery/create-delivery'
@@ -53,7 +51,7 @@ export async function runBot(options: IRunBotOptions = {}): Promise<void> {
   await assertIsolatedStorage(config, environment, root)
   await syncJarvisSkills(root, config.workspacesDir)
   const { database, threads, tasks: taskStore, approvals: approvalStore } = openDb(config.databasePath)
-  let runner: TopicAgentRunner | undefined; let media: MediaGroupBuffer | undefined; let approvals: ApprovalController | undefined; let clarify: ClarifyController | undefined
+  let runner: TopicAgentRunner | undefined; let media: MediaGroupBuffer | undefined; let backend: IAgentBackendBundle | undefined; let clarify: ClarifyController | undefined
   let taskWorker: TaskWorker | undefined; let hubServer: IHubServerHandle | undefined
   try {
     const api = createApi({ token: config.token, baseUrl: config.telegramBaseUrl })
@@ -74,26 +72,12 @@ export async function runBot(options: IRunBotOptions = {}): Promise<void> {
       deliverAsk: (input) => clarify!.deliverAsk(input),
       ...(hubConfig.publicUrl ? { hubPublicUrl: hubConfig.publicUrl } : {}),
     })
-    const openCodeClient = (!options.bridge || !options.providerService) ? createOpenCode(config.opencode) : undefined
-    if (config.opencode.configPath) {
-      const updated = await ensureDefaultCompactionConfig(config.opencode.configPath).catch((err: unknown) => { logger.error(`Compaction config init failed: ${err instanceof Error ? err.message : String(err)}`); return false })
-      if (updated) await openCodeClient?.location.reload().catch(() => undefined)
-    }
-    approvals = openCodeClient ? new ApprovalController({ api, store: approvalStore, client: openCodeClient, chatId: config.allowedUserId, onError }) : undefined
-    const defaultBridge = options.bridge ? undefined : new OpenCodeBridge({
-      client: openCodeClient!, store: threads, config: config.opencode, systemInstructions: DEFAULT_SYSTEM_INSTRUCTIONS,
+    backend = await createAgentBackend({
+      config, api, threads, approvalStore, logger, createOpenCode,
+      overrideBridge: options.bridge, overrideProviderService: options.providerService,
       getDynamicInstructions: () => buildHubContextSnapshot({ workspacesDir: config.workspacesDir, taskStore, uiContext: hubServer?.getUiContext() }),
-      onPermissionAsked: approvals
-        ? (request, thread) => approvals!.onPermissionAsked(request, thread)
-        : async (request) => { logger.info(`Auto-rejected OpenCode permission ${request.requestId}`) },
     })
-    const bridge = options.bridge ?? defaultBridge!
-    const providerService = options.providerService ?? new OpenCodeProviderService({
-      client: openCodeClient!, configPath: config.opencode.configPath, isClone: config.isClone,
-      getDefaultModelRef: () => defaultBridge?.getDefaultModel(),
-      onDefaultModelChanged: (model) => { defaultBridge?.setDefaultModel(model) },
-      switchThreadModel: defaultBridge ? (thread, model) => defaultBridge.switchThreadModel(thread, model) : undefined,
-    })
+    const { bridge, providerService, contextService, approvals, openCodeClient } = backend
     const favorites = new FavoriteModelsStore(join(config.workspacesDir, 'hub', 'favorite-models.json'))
     const settings = new SettingsController({ api, chatId: config.allowedUserId, service: providerService, favorites, defaultSttModel: config.voice.sttModel, resolveThread: (threadId) => router.resolve(threadId) })
     const resolveVoice = async () => {
@@ -101,7 +85,6 @@ export async function runBot(options: IRunBotOptions = {}): Promise<void> {
       const sttApiKey = config.voice.sttApiKey || (sttBaseUrl.includes('openrouter.ai') ? await resolveOpenRouterApiKey(openCodeClient, config.opencode.configPath) : undefined)
       return { ...config.voice, sttBaseUrl, ...(savedStt ? { sttModel: savedStt.modelId } : {}), ...(sttApiKey ? { sttApiKey } : {}) }
     }
-    const contextService = openCodeClient ? new SessionContextService({ client: openCodeClient, store: threads, maxContextTokens: config.opencode.maxContextTokens, timeoutMs: config.opencode.timeoutMs, getDefaultModelRef: () => defaultBridge?.getDefaultModel(), onSessionReset: (id) => { defaultBridge?.forgetSession(id) }, onError }) : undefined
     media = new MediaGroupBuffer({ api, voice: config.voice, resolveVoice, getCapabilities: (thread) => providerService.getThreadInputCapabilities(thread), onError })
     runner = new TopicAgentRunner({ bridge, registry: new DraftRegistry(), draftApi: api, delivery, contextService, onError, getRecentHubTargets: (sinceTs) => hubServer?.getRecentTargets(sinceTs) ?? [] })
     const contextCommands = contextService ? new ContextCommandsController({ contextService, delivery, enqueueAction: (thread, action) => runner!.enqueueAction(thread, action), onError }) : undefined
@@ -122,7 +105,7 @@ export async function runBot(options: IRunBotOptions = {}): Promise<void> {
     if (!signal.aborted) taskWorker.start()
     await poll(api, (update) => controller.handle(update), signal, undefined, logger)
   } finally {
-    hubServer?.stop(); taskWorker?.stop(); approvals?.dispose(); clarify?.dispose(); media?.dispose()
+    hubServer?.stop(); taskWorker?.stop(); backend?.dispose(); clarify?.dispose(); media?.dispose()
     await runner?.abortAndDrain(); database.close()
   }
 }

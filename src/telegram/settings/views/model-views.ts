@@ -73,7 +73,7 @@ export function renderModelsHome(
   const defaultLine = defaultModel ? `${defaultModel.providerId}/${defaultModel.modelId}` : 'не задана'
   const sttLine = sttModelLabel ? `\nГолосовые (STT): \`${sttModelLabel}\`` : ''
   return {
-    text: `**Модели OpenCode**\nПо умолчанию: \`${defaultLine}\`${sttLine}\nВыберите провайдера или добавьте кастомный slug (например, OpenRouter).`,
+    text: `**Настройки моделей**\nПо умолчанию: \`${defaultLine}\`${sttLine}\nВыберите провайдера или добавьте кастомный slug (например, OpenRouter).`,
     markup: { inline_keyboard: rows },
   }
 }

@@ -1,6 +1,8 @@
 # Деплой Jarvis 2.0 + Studio в Docker
 
-Миграции SQLite, создание папок, конфиг OpenCode (`opencode.json`), сборка фронтенда и все системные утилиты (`opencode`, `typst`, `ffmpeg`, `rsvg-convert`, `python3` с `sympy/scipy/numpy/pint`) уже внутри образа — вручную ничего настраивать не нужно.
+Миграции SQLite, создание папок, сборка фронтенда и все системные утилиты (`agy`, `opencode`, `typst`, `ffmpeg`, `rsvg-convert`, `python3` с `sympy/scipy/numpy/pint`) уже внутри образа — вручную ничего настраивать не нужно.
+
+По умолчанию в Docker работает **Google Antigravity (`agy acp`)** — нужен только один контейнер `jarvis`. Весь код и конфиг **OpenCode** сохранены на месте, чтобы в любой момент вернуться назад за пару команд.
 
 ## 1. Подготовь `.env`
 
@@ -28,7 +30,20 @@ docker compose up -d --build
 ```
 И подключи конфиг из [deploy/nginx-hub.conf](deploy/nginx-hub.conf) (важно: `/api/events` должен быть с `proxy_buffering off;` для live-синхронизации).
 
-## 3. Настрой BotFather (один раз)
+## 3. Авторизуйся в Google Antigravity (один раз)
+
+```bash
+docker compose exec -it jarvis agy login --no-browser
+```
+Открой ссылку в браузере, войди в Google-аккаунт с подпиской и вставь код обратно в терминал. Сессия сохраняется в томе `jarvis_data` (`/data/antigravity/home`).
+
+Проверить статус входа:
+```bash
+docker compose exec jarvis agy login --status
+docker compose exec jarvis agy models
+```
+
+## 4. Настрой BotFather (один раз)
 
 - `Bot Settings → Threaded mode → Enable`
 - (Опционально) `Menu Button` → укажи `HUB_PUBLIC_URL`, чтобы открывать Studio в любой момент.
@@ -72,6 +87,20 @@ networks:
     external: true
 ```
 
-> Не запускай `docker compose up -d --no-deps jarvis`, если `opencode` не запущен — всегда используй `docker compose up -d --build`.
+> Не запускай `docker compose up -d --no-deps jarvis`, если используешь `AGENT_BACKEND=opencode` и контейнер `opencode` не запущен.
 
-> Провайдеров, API-ключи и кастомные модели (включая OpenRouter-слаги) добавляй прямо из Telegram командой `/providers` и `/models` — они автоматически сохраняются в том `jarvis_data`.
+## Как вернуться на OpenCode (если подписка Antigravity закончится)
+
+Весь код OpenCode, провайдеры, OAuth, кастомные слаги и автосжатие контекста оставлены в репозитории и образе. Переключение обратно занимает 1 минуту:
+
+1. В `.env` поменяй бэкенд:
+   ```env
+   AGENT_BACKEND="opencode"
+   ```
+2. Запусти оба контейнера с профилем `opencode`:
+   ```bash
+   docker compose --profile opencode up -d
+   ```
+3. В Telegram открой `/model_settings` или `/providers` и выбери нужную модель OpenRouter / OpenCode.
+
+*(Старые `sessionId` от Antigravity автоматически заменятся новыми сессиями OpenCode при первом сообщении в каждом топике, файлы проектов и переписка в Telegram не теряются.)*
