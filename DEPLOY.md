@@ -91,6 +91,8 @@ networks:
 
 ## Как вернуться на OpenCode (если подписка Antigravity закончится)
 
+Полная инструкция (включая пошаговый чек-лист для будущего AI-агента) находится в [ROLLBACK_OPENCODE.md](ROLLBACK_OPENCODE.md).
+
 Весь код OpenCode, провайдеры, OAuth, кастомные слаги и автосжатие контекста оставлены в репозитории и образе. Переключение обратно занимает 1 минуту:
 
 1. В `.env` поменяй бэкенд:
@@ -101,6 +103,5 @@ networks:
    ```bash
    docker compose --profile opencode up -d
    ```
-3. В Telegram открой `/model_settings` или `/providers` и выбери нужную модель OpenRouter / OpenCode.
-
-*(Старые `sessionId` от Antigravity автоматически заменятся новыми сессиями OpenCode при первом сообщении в каждом топике, файлы проектов и переписка в Telegram не теряются.)*
+3. Сбрось старые сессии Antigravity в существующих топиках: отправь `/new` в каждом нужном топике **или** выполни SQL из [ROLLBACK_OPENCODE.md](ROLLBACK_OPENCODE.md) (`UPDATE threads SET opencode_session_id = NULL;`), так как `OpenCodeBridge` не сбрасывает автоматически незнакомые UUID от Antigravity. Файлы проектов и переписка в Telegram не теряются.
+4. В Telegram открой `/model_settings` или `/providers` и выбери нужную модель OpenRouter / OpenCode.
